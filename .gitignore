@@ -1,0 +1,31 @@
+# TwinCAT / Visual Studio build and user artifacts
+.vs/
+_Boot/
+_CompileInfo/
+_Libraries/
+_ModuleInstall/
+_Deployment/
+*.~u
+*.tclrs
+*.compiled-library
+*.compileinfo
+*.tsproj.bak
+*.tsproj.orig
+*.xti.bak
+*.xti.orig
+*.tpy
+*.tmc~
+*.suo
+*.user
+*.cache
+
+# TwinCAT HMI build output
+bin/
+obj/
+packages/
+.hmiframework/
+.hmipkgs/
+.engineering_cache/
+
+# Claude Code local (machine-specific) settings
+.claude/settings.local.json
