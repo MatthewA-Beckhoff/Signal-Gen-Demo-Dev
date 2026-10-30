@@ -3,11 +3,20 @@
   <POU Name="MAIN" Id="{660a7575-1831-4882-ab1c-a953047be532}" SpecialFunc="None">
     <Declaration><![CDATA[PROGRAM MAIN
 VAR
+	fbHmiEditor : FB_HmiChannelEditor;
 	fbGenerator : FB_SignalGenerator;
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[fbGenerator(
+      <ST><![CDATA[// Editor first, so an HMI change reaches the channels in the same cycle
+fbHmiEditor(
+	aConfig   := GVL_SigGen.aConfig,
+	nSelected := GVL_Hmi.nSelectedChannel,
+	stEdit    := GVL_Hmi.stEdit,
+	stStatus  := GVL_Hmi.stEditStatus,
+	aStatus   := GVL_SigGen.aStatus);
+
+fbGenerator(
 	aConfig    := GVL_SigGen.aConfig,
 	aStatus    := GVL_SigGen.aStatus,
 	stCmd      := GVL_SigGen.stCmd,

@@ -148,6 +148,18 @@
     <Content Include=".eslintrc.json">
       <Visible>false</Visible>
     </Content>
+    <Content Include="Channel.content">
+      <SubType>Content</SubType>
+    </Content>
+    <Content Include="Help.content">
+      <SubType>Content</SubType>
+    </Content>
+    <Content Include="Overview.content">
+      <SubType>Content</SubType>
+    </Content>
+    <Content Include="SelfTest.content">
+      <SubType>Content</SubType>
+    </Content>
     <Content Include="Server\TcHmiLua\TcHmiLua.Config.default.json">
       <SubType>Content</SubType>
     </Content>

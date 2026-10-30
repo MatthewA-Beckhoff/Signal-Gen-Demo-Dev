@@ -1,0 +1,41 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_HmiChannelEditor" Id="{de2fc386-c2bd-4768-8702-5bf1198284e2}" SpecialFunc="None">
+    <Declaration><![CDATA[// Keeps an edit copy of the selected channel in sync both ways, so the HMI channel page binds to one fixed structure:
+// selection changed -> load the copy; copy changed by the HMI -> write it back; channel changed elsewhere -> refresh the copy.
+FUNCTION_BLOCK FB_HmiChannelEditor
+VAR_IN_OUT
+	aConfig   : ARRAY[1..GVL_Param.nCHANNELS] OF ST_ChannelConfig;
+	nSelected : INT;
+	stEdit    : ST_ChannelConfig;
+	stStatus  : ST_ChannelStatus;    // status of the selected channel, for display
+END_VAR
+VAR_IN_OUT CONSTANT
+	aStatus   : ARRAY[1..GVL_Param.nCHANNELS] OF ST_ChannelStatus;
+END_VAR
+VAR
+	nActive : INT;
+	stLast  : ST_ChannelConfig;      // edit copy as last synchronized
+	bLoaded : BOOL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[nSelected := LIMIT(1, nSelected, GVL_Param.nCHANNELS);
+
+IF NOT bLoaded OR nSelected <> nActive THEN
+	nActive := nSelected;
+	stEdit := aConfig[nActive];
+	stLast := stEdit;
+	bLoaded := TRUE;
+ELSIF MEMCMP(ADR(stEdit), ADR(stLast), SIZEOF(stEdit)) <> 0 THEN
+	aConfig[nActive] := stEdit;      // changed by the HMI
+	stLast := stEdit;
+ELSIF MEMCMP(ADR(aConfig[nActive]), ADR(stEdit), SIZEOF(stEdit)) <> 0 THEN
+	stEdit := aConfig[nActive];      // changed elsewhere (preset, overview, ADS)
+	stLast := stEdit;
+END_IF
+stStatus := aStatus[nActive];
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

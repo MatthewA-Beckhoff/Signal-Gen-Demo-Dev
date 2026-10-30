@@ -19,4 +19,48 @@
     data-tchmi-width="194"
     data-tchmi-height="57"
   ></div>
+<div id="NavOverview" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" "%ctx%owner::id|eventregistrationmode="Resolve%/ctx%.onPressed" ,"="" data-hmigpt-select="false" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-left="20" data-tchmi-left-unit="px" data-tchmi-min-width="80" data-tchmi-min-width-unit="px" data-tchmi-text="Overview" data-tchmi-text-font-size="15" data-tchmi-top="96" data-tchmi-top-unit="px" data-tchmi-trigger="[{" data-tchmi-width="120" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
+</div>
+<div id="NavHelp" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" "%ctx%owner::id|eventregistrationmode="Resolve%/ctx%.onPressed" ,"="" data-hmigpt-select="false" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-left="404" data-tchmi-left-unit="px" data-tchmi-min-width="80" data-tchmi-min-width-unit="px" data-tchmi-text="Help" data-tchmi-text-font-size="15" data-tchmi-top="96" data-tchmi-top-unit="px" data-tchmi-trigger="[{" data-tchmi-width="120" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
+</div>
+<div id="DeskTitle" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-height="60" data-tchmi-height-unit="px" data-tchmi-left="240" data-tchmi-left-unit="px" data-tchmi-right="0" data-tchmi-text="Signal Generator - 8 channels" data-tchmi-text-font-size="24" data-tchmi-text-horizontal-alignment="Center" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="18" data-tchmi-top-unit="px" data-tchmi-width="150" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
+</div>
+<div id="NavChannel" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" "%ctx%owner::id|eventregistrationmode="Resolve%/ctx%.onPressed" ,"="" data-hmigpt-select="false" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-left="148" data-tchmi-left-unit="px" data-tchmi-min-width="80" data-tchmi-min-width-unit="px" data-tchmi-text="Channel" data-tchmi-text-font-size="15" data-tchmi-top="96" data-tchmi-top-unit="px" data-tchmi-trigger="[{" data-tchmi-width="120" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
+</div>
+<div id="NavSelfTest" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-hmigpt-select="false" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-left="276" data-tchmi-left-unit="px" data-tchmi-min-width="80" data-tchmi-min-width-unit="px" data-tchmi-text="Self-test" data-tchmi-text-font-size="15" data-tchmi-top="96" data-tchmi-top-unit="px" data-tchmi-width="120" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
+<script data-tchmi-target-attribute="data-tchmi-trigger" type="application/json">
+[{"event": "%ctx%owner::Id|EventRegistrationMode=Resolve%/ctx%.onPressed", "actions": [{"objectType": "WriteToSymbol", "active": true, "symbolExpression": "%ctrl%MainRegion::TargetContent%/ctrl%", "value": {"objectType": "StaticValue", "valueType": "tchmi:framework#/definitions/ContentPath", "value": "SelfTest.content"}, "asyncWait": true}]}]
+</script>
+
+</div>
+<div id="GlobalRun" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiToggleSwitch" data-hmigpt-select="false" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-left="32" data-tchmi-left-unit="%" data-tchmi-min-width="160" data-tchmi-min-width-unit="px" data-tchmi-text="Run" data-tchmi-text-font-size="15" data-tchmi-top="96" data-tchmi-top-unit="px" data-tchmi-width="8.33" data-tchmi-width-unit="%" data-tchmi-state-symbol="%s%Cmd_Run%/s%">
+</div>
+<div id="GlobalSync" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-hmigpt-select="false" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-left="776" data-tchmi-left-unit="px" data-tchmi-min-width="80" data-tchmi-min-width-unit="px" data-tchmi-text="Sync" data-tchmi-text-font-size="15" data-tchmi-top="96" data-tchmi-top-unit="px" data-tchmi-width="110" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
+<script data-tchmi-target-attribute="data-tchmi-trigger" type="application/json">
+[{"event": "%ctx%owner::Id|EventRegistrationMode=Resolve%/ctx%.onPressed", "actions": [{"objectType": "WriteToSymbol", "symbolExpression": "%s%Cmd_Sync%/s%", "value": {"objectType": "StaticValue", "valueType": "tchmi:general#/definitions/Boolean", "value": true}, "asyncWait": true}]}]
+</script>
+
+</div>
+<div id="PresetSelect" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiCombobox" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-combobox-text="%s%Cmd_Preset%/s%" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-left="48" data-tchmi-left-unit="%" data-tchmi-min-width="240" data-tchmi-min-width-unit="px" data-tchmi-text="Combobox" data-tchmi-top="100" data-tchmi-top-unit="px" data-tchmi-width="12.5" data-tchmi-width-unit="%">
+<script data-tchmi-target-attribute="data-tchmi-src-data" type="application/json">
+[{"text": "All off"},{"text": "3-phase 50 Hz"},{"text": "Waveform gallery"},{"text": "Noisy sensor"},{"text": "Frequency sweep"},{"text": "Step response"}]
+</script>
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="PresetApply" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-hmigpt-select="false" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-left="1166" data-tchmi-left-unit="px" data-tchmi-min-width="80" data-tchmi-min-width-unit="px" data-tchmi-text="Apply preset" data-tchmi-text-font-size="15" data-tchmi-top="96" data-tchmi-top-unit="px" data-tchmi-width="150" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
+<script data-tchmi-target-attribute="data-tchmi-trigger" type="application/json">
+[{"event": "%ctx%owner::Id|EventRegistrationMode=Resolve%/ctx%.onPressed", "actions": [{"objectType": "WriteToSymbol", "symbolExpression": "%s%Cmd_ApplyPreset%/s%", "value": {"objectType": "StaticValue", "valueType": "tchmi:general#/definitions/Boolean", "value": true}, "asyncWait": true}]}]
+</script>
+
+</div>
+<div id="MainRegion" data-tchmi-type="TcHmi.Controls.System.TcHmiRegion" data-hmigpt-select="false" data-tchmi-height="900" data-tchmi-height-mode="Value" data-tchmi-height-unit="px" data-tchmi-left="1" data-tchmi-left-unit="%" data-tchmi-target-content="Overview.content" data-tchmi-top="150" data-tchmi-top-unit="px" data-tchmi-width="98" data-tchmi-width-unit="%">
+</div>
 </div>
