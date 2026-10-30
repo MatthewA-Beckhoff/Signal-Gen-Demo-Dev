@@ -1,0 +1,575 @@
+<div
+  id="Channel"
+  data-tchmi-type="TcHmi.Controls.System.TcHmiContent"
+  data-tchmi-top="0"
+  data-tchmi-left="0"
+  data-tchmi-width="1856"
+  data-tchmi-height="744"
+>
+<div id="ChCard" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-top="8" data-tchmi-top-unit="px" data-tchmi-width="454" data-tchmi-width-unit="px" data-tchmi-height="420" data-tchmi-height-unit="px" data-tchmi-text="">
+<script data-tchmi-target-attribute="data-tchmi-background-color" type="application/json">
+{"color": "#FFFFFF"}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-border-color" type="application/json">
+{"color": "#D0D0D0"}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-border-width" type="application/json">
+{"left": 1, "leftUnit": "px", "top": 1, "topUnit": "px", "right": 1, "rightUnit": "px", "bottom": 1, "bottomUnit": "px"}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-border-radius" type="application/json">
+{"topLeft": 6, "topLeftUnit": "px", "topRight": 6, "topRightUnit": "px", "bottomRight": 6, "bottomRightUnit": "px", "bottomLeft": 6, "bottomLeftUnit": "px"}
+</script>
+</div>
+<div id="ChAccent" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="24" data-tchmi-left-unit="px" data-tchmi-top="24" data-tchmi-top-unit="px" data-tchmi-width="4" data-tchmi-width-unit="px" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-text="">
+<script data-tchmi-target-attribute="data-tchmi-background-color" type="application/json">
+{"color": "#E2001A"}
+</script>
+</div>
+<div id="ChTitle" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="36" data-tchmi-left-unit="px" data-tchmi-top="20" data-tchmi-top-unit="px" data-tchmi-width="300" data-tchmi-width-unit="px" data-tchmi-height="36" data-tchmi-height-unit="px" data-tchmi-text="Channel" data-tchmi-text-font-size="20" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center" data-tchmi-text-font-weight="Bold">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#1E1E1E"}
+</script>
+</div>
+<div id="ChSelLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="24" data-tchmi-left-unit="px" data-tchmi-top="60" data-tchmi-top-unit="px" data-tchmi-width="300" data-tchmi-width-unit="px" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-text="Select channel" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="ChSel1" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-tchmi-left="24" data-tchmi-left-unit="px" data-tchmi-top="90" data-tchmi-top-unit="px" data-tchmi-width="48" data-tchmi-width-unit="px" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-text="1" data-tchmi-text-font-size="15">
+<script data-tchmi-target-attribute="data-tchmi-trigger" type="application/json">
+[{"event": "%ctx%owner::Id|EventRegistrationMode=Resolve%/ctx%.onPressed", "actions": [{"objectType": "WriteToSymbol", "active": true, "symbolExpression": "%s%Sel_Channel%/s%", "value": {"objectType": "StaticValue", "valueType": "tchmi:general#/definitions/Number", "value": 1}, "asyncWait": true}]}]
+</script>
+</div>
+<div id="ChSel2" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-tchmi-left="77" data-tchmi-left-unit="px" data-tchmi-top="90" data-tchmi-top-unit="px" data-tchmi-width="48" data-tchmi-width-unit="px" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-text="2" data-tchmi-text-font-size="15">
+<script data-tchmi-target-attribute="data-tchmi-trigger" type="application/json">
+[{"event": "%ctx%owner::Id|EventRegistrationMode=Resolve%/ctx%.onPressed", "actions": [{"objectType": "WriteToSymbol", "active": true, "symbolExpression": "%s%Sel_Channel%/s%", "value": {"objectType": "StaticValue", "valueType": "tchmi:general#/definitions/Number", "value": 2}, "asyncWait": true}]}]
+</script>
+</div>
+<div id="ChSel3" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-tchmi-left="130" data-tchmi-left-unit="px" data-tchmi-top="90" data-tchmi-top-unit="px" data-tchmi-width="48" data-tchmi-width-unit="px" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-text="3" data-tchmi-text-font-size="15">
+<script data-tchmi-target-attribute="data-tchmi-trigger" type="application/json">
+[{"event": "%ctx%owner::Id|EventRegistrationMode=Resolve%/ctx%.onPressed", "actions": [{"objectType": "WriteToSymbol", "active": true, "symbolExpression": "%s%Sel_Channel%/s%", "value": {"objectType": "StaticValue", "valueType": "tchmi:general#/definitions/Number", "value": 3}, "asyncWait": true}]}]
+</script>
+</div>
+<div id="ChSel4" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-tchmi-left="183" data-tchmi-left-unit="px" data-tchmi-top="90" data-tchmi-top-unit="px" data-tchmi-width="48" data-tchmi-width-unit="px" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-text="4" data-tchmi-text-font-size="15">
+<script data-tchmi-target-attribute="data-tchmi-trigger" type="application/json">
+[{"event": "%ctx%owner::Id|EventRegistrationMode=Resolve%/ctx%.onPressed", "actions": [{"objectType": "WriteToSymbol", "active": true, "symbolExpression": "%s%Sel_Channel%/s%", "value": {"objectType": "StaticValue", "valueType": "tchmi:general#/definitions/Number", "value": 4}, "asyncWait": true}]}]
+</script>
+</div>
+<div id="ChSel5" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-tchmi-left="236" data-tchmi-left-unit="px" data-tchmi-top="90" data-tchmi-top-unit="px" data-tchmi-width="48" data-tchmi-width-unit="px" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-text="5" data-tchmi-text-font-size="15">
+<script data-tchmi-target-attribute="data-tchmi-trigger" type="application/json">
+[{"event": "%ctx%owner::Id|EventRegistrationMode=Resolve%/ctx%.onPressed", "actions": [{"objectType": "WriteToSymbol", "active": true, "symbolExpression": "%s%Sel_Channel%/s%", "value": {"objectType": "StaticValue", "valueType": "tchmi:general#/definitions/Number", "value": 5}, "asyncWait": true}]}]
+</script>
+</div>
+<div id="ChSel6" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-tchmi-left="289" data-tchmi-left-unit="px" data-tchmi-top="90" data-tchmi-top-unit="px" data-tchmi-width="48" data-tchmi-width-unit="px" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-text="6" data-tchmi-text-font-size="15">
+<script data-tchmi-target-attribute="data-tchmi-trigger" type="application/json">
+[{"event": "%ctx%owner::Id|EventRegistrationMode=Resolve%/ctx%.onPressed", "actions": [{"objectType": "WriteToSymbol", "active": true, "symbolExpression": "%s%Sel_Channel%/s%", "value": {"objectType": "StaticValue", "valueType": "tchmi:general#/definitions/Number", "value": 6}, "asyncWait": true}]}]
+</script>
+</div>
+<div id="ChSel7" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-tchmi-left="342" data-tchmi-left-unit="px" data-tchmi-top="90" data-tchmi-top-unit="px" data-tchmi-width="48" data-tchmi-width-unit="px" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-text="7" data-tchmi-text-font-size="15">
+<script data-tchmi-target-attribute="data-tchmi-trigger" type="application/json">
+[{"event": "%ctx%owner::Id|EventRegistrationMode=Resolve%/ctx%.onPressed", "actions": [{"objectType": "WriteToSymbol", "active": true, "symbolExpression": "%s%Sel_Channel%/s%", "value": {"objectType": "StaticValue", "valueType": "tchmi:general#/definitions/Number", "value": 7}, "asyncWait": true}]}]
+</script>
+</div>
+<div id="ChSel8" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-tchmi-left="395" data-tchmi-left-unit="px" data-tchmi-top="90" data-tchmi-top-unit="px" data-tchmi-width="48" data-tchmi-width-unit="px" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-text="8" data-tchmi-text-font-size="15">
+<script data-tchmi-target-attribute="data-tchmi-trigger" type="application/json">
+[{"event": "%ctx%owner::Id|EventRegistrationMode=Resolve%/ctx%.onPressed", "actions": [{"objectType": "WriteToSymbol", "active": true, "symbolExpression": "%s%Sel_Channel%/s%", "value": {"objectType": "StaticValue", "valueType": "tchmi:general#/definitions/Number", "value": 8}, "asyncWait": true}]}]
+</script>
+</div>
+<div id="ChEnable" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiToggleSwitch" data-tchmi-left="24" data-tchmi-left-unit="px" data-tchmi-top="140" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="36" data-tchmi-height-unit="px" data-tchmi-text="Enable" data-tchmi-text-font-size="15" data-tchmi-state-symbol="%s%Edit_Enable%/s%">
+</div>
+<div id="ChNameLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="24" data-tchmi-left-unit="px" data-tchmi-top="184" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Name" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="ChName" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextbox" data-tchmi-left="230" data-tchmi-left-unit="px" data-tchmi-top="184" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="%s%Edit_Name|BindingMode=TwoWay%/s%" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="ChWaveLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="24" data-tchmi-left-unit="px" data-tchmi-top="224" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Waveform" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="ChWave" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiCombobox" data-tchmi-left="230" data-tchmi-left-unit="px" data-tchmi-top="224" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-selected-index="%s%Edit_Waveform|BindingMode=TwoWay%/s%" data-tchmi-auto-focus-out="True">
+<script data-tchmi-target-attribute="data-tchmi-src-data" type="application/json">
+[{"text": "Sine"}, {"text": "Square"}, {"text": "Triangle"}, {"text": "Sawtooth"}, {"text": "Noise"}, {"text": "DC"}, {"text": "Step"}, {"text": "Ramp"}, {"text": "Sweep"}, {"text": "Damped sine"}, {"text": "Table"}]
+</script>
+</div>
+<div id="ChFreqLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="24" data-tchmi-left-unit="px" data-tchmi-top="264" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Frequency (Hz)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="ChFreq" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="230" data-tchmi-left-unit="px" data-tchmi-top="264" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Edit_Frequency|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="3" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="ChAmpLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="24" data-tchmi-left-unit="px" data-tchmi-top="304" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Amplitude (peak)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="ChAmp" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="230" data-tchmi-left-unit="px" data-tchmi-top="304" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Edit_Amplitude|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="3" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="ChOffLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="24" data-tchmi-left-unit="px" data-tchmi-top="344" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Offset" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="ChOff" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="230" data-tchmi-left-unit="px" data-tchmi-top="344" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Edit_Offset|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="3" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="ChPhaseLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="24" data-tchmi-left-unit="px" data-tchmi-top="384" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Phase (deg)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="ChPhase" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="230" data-tchmi-left-unit="px" data-tchmi-top="384" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Edit_Phase|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="1" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="RnCard" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-top="436" data-tchmi-top-unit="px" data-tchmi-width="454" data-tchmi-width-unit="px" data-tchmi-height="300" data-tchmi-height-unit="px" data-tchmi-text="">
+<script data-tchmi-target-attribute="data-tchmi-background-color" type="application/json">
+{"color": "#FFFFFF"}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-border-color" type="application/json">
+{"color": "#D0D0D0"}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-border-width" type="application/json">
+{"left": 1, "leftUnit": "px", "top": 1, "topUnit": "px", "right": 1, "rightUnit": "px", "bottom": 1, "bottomUnit": "px"}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-border-radius" type="application/json">
+{"topLeft": 6, "topLeftUnit": "px", "topRight": 6, "topRightUnit": "px", "bottomRight": 6, "bottomRightUnit": "px", "bottomLeft": 6, "bottomLeftUnit": "px"}
+</script>
+</div>
+<div id="RnAccent" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="24" data-tchmi-left-unit="px" data-tchmi-top="452" data-tchmi-top-unit="px" data-tchmi-width="4" data-tchmi-width-unit="px" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-text="">
+<script data-tchmi-target-attribute="data-tchmi-background-color" type="application/json">
+{"color": "#E2001A"}
+</script>
+</div>
+<div id="RnTitle" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="36" data-tchmi-left-unit="px" data-tchmi-top="448" data-tchmi-top-unit="px" data-tchmi-width="300" data-tchmi-width-unit="px" data-tchmi-height="36" data-tchmi-height-unit="px" data-tchmi-text="Run and limits" data-tchmi-text-font-size="20" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center" data-tchmi-text-font-weight="Bold">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#1E1E1E"}
+</script>
+</div>
+<div id="RnModeLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="24" data-tchmi-left-unit="px" data-tchmi-top="492" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Run mode" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="RnMode" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiCombobox" data-tchmi-left="230" data-tchmi-left-unit="px" data-tchmi-top="492" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-selected-index="%s%Edit_RunMode|BindingMode=TwoWay%/s%" data-tchmi-auto-focus-out="True">
+<script data-tchmi-target-attribute="data-tchmi-src-data" type="application/json">
+[{"text": "Continuous"}, {"text": "Burst"}]
+</script>
+</div>
+<div id="RnBurstLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="24" data-tchmi-left-unit="px" data-tchmi-top="532" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Burst cycles" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="RnBurst" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="230" data-tchmi-left-unit="px" data-tchmi-top="532" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Edit_BurstCycles|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="0" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="RnRampLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="24" data-tchmi-left-unit="px" data-tchmi-top="572" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Soft start/stop (s)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="RnRamp" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="230" data-tchmi-left-unit="px" data-tchmi-top="572" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Edit_RampTime|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="3" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="RnLimMinLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="24" data-tchmi-left-unit="px" data-tchmi-top="612" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Limit min" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="RnLimMin" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="230" data-tchmi-left-unit="px" data-tchmi-top="612" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Edit_LimitMin|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="3" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="RnLimMaxLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="24" data-tchmi-left-unit="px" data-tchmi-top="652" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Limit max" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="RnLimMax" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="230" data-tchmi-left-unit="px" data-tchmi-top="652" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Edit_LimitMax|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="3" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="RnFsLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="24" data-tchmi-left-unit="px" data-tchmi-top="692" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Full scale (= raw 32767)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="RnFs" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="230" data-tchmi-left-unit="px" data-tchmi-top="692" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Edit_FullScale|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="3" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="ShCard" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="470" data-tchmi-left-unit="px" data-tchmi-top="8" data-tchmi-top-unit="px" data-tchmi-width="454" data-tchmi-width-unit="px" data-tchmi-height="728" data-tchmi-height-unit="px" data-tchmi-text="">
+<script data-tchmi-target-attribute="data-tchmi-background-color" type="application/json">
+{"color": "#FFFFFF"}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-border-color" type="application/json">
+{"color": "#D0D0D0"}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-border-width" type="application/json">
+{"left": 1, "leftUnit": "px", "top": 1, "topUnit": "px", "right": 1, "rightUnit": "px", "bottom": 1, "bottomUnit": "px"}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-border-radius" type="application/json">
+{"topLeft": 6, "topLeftUnit": "px", "topRight": 6, "topRightUnit": "px", "bottomRight": 6, "bottomRightUnit": "px", "bottomLeft": 6, "bottomLeftUnit": "px"}
+</script>
+</div>
+<div id="ShAccent" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="486" data-tchmi-left-unit="px" data-tchmi-top="24" data-tchmi-top-unit="px" data-tchmi-width="4" data-tchmi-width-unit="px" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-text="">
+<script data-tchmi-target-attribute="data-tchmi-background-color" type="application/json">
+{"color": "#E2001A"}
+</script>
+</div>
+<div id="ShTitle" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="498" data-tchmi-left-unit="px" data-tchmi-top="20" data-tchmi-top-unit="px" data-tchmi-width="300" data-tchmi-width-unit="px" data-tchmi-height="36" data-tchmi-height-unit="px" data-tchmi-text="Shape" data-tchmi-text-font-size="20" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center" data-tchmi-text-font-weight="Bold">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#1E1E1E"}
+</script>
+</div>
+<div id="ShDutyLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="486" data-tchmi-left-unit="px" data-tchmi-top="64" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Square · duty cycle (%)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="ShDuty" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="692" data-tchmi-left-unit="px" data-tchmi-top="64" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Shape_DutyCycle|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="1" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="ShSymLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="486" data-tchmi-left-unit="px" data-tchmi-top="104" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Triangle · symmetry (%)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="ShSym" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="692" data-tchmi-left-unit="px" data-tchmi-top="104" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Shape_Symmetry|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="1" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="ShSawLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="486" data-tchmi-left-unit="px" data-tchmi-top="144" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Sawtooth · direction" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="ShSaw" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiCombobox" data-tchmi-left="692" data-tchmi-left-unit="px" data-tchmi-top="144" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-selected-index="%s%Shape_SawDirection|BindingMode=TwoWay%/s%" data-tchmi-auto-focus-out="True">
+<script data-tchmi-target-attribute="data-tchmi-src-data" type="application/json">
+[{"text": "Rising"}, {"text": "Falling"}]
+</script>
+</div>
+<div id="ShNoiseLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="486" data-tchmi-left-unit="px" data-tchmi-top="184" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Noise · type" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="ShNoise" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiCombobox" data-tchmi-left="692" data-tchmi-left-unit="px" data-tchmi-top="184" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-selected-index="%s%Shape_NoiseType|BindingMode=TwoWay%/s%" data-tchmi-auto-focus-out="True">
+<script data-tchmi-target-attribute="data-tchmi-src-data" type="application/json">
+[{"text": "Uniform"}, {"text": "Gaussian"}]
+</script>
+</div>
+<div id="ShSeedLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="486" data-tchmi-left-unit="px" data-tchmi-top="224" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Noise · seed" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="ShSeed" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="692" data-tchmi-left-unit="px" data-tchmi-top="224" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Shape_Seed|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="0" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="ShSwStartLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="486" data-tchmi-left-unit="px" data-tchmi-top="264" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Sweep · start (Hz)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="ShSwStart" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="692" data-tchmi-left-unit="px" data-tchmi-top="264" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Shape_SweepStartHz|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="3" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="ShSwStopLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="486" data-tchmi-left-unit="px" data-tchmi-top="304" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Sweep · stop (Hz)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="ShSwStop" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="692" data-tchmi-left-unit="px" data-tchmi-top="304" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Shape_SweepStopHz|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="3" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="ShSwTimeLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="486" data-tchmi-left-unit="px" data-tchmi-top="344" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Sweep · time (s)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="ShSwTime" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="692" data-tchmi-left-unit="px" data-tchmi-top="344" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Shape_SweepTime|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="3" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="ShSwTypeLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="486" data-tchmi-left-unit="px" data-tchmi-top="384" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Sweep · type" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="ShSwType" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiCombobox" data-tchmi-left="692" data-tchmi-left-unit="px" data-tchmi-top="384" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-selected-index="%s%Shape_SweepType|BindingMode=TwoWay%/s%" data-tchmi-auto-focus-out="True">
+<script data-tchmi-target-attribute="data-tchmi-src-data" type="application/json">
+[{"text": "Linear"}, {"text": "Logarithmic"}]
+</script>
+</div>
+<div id="ShSwRepeatLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="486" data-tchmi-left-unit="px" data-tchmi-top="424" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Sweep · repeat" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="ShSwRepeat" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiToggleSwitch" data-tchmi-left="692" data-tchmi-left-unit="px" data-tchmi-top="422" data-tchmi-top-unit="px" data-tchmi-width="140" data-tchmi-width-unit="px" data-tchmi-height="36" data-tchmi-height-unit="px" data-tchmi-text="Repeat" data-tchmi-text-font-size="15" data-tchmi-state-symbol="%s%Shape_SweepRepeat%/s%">
+</div>
+<div id="ShDecayLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="486" data-tchmi-left-unit="px" data-tchmi-top="464" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Damped sine · decay (s)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="ShDecay" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="692" data-tchmi-left-unit="px" data-tchmi-top="464" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Shape_DecayTime|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="3" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="ShStepLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="486" data-tchmi-left-unit="px" data-tchmi-top="504" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Step · delay (s)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="ShStep" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="692" data-tchmi-left-unit="px" data-tchmi-top="504" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Shape_StepDelay|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="3" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="ShRampLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="486" data-tchmi-left-unit="px" data-tchmi-top="544" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Ramp · duration (s)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="ShRamp" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="692" data-tchmi-left-unit="px" data-tchmi-top="544" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Shape_RampDuration|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="3" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="MdCard" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="932" data-tchmi-left-unit="px" data-tchmi-top="8" data-tchmi-top-unit="px" data-tchmi-width="454" data-tchmi-width-unit="px" data-tchmi-height="728" data-tchmi-height-unit="px" data-tchmi-text="">
+<script data-tchmi-target-attribute="data-tchmi-background-color" type="application/json">
+{"color": "#FFFFFF"}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-border-color" type="application/json">
+{"color": "#D0D0D0"}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-border-width" type="application/json">
+{"left": 1, "leftUnit": "px", "top": 1, "topUnit": "px", "right": 1, "rightUnit": "px", "bottom": 1, "bottomUnit": "px"}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-border-radius" type="application/json">
+{"topLeft": 6, "topLeftUnit": "px", "topRight": 6, "topRightUnit": "px", "bottomRight": 6, "bottomRightUnit": "px", "bottomLeft": 6, "bottomLeftUnit": "px"}
+</script>
+</div>
+<div id="MdAccent" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="948" data-tchmi-left-unit="px" data-tchmi-top="24" data-tchmi-top-unit="px" data-tchmi-width="4" data-tchmi-width-unit="px" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-text="">
+<script data-tchmi-target-attribute="data-tchmi-background-color" type="application/json">
+{"color": "#E2001A"}
+</script>
+</div>
+<div id="MdTitle" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="960" data-tchmi-left-unit="px" data-tchmi-top="20" data-tchmi-top-unit="px" data-tchmi-width="300" data-tchmi-width-unit="px" data-tchmi-height="36" data-tchmi-height-unit="px" data-tchmi-text="Fault injection" data-tchmi-text-font-size="20" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center" data-tchmi-text-font-weight="Bold">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#1E1E1E"}
+</script>
+</div>
+<div id="MdNoise" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiToggleSwitch" data-tchmi-left="948" data-tchmi-left-unit="px" data-tchmi-top="62" data-tchmi-top-unit="px" data-tchmi-width="260" data-tchmi-width-unit="px" data-tchmi-height="36" data-tchmi-height-unit="px" data-tchmi-text="Added noise" data-tchmi-text-font-size="15" data-tchmi-state-symbol="%s%Mod_Noise%/s%">
+</div>
+<div id="MdNoiseTypeLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="964" data-tchmi-left-unit="px" data-tchmi-top="104" data-tchmi-top-unit="px" data-tchmi-width="184" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Noise type" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="MdNoiseType" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiCombobox" data-tchmi-left="1154" data-tchmi-left-unit="px" data-tchmi-top="104" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-selected-index="%s%Mod_NoiseType|BindingMode=TwoWay%/s%" data-tchmi-auto-focus-out="True">
+<script data-tchmi-target-attribute="data-tchmi-src-data" type="application/json">
+[{"text": "Uniform"}, {"text": "Gaussian"}]
+</script>
+</div>
+<div id="MdNoiseAmpLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="964" data-tchmi-left-unit="px" data-tchmi-top="144" data-tchmi-top-unit="px" data-tchmi-width="184" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Noise amplitude (EU)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="MdNoiseAmp" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="1154" data-tchmi-left-unit="px" data-tchmi-top="144" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Mod_NoiseAmplitude|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="3" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="MdSpikes" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiToggleSwitch" data-tchmi-left="948" data-tchmi-left-unit="px" data-tchmi-top="182" data-tchmi-top-unit="px" data-tchmi-width="260" data-tchmi-width-unit="px" data-tchmi-height="36" data-tchmi-height-unit="px" data-tchmi-text="Spikes" data-tchmi-text-font-size="15" data-tchmi-state-symbol="%s%Mod_Spikes%/s%">
+</div>
+<div id="MdSpikeRateLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="964" data-tchmi-left-unit="px" data-tchmi-top="224" data-tchmi-top-unit="px" data-tchmi-width="184" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Spike rate (1/s)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="MdSpikeRate" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="1154" data-tchmi-left-unit="px" data-tchmi-top="224" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Mod_SpikeRate|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="3" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="MdSpikeMagLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="964" data-tchmi-left-unit="px" data-tchmi-top="264" data-tchmi-top-unit="px" data-tchmi-width="184" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Spike magnitude (EU)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="MdSpikeMag" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="1154" data-tchmi-left-unit="px" data-tchmi-top="264" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Mod_SpikeMagnitude|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="3" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="MdSpikeWidthLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="964" data-tchmi-left-unit="px" data-tchmi-top="304" data-tchmi-top-unit="px" data-tchmi-width="184" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Spike width (samples)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="MdSpikeWidth" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="1154" data-tchmi-left-unit="px" data-tchmi-top="304" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Mod_SpikeWidth|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="0" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="MdDrift" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiToggleSwitch" data-tchmi-left="948" data-tchmi-left-unit="px" data-tchmi-top="342" data-tchmi-top-unit="px" data-tchmi-width="260" data-tchmi-width-unit="px" data-tchmi-height="36" data-tchmi-height-unit="px" data-tchmi-text="Drift" data-tchmi-text-font-size="15" data-tchmi-state-symbol="%s%Mod_Drift%/s%">
+</div>
+<div id="MdDriftRateLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="964" data-tchmi-left-unit="px" data-tchmi-top="384" data-tchmi-top-unit="px" data-tchmi-width="184" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Drift rate (EU/s)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="MdDriftRate" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="1154" data-tchmi-left-unit="px" data-tchmi-top="384" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Mod_DriftRate|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="3" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="MdDriftLimLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="964" data-tchmi-left-unit="px" data-tchmi-top="424" data-tchmi-top-unit="px" data-tchmi-width="184" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Drift limit (EU)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="MdDriftLim" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="1154" data-tchmi-left-unit="px" data-tchmi-top="424" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Mod_DriftLimit|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="3" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="MdDropout" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiToggleSwitch" data-tchmi-left="948" data-tchmi-left-unit="px" data-tchmi-top="462" data-tchmi-top-unit="px" data-tchmi-width="260" data-tchmi-width-unit="px" data-tchmi-height="36" data-tchmi-height-unit="px" data-tchmi-text="Dropouts" data-tchmi-text-font-size="15" data-tchmi-state-symbol="%s%Mod_Dropout%/s%">
+</div>
+<div id="MdDropRateLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="964" data-tchmi-left-unit="px" data-tchmi-top="504" data-tchmi-top-unit="px" data-tchmi-width="184" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Dropout rate (1/s)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="MdDropRate" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="1154" data-tchmi-left-unit="px" data-tchmi-top="504" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Mod_DropoutRate|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="3" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="MdDropDurLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="964" data-tchmi-left-unit="px" data-tchmi-top="544" data-tchmi-top-unit="px" data-tchmi-width="184" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Dropout duration (s)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="MdDropDur" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="1154" data-tchmi-left-unit="px" data-tchmi-top="544" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Mod_DropoutDuration|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="3" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="MdDropModeLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="964" data-tchmi-left-unit="px" data-tchmi-top="584" data-tchmi-top-unit="px" data-tchmi-width="184" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Dropout mode" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="MdDropMode" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiCombobox" data-tchmi-left="1154" data-tchmi-left-unit="px" data-tchmi-top="584" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-selected-index="%s%Mod_DropoutMode|BindingMode=TwoWay%/s%" data-tchmi-auto-focus-out="True">
+<script data-tchmi-target-attribute="data-tchmi-src-data" type="application/json">
+[{"text": "Hold last value"}, {"text": "Zero"}]
+</script>
+</div>
+<div id="MdQuant" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiToggleSwitch" data-tchmi-left="948" data-tchmi-left-unit="px" data-tchmi-top="622" data-tchmi-top-unit="px" data-tchmi-width="260" data-tchmi-width-unit="px" data-tchmi-height="36" data-tchmi-height-unit="px" data-tchmi-text="Quantization" data-tchmi-text-font-size="15" data-tchmi-state-symbol="%s%Mod_Quantize%/s%">
+</div>
+<div id="MdQuantStepLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="964" data-tchmi-left-unit="px" data-tchmi-top="664" data-tchmi-top-unit="px" data-tchmi-width="184" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Quantization step (EU)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="MdQuantStep" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="1154" data-tchmi-left-unit="px" data-tchmi-top="664" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Mod_QuantizeStep|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="3" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="StCard" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="1394" data-tchmi-left-unit="px" data-tchmi-top="8" data-tchmi-top-unit="px" data-tchmi-width="454" data-tchmi-width-unit="px" data-tchmi-height="728" data-tchmi-height-unit="px" data-tchmi-text="">
+<script data-tchmi-target-attribute="data-tchmi-background-color" type="application/json">
+{"color": "#FFFFFF"}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-border-color" type="application/json">
+{"color": "#D0D0D0"}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-border-width" type="application/json">
+{"left": 1, "leftUnit": "px", "top": 1, "topUnit": "px", "right": 1, "rightUnit": "px", "bottom": 1, "bottomUnit": "px"}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-border-radius" type="application/json">
+{"topLeft": 6, "topLeftUnit": "px", "topRight": 6, "topRightUnit": "px", "bottomRight": 6, "bottomRightUnit": "px", "bottomLeft": 6, "bottomLeftUnit": "px"}
+</script>
+</div>
+<div id="StAccent" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="1410" data-tchmi-left-unit="px" data-tchmi-top="24" data-tchmi-top-unit="px" data-tchmi-width="4" data-tchmi-width-unit="px" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-text="">
+<script data-tchmi-target-attribute="data-tchmi-background-color" type="application/json">
+{"color": "#E2001A"}
+</script>
+</div>
+<div id="StTitle" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="1422" data-tchmi-left-unit="px" data-tchmi-top="20" data-tchmi-top-unit="px" data-tchmi-width="300" data-tchmi-width-unit="px" data-tchmi-height="36" data-tchmi-height-unit="px" data-tchmi-text="Live status" data-tchmi-text-font-size="20" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center" data-tchmi-text-font-weight="Bold">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#1E1E1E"}
+</script>
+</div>
+<div id="StChannel" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="1410" data-tchmi-left-unit="px" data-tchmi-top="64" data-tchmi-top-unit="px" data-tchmi-width="140" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="%f%TcHmi.Functions.Beckhoff.FormatString('Channel {0}', %s%Sel_Channel%/s%)%/f%" data-tchmi-text-font-size="18" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center" data-tchmi-text-font-weight="Bold">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#1E1E1E"}
+</script>
+</div>
+<div id="StName" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="1554" data-tchmi-left-unit="px" data-tchmi-top="64" data-tchmi-top-unit="px" data-tchmi-width="278" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="%s%Edit_Name%/s%" data-tchmi-text-font-size="18" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="StStopped" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="1410" data-tchmi-left-unit="px" data-tchmi-top="106" data-tchmi-top-unit="px" data-tchmi-width="108" data-tchmi-width-unit="px" data-tchmi-height="26" data-tchmi-height-unit="px" data-tchmi-text="STOPPED" data-tchmi-text-font-size="13" data-tchmi-text-font-weight="Bold" data-tchmi-text-horizontal-alignment="Center" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#FFFFFF"}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-background-color" type="application/json">
+{"color": "#A7ADB3"}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-border-radius" type="application/json">
+{"topLeft": 13, "topLeftUnit": "px", "topRight": 13, "topRightUnit": "px", "bottomRight": 13, "bottomRightUnit": "px", "bottomLeft": 13, "bottomLeftUnit": "px"}
+</script>
+</div>
+<div id="StRunning" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="1410" data-tchmi-left-unit="px" data-tchmi-top="106" data-tchmi-top-unit="px" data-tchmi-width="108" data-tchmi-width-unit="px" data-tchmi-height="26" data-tchmi-height-unit="px" data-tchmi-text="RUNNING" data-tchmi-text-font-size="13" data-tchmi-text-font-weight="Bold" data-tchmi-text-horizontal-alignment="Center" data-tchmi-text-vertical-alignment="Center" data-tchmi-visibility="%f%TcHmi.Functions.Beckhoff.ConvertBooleanToVisibility(%s%Sel_Running%/s%)%/f%">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#FFFFFF"}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-background-color" type="application/json">
+{"color": "#2E8540"}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-border-radius" type="application/json">
+{"topLeft": 13, "topLeftUnit": "px", "topRight": 13, "topRightUnit": "px", "bottomRight": 13, "bottomRightUnit": "px", "bottomLeft": 13, "bottomLeftUnit": "px"}
+</script>
+</div>
+<div id="StLimit" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="1526" data-tchmi-left-unit="px" data-tchmi-top="106" data-tchmi-top-unit="px" data-tchmi-width="88" data-tchmi-width-unit="px" data-tchmi-height="26" data-tchmi-height-unit="px" data-tchmi-text="LIMIT" data-tchmi-text-font-size="13" data-tchmi-text-font-weight="Bold" data-tchmi-text-horizontal-alignment="Center" data-tchmi-text-vertical-alignment="Center" data-tchmi-visibility="%f%TcHmi.Functions.Beckhoff.ConvertBooleanToVisibility(%s%Sel_LimitActive%/s%)%/f%">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#1E1E1E"}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-background-color" type="application/json">
+{"color": "#F0A202"}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-border-radius" type="application/json">
+{"topLeft": 13, "topLeftUnit": "px", "topRight": 13, "topRightUnit": "px", "bottomRight": 13, "bottomRightUnit": "px", "bottomLeft": 13, "bottomLeftUnit": "px"}
+</script>
+</div>
+<div id="StValueLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="1410" data-tchmi-left-unit="px" data-tchmi-top="148" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-text="Output (EU)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="StValue" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="1410" data-tchmi-left-unit="px" data-tchmi-top="176" data-tchmi-top-unit="px" data-tchmi-width="422" data-tchmi-width-unit="px" data-tchmi-height="56" data-tchmi-height-unit="px" data-tchmi-text="%f%TcHmi.Functions.Beckhoff.FormatString('{0|.3f}', %s%Sel_Value%/s%)%/f%" data-tchmi-text-font-size="40" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center" data-tchmi-text-font-weight="Bold">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#1E1E1E"}
+</script>
+</div>
+<div id="StGauge" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiLinearGauge" data-tchmi-left="1410" data-tchmi-left-unit="px" data-tchmi-top="240" data-tchmi-top-unit="px" data-tchmi-width="422" data-tchmi-width-unit="px" data-tchmi-height="60" data-tchmi-height-unit="px" data-tchmi-value="%s%Sel_Value%/s%" data-tchmi-min-value="-10" data-tchmi-max-value="10" data-tchmi-start-from-zero="True" data-tchmi-show-value-text="False" data-tchmi-show-labels="True" data-tchmi-label-range="5" data-tchmi-show-ticks="True" data-tchmi-orientation="Horizontal" data-tchmi-base-animation-time="200">
+<script data-tchmi-target-attribute="data-tchmi-tick-definition" type="application/json">
+{"mainTickRange": 5, "subTickRange": 1}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-progress-foreground-color" type="application/json">
+{"color": "#E2001A"}
+</script>
+</div>
+<div id="StDivider" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="1410" data-tchmi-left-unit="px" data-tchmi-top="316" data-tchmi-top-unit="px" data-tchmi-width="422" data-tchmi-width-unit="px" data-tchmi-height="1" data-tchmi-height-unit="px" data-tchmi-text="">
+<script data-tchmi-target-attribute="data-tchmi-background-color" type="application/json">
+{"color": "#E3E3E3"}
+</script>
+</div>
+<div id="StRawLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="1410" data-tchmi-left-unit="px" data-tchmi-top="328" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Raw value" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="StRaw" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="1616" data-tchmi-left-unit="px" data-tchmi-top="328" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="%f%TcHmi.Functions.Beckhoff.FormatString('{0}', %s%Sel_Raw%/s%)%/f%" data-tchmi-text-font-size="18" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center" data-tchmi-text-font-weight="Bold">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#1E1E1E"}
+</script>
+</div>
+<div id="StStateLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="1410" data-tchmi-left-unit="px" data-tchmi-top="368" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="State" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="StState" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="1616" data-tchmi-left-unit="px" data-tchmi-top="368" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="%f%TcHmi.Functions.Beckhoff.FormatString('{0}', %s%Sel_State%/s%)%/f%" data-tchmi-text-font-size="18" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center" data-tchmi-text-font-weight="Bold">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#1E1E1E"}
+</script>
+</div>
+<div id="StFreqLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="1410" data-tchmi-left-unit="px" data-tchmi-top="408" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Actual frequency (Hz)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="StFreq" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="1616" data-tchmi-left-unit="px" data-tchmi-top="408" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="%f%TcHmi.Functions.Beckhoff.FormatString('{0|.3f}', %s%Sel_InstantFrequency%/s%)%/f%" data-tchmi-text-font-size="18" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center" data-tchmi-text-font-weight="Bold">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#1E1E1E"}
+</script>
+</div>
+<div id="StCyclesLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="1410" data-tchmi-left-unit="px" data-tchmi-top="448" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Completed periods" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="StCycles" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="1616" data-tchmi-left-unit="px" data-tchmi-top="448" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="%f%TcHmi.Functions.Beckhoff.FormatString('{0}', %s%Sel_CycleCount%/s%)%/f%" data-tchmi-text-font-size="18" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center" data-tchmi-text-font-weight="Bold">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#1E1E1E"}
+</script>
+</div>
+<div id="StStateHelp" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="1410" data-tchmi-left-unit="px" data-tchmi-top="494" data-tchmi-top-unit="px" data-tchmi-width="422" data-tchmi-width-unit="px" data-tchmi-height="48" data-tchmi-height-unit="px" data-tchmi-text="State: 0 stopped · 1 starting · 2 running · 3 stopping · 4 burst complete" data-tchmi-text-font-size="13" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Top" data-tchmi-word-wrap="True">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="StHint" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="1410" data-tchmi-left-unit="px" data-tchmi-top="548" data-tchmi-top-unit="px" data-tchmi-width="422" data-tchmi-width-unit="px" data-tchmi-height="72" data-tchmi-height-unit="px" data-tchmi-text="Every field on this page edits the selected channel directly. Changes apply immediately, also while running." data-tchmi-text-font-size="13" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Top" data-tchmi-word-wrap="True">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+</div>

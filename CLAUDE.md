@@ -9,17 +9,29 @@ What to build: `docs/SPEC.md`. How and in which order: `docs/PLAN.md`. Work one 
 - Shell is PowerShell. Git is local only.
 
 ## Tools and when to use them
+Order of preference, for every change to the TwinCAT or HMI project:
+1. **MCP servers.** Always check them first. They act through the open IDE, so its in-memory state, dependent files and the audience's view stay consistent.
+2. **Automation Interface** (`scripts/TcAutomation.psm1`), only when no MCP tool can do the job. It still goes through the IDE, but it can skip side effects the MCP path handles: a cycle time set with `ConsumeXml` left `PlcTask.TcTTO` stale and failed activation.
+3. **Editing project files directly**, only when both fail. Say which file and why, and save in the IDE first so its in-memory state can't overwrite the edit.
+
 | Need | Use |
 |---|---|
 | PLC code, POUs, build, error list, activate, PLC start/stop | `sysman-mcp` |
 | Read/write PLC variables, sample signals for verification | `ads-mcp` |
-| HMI pages, controls, bindings, variable mapping | `hmi-designer` (`hmi-server` for server config) |
+| HMI symbol mapping, reading/writing HMI symbols, inspecting pages, static pages (Help) | `hmi-designer` (`hmi-server` for server config) |
+| HMI pages with bound inputs (Overview, Channel, Self-test) | `scripts/Build-HmiPages.ps1` (generator), then `scripts/Test-HmiPages.ps1` (audit) |
 | Beckhoff documentation (functions, libraries, attributes) | `infosys-search` — check here before guessing an API |
-| Task cycle time, saving the solution, anything the MCP tools lack | `scripts/TcAutomation.psm1` (Automation Interface) |
+| Real-time core, base time, task cycle time | `sysman-mcp` `write_treeitem` via `ItemSettings` (see PLAN 1.1) |
+| Saving the solution, interface members, properties, anything the MCP tools lack | `scripts/TcAutomation.psm1` (Automation Interface) |
 | HMI MCP ports changed | `scripts/Update-HmiMcpConfig.ps1`, then restart Claude Code |
 
 - `plc_write_code` changes code in memory only. Run `Save-TcSolution` before every commit, otherwise git sees nothing.
+- sysman-mcp can't create interface members or properties; use `Add-TcPlcMember`, then write the code with `plc_write_code`.
+- Before every activation, check that `<CycleTime>` in `SignalGenerator/SignalGenPlc/PlcTask.TcTTO` (µs) matches the task (250). A stale value fails activation while `plc_build` still reports success. If the MCP route can't fix it, editing that file by hand is approved (preference 3).
 - Look up tree item ids with `find_treeitems`/`plc_structure`; don't guess them.
+- ads-mcp can't write enum values; write those through the HMI (`ReadWrite` on a mapped symbol). After an activation, open a new ADS session (the old one caches symbols).
+- The bound HMI pages are generated, not drawn: hmi-designer `CreateControls` can't set a binding mode, so its inputs only display values and never write. This is a documented exception to the order of preference. To change those pages, edit `Build-HmiPages.ps1` and run it with `-CloseDocuments` (it saves and closes the open pages first). Then run `Test-HmiPages.ps1` and build the HMI project. Never hand-edit the generated `.content` files.
+- Map new HMI symbols with hmi-designer `ExecuteApiRequest` (`AddSymbol`; array indexes in `MAPPING` are zero-based) and add them to `setup/hmi-symbols.json`.
 
 ## PLC conventions
 - Structured Text, Beckhoff naming: `FB_`, `I_`, `ST_`, `E_`, `GVL_`, `F_` for types; variable prefixes `b n f s st e a itf fb p ref`.
@@ -39,5 +51,5 @@ What to build: `docs/SPEC.md`. How and in which order: `docs/PLAN.md`. Work one 
 ## Boundaries
 - Activation, PLC start/stop/reset and ADS writes need the presenter's approval. Ask, and say why.
 - Never use `ClearHMI`, `GenerateServerExtension` or `RunPythonCode`, never change routes, and never restart the target.
-- If something fails twice the same way, stop and explain rather than trying variations. The presenter may switch to a rehearsal checkpoint.
+- If something fails twice the same way, stop and explain rather than trying variations. The presenter may switch to a checkpoint (`checkpoint/phase-N`).
 - Keep to the current phase. Note ideas for later in the summary instead of building them.

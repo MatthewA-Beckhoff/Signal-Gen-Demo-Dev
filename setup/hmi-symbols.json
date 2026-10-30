@@ -1,0 +1,1274 @@
+{
+  "requestType": "ReadWrite",
+  "commands": [
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::stCmd::bRun",
+        "NAME": "Cmd_Run",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::stCmd::bSync",
+        "NAME": "Cmd_Sync",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::stCmd::ePreset",
+        "NAME": "Cmd_Preset",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::stCmd::bApplyPreset",
+        "NAME": "Cmd_ApplyPreset",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::stCmd::bRunSelfTest",
+        "NAME": "Cmd_SelfTest",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[0]::sName",
+        "NAME": "CH1_Name",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[0]::bEnable",
+        "NAME": "CH1_Enable",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[0]::eWaveform",
+        "NAME": "CH1_Waveform",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[0]::fFrequency",
+        "NAME": "CH1_Freq",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[0]::fAmplitude",
+        "NAME": "CH1_Amp",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[0]::fOffset",
+        "NAME": "CH1_Offset",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[0]::fValue",
+        "NAME": "CH1_Value",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[0]::eState",
+        "NAME": "CH1_State",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[1]::sName",
+        "NAME": "CH2_Name",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[1]::bEnable",
+        "NAME": "CH2_Enable",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[1]::eWaveform",
+        "NAME": "CH2_Waveform",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[1]::fFrequency",
+        "NAME": "CH2_Freq",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[1]::fAmplitude",
+        "NAME": "CH2_Amp",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[1]::fOffset",
+        "NAME": "CH2_Offset",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[1]::fValue",
+        "NAME": "CH2_Value",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[1]::eState",
+        "NAME": "CH2_State",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[2]::sName",
+        "NAME": "CH3_Name",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[2]::bEnable",
+        "NAME": "CH3_Enable",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[2]::eWaveform",
+        "NAME": "CH3_Waveform",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[2]::fFrequency",
+        "NAME": "CH3_Freq",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[2]::fAmplitude",
+        "NAME": "CH3_Amp",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[2]::fOffset",
+        "NAME": "CH3_Offset",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[2]::fValue",
+        "NAME": "CH3_Value",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[2]::eState",
+        "NAME": "CH3_State",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[3]::sName",
+        "NAME": "CH4_Name",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[3]::bEnable",
+        "NAME": "CH4_Enable",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[3]::eWaveform",
+        "NAME": "CH4_Waveform",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[3]::fFrequency",
+        "NAME": "CH4_Freq",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[3]::fAmplitude",
+        "NAME": "CH4_Amp",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[3]::fOffset",
+        "NAME": "CH4_Offset",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[3]::fValue",
+        "NAME": "CH4_Value",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[3]::eState",
+        "NAME": "CH4_State",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[4]::sName",
+        "NAME": "CH5_Name",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[4]::bEnable",
+        "NAME": "CH5_Enable",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[4]::eWaveform",
+        "NAME": "CH5_Waveform",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[4]::fFrequency",
+        "NAME": "CH5_Freq",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[4]::fAmplitude",
+        "NAME": "CH5_Amp",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[4]::fOffset",
+        "NAME": "CH5_Offset",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[4]::fValue",
+        "NAME": "CH5_Value",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[4]::eState",
+        "NAME": "CH5_State",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[5]::sName",
+        "NAME": "CH6_Name",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[5]::bEnable",
+        "NAME": "CH6_Enable",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[5]::eWaveform",
+        "NAME": "CH6_Waveform",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[5]::fFrequency",
+        "NAME": "CH6_Freq",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[5]::fAmplitude",
+        "NAME": "CH6_Amp",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[5]::fOffset",
+        "NAME": "CH6_Offset",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[5]::fValue",
+        "NAME": "CH6_Value",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[5]::eState",
+        "NAME": "CH6_State",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[6]::sName",
+        "NAME": "CH7_Name",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[6]::bEnable",
+        "NAME": "CH7_Enable",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[6]::eWaveform",
+        "NAME": "CH7_Waveform",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[6]::fFrequency",
+        "NAME": "CH7_Freq",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[6]::fAmplitude",
+        "NAME": "CH7_Amp",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[6]::fOffset",
+        "NAME": "CH7_Offset",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[6]::fValue",
+        "NAME": "CH7_Value",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[6]::eState",
+        "NAME": "CH7_State",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[7]::sName",
+        "NAME": "CH8_Name",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[7]::bEnable",
+        "NAME": "CH8_Enable",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[7]::eWaveform",
+        "NAME": "CH8_Waveform",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[7]::fFrequency",
+        "NAME": "CH8_Freq",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[7]::fAmplitude",
+        "NAME": "CH8_Amp",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aConfig::[7]::fOffset",
+        "NAME": "CH8_Offset",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[7]::fValue",
+        "NAME": "CH8_Value",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[7]::eState",
+        "NAME": "CH8_State",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::nSelectedChannel",
+        "NAME": "Sel_Channel",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::bEnable",
+        "NAME": "Edit_Enable",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::sName",
+        "NAME": "Edit_Name",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::eWaveform",
+        "NAME": "Edit_Waveform",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::fFrequency",
+        "NAME": "Edit_Frequency",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::fAmplitude",
+        "NAME": "Edit_Amplitude",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::fOffset",
+        "NAME": "Edit_Offset",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::fPhase",
+        "NAME": "Edit_Phase",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::eRunMode",
+        "NAME": "Edit_RunMode",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::nBurstCycles",
+        "NAME": "Edit_BurstCycles",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::fRampTime",
+        "NAME": "Edit_RampTime",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::fLimitMin",
+        "NAME": "Edit_LimitMin",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::fLimitMax",
+        "NAME": "Edit_LimitMax",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::fFullScale",
+        "NAME": "Edit_FullScale",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::fDutyCycle",
+        "NAME": "Shape_DutyCycle",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::fSymmetry",
+        "NAME": "Shape_Symmetry",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::eSawDirection",
+        "NAME": "Shape_SawDirection",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::eNoiseType",
+        "NAME": "Shape_NoiseType",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::nSeed",
+        "NAME": "Shape_Seed",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::fSweepStartHz",
+        "NAME": "Shape_SweepStartHz",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::fSweepStopHz",
+        "NAME": "Shape_SweepStopHz",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::fSweepTime",
+        "NAME": "Shape_SweepTime",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::eSweepType",
+        "NAME": "Shape_SweepType",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::bSweepRepeat",
+        "NAME": "Shape_SweepRepeat",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::fDecayTime",
+        "NAME": "Shape_DecayTime",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::fStepDelay",
+        "NAME": "Shape_StepDelay",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::fRampDuration",
+        "NAME": "Shape_RampDuration",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::bNoise",
+        "NAME": "Mod_Noise",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::eNoiseType",
+        "NAME": "Mod_NoiseType",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::fNoiseAmplitude",
+        "NAME": "Mod_NoiseAmplitude",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::bSpikes",
+        "NAME": "Mod_Spikes",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::fSpikeRate",
+        "NAME": "Mod_SpikeRate",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::fSpikeMagnitude",
+        "NAME": "Mod_SpikeMagnitude",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::nSpikeWidth",
+        "NAME": "Mod_SpikeWidth",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::bDrift",
+        "NAME": "Mod_Drift",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::fDriftRate",
+        "NAME": "Mod_DriftRate",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::fDriftLimit",
+        "NAME": "Mod_DriftLimit",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::bDropout",
+        "NAME": "Mod_Dropout",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::fDropoutRate",
+        "NAME": "Mod_DropoutRate",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::fDropoutDuration",
+        "NAME": "Mod_DropoutDuration",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::eDropoutMode",
+        "NAME": "Mod_DropoutMode",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::bQuantize",
+        "NAME": "Mod_Quantize",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::fQuantizeStep",
+        "NAME": "Mod_QuantizeStep",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEditStatus::fValue",
+        "NAME": "Sel_Value",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEditStatus::nRaw",
+        "NAME": "Sel_Raw",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEditStatus::eState",
+        "NAME": "Sel_State",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEditStatus::bRunning",
+        "NAME": "Sel_Running",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEditStatus::bLimitActive",
+        "NAME": "Sel_LimitActive",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEditStatus::nCycleCount",
+        "NAME": "Sel_CycleCount",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEditStatus::fInstantFrequency",
+        "NAME": "Sel_InstantFrequency",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::stSelfTest::nTests",
+        "NAME": "ST_Tests",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::stSelfTest::nPassed",
+        "NAME": "ST_Passed",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::stSelfTest::nFailed",
+        "NAME": "ST_Failed",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::stSelfTest::bAllPassed",
+        "NAME": "ST_AllPassed",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::stSelfTest::bDone",
+        "NAME": "ST_Done",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::stSelfTest::aResults",
+        "NAME": "ST_Results",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[0]::bRunning",
+        "NAME": "CH1_Running",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[0]::bLimitActive",
+        "NAME": "CH1_Limit",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[1]::bRunning",
+        "NAME": "CH2_Running",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[1]::bLimitActive",
+        "NAME": "CH2_Limit",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[2]::bRunning",
+        "NAME": "CH3_Running",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[2]::bLimitActive",
+        "NAME": "CH3_Limit",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[3]::bRunning",
+        "NAME": "CH4_Running",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[3]::bLimitActive",
+        "NAME": "CH4_Limit",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[4]::bRunning",
+        "NAME": "CH5_Running",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[4]::bLimitActive",
+        "NAME": "CH5_Limit",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[5]::bRunning",
+        "NAME": "CH6_Running",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[5]::bLimitActive",
+        "NAME": "CH6_Limit",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[6]::bRunning",
+        "NAME": "CH7_Running",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[6]::bLimitActive",
+        "NAME": "CH7_Limit",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[7]::bRunning",
+        "NAME": "CH8_Running",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[7]::bLimitActive",
+        "NAME": "CH8_Limit",
+        "ACCESS": 1
+      }
+    }
+  ]
+}

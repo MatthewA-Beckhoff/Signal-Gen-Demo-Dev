@@ -1,6 +1,6 @@
 <#
 .SYNOPSIS
-    Restores the TwinCAT solution to a git checkpoint (e.g. rehearsal/phase-3) inside the running TcXaeShell.
+    Restores the TwinCAT solution to a git checkpoint (e.g. checkpoint/phase-3) inside the running TcXaeShell.
 
 .DESCRIPTION
     Fallback for the live demo when a phase overruns or fails:
@@ -13,7 +13,7 @@
       6. refreshes .mcp.json and warns if the HMI MCP ports changed (then restart Claude Code with: claude -c).
 
 .EXAMPLE
-    ./scripts/Restore-Checkpoint.ps1 -Tag rehearsal/phase-3 -Activate
+    ./scripts/Restore-Checkpoint.ps1 -Tag checkpoint/phase-3 -Activate
 #>
 [CmdletBinding()]
 param(

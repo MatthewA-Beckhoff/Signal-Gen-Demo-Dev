@@ -1,0 +1,11 @@
+<div
+  id="Help"
+  data-tchmi-type="TcHmi.Controls.System.TcHmiContent"
+  data-tchmi-top="0"
+  data-tchmi-left="0"
+  data-tchmi-width="1856"
+  data-tchmi-height="784"
+>
+<div id="HelpPlaceholder" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="24" data-tchmi-left-unit="px" data-tchmi-top="16" data-tchmi-top-unit="px" data-tchmi-width="800" data-tchmi-width-unit="px" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-text="Help: filled in Phase 5" data-tchmi-text-font-size="20" data-tchmi-text-vertical-alignment="Center">
+</div>
+</div>
