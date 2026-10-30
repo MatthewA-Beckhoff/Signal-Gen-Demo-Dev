@@ -3,8 +3,8 @@
   data-tchmi-type="TcHmi.Controls.System.TcHmiContent"
   data-tchmi-top="0"
   data-tchmi-left="0"
-  data-tchmi-width="800"
-  data-tchmi-height="640"
+  data-tchmi-width="1856"
+  data-tchmi-height="784"
 ><div id="HelpGrid" data-tchmi-type="TcHmi.Controls.System.TcHmiGrid" data-hmigpt-select="false" data-tchmi-height="300" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="1" data-tchmi-left-unit="%" data-tchmi-min-width="800" data-tchmi-min-width-unit="px" data-tchmi-top="0" data-tchmi-top-unit="px" data-tchmi-width="98" data-tchmi-width-unit="%">
 <script data-tchmi-target-attribute="data-tchmi-column-options" type="application/json">
 [{"width": 1, "widthMode": "Value", "widthUnit": "factor", "overflow": false}, {"width": 1, "widthMode": "Value", "widthUnit": "factor", "overflow": false}, {"width": 1, "widthMode": "Value", "widthUnit": "factor", "overflow": false}]

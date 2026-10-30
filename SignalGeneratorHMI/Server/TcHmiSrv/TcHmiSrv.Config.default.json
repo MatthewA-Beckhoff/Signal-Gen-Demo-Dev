@@ -1193,6 +1193,13 @@
             "MAPPING": "PLC1::GVL_SigGen::aConfig::[0]::fFrequency",
             "SCHEMA": {}
         },
+        "CH1_Limit": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[0]::bLimitActive",
+            "SCHEMA": {}
+        },
         "CH1_Name": {
             "ACCESS": 3,
             "DOMAIN": "ADS",
@@ -1205,6 +1212,20 @@
             "DOMAIN": "ADS",
             "DYNAMIC": true,
             "MAPPING": "PLC1::GVL_SigGen::aConfig::[0]::fOffset",
+            "SCHEMA": {}
+        },
+        "CH1_Phase": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[0]::fPhase",
+            "SCHEMA": {}
+        },
+        "CH1_Running": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[0]::bRunning",
             "SCHEMA": {}
         },
         "CH1_State": {
@@ -1249,6 +1270,13 @@
             "MAPPING": "PLC1::GVL_SigGen::aConfig::[1]::fFrequency",
             "SCHEMA": {}
         },
+        "CH2_Limit": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[1]::bLimitActive",
+            "SCHEMA": {}
+        },
         "CH2_Name": {
             "ACCESS": 3,
             "DOMAIN": "ADS",
@@ -1261,6 +1289,13 @@
             "DOMAIN": "ADS",
             "DYNAMIC": true,
             "MAPPING": "PLC1::GVL_SigGen::aConfig::[1]::fOffset",
+            "SCHEMA": {}
+        },
+        "CH2_Running": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[1]::bRunning",
             "SCHEMA": {}
         },
         "CH2_State": {
@@ -1305,6 +1340,13 @@
             "MAPPING": "PLC1::GVL_SigGen::aConfig::[2]::fFrequency",
             "SCHEMA": {}
         },
+        "CH3_Limit": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[2]::bLimitActive",
+            "SCHEMA": {}
+        },
         "CH3_Name": {
             "ACCESS": 3,
             "DOMAIN": "ADS",
@@ -1317,6 +1359,13 @@
             "DOMAIN": "ADS",
             "DYNAMIC": true,
             "MAPPING": "PLC1::GVL_SigGen::aConfig::[2]::fOffset",
+            "SCHEMA": {}
+        },
+        "CH3_Running": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[2]::bRunning",
             "SCHEMA": {}
         },
         "CH3_State": {
@@ -1361,6 +1410,13 @@
             "MAPPING": "PLC1::GVL_SigGen::aConfig::[3]::fFrequency",
             "SCHEMA": {}
         },
+        "CH4_Limit": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[3]::bLimitActive",
+            "SCHEMA": {}
+        },
         "CH4_Name": {
             "ACCESS": 3,
             "DOMAIN": "ADS",
@@ -1373,6 +1429,13 @@
             "DOMAIN": "ADS",
             "DYNAMIC": true,
             "MAPPING": "PLC1::GVL_SigGen::aConfig::[3]::fOffset",
+            "SCHEMA": {}
+        },
+        "CH4_Running": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[3]::bRunning",
             "SCHEMA": {}
         },
         "CH4_State": {
@@ -1417,6 +1480,13 @@
             "MAPPING": "PLC1::GVL_SigGen::aConfig::[4]::fFrequency",
             "SCHEMA": {}
         },
+        "CH5_Limit": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[4]::bLimitActive",
+            "SCHEMA": {}
+        },
         "CH5_Name": {
             "ACCESS": 3,
             "DOMAIN": "ADS",
@@ -1429,6 +1499,13 @@
             "DOMAIN": "ADS",
             "DYNAMIC": true,
             "MAPPING": "PLC1::GVL_SigGen::aConfig::[4]::fOffset",
+            "SCHEMA": {}
+        },
+        "CH5_Running": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[4]::bRunning",
             "SCHEMA": {}
         },
         "CH5_State": {
@@ -1473,6 +1550,13 @@
             "MAPPING": "PLC1::GVL_SigGen::aConfig::[5]::fFrequency",
             "SCHEMA": {}
         },
+        "CH6_Limit": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[5]::bLimitActive",
+            "SCHEMA": {}
+        },
         "CH6_Name": {
             "ACCESS": 3,
             "DOMAIN": "ADS",
@@ -1485,6 +1569,13 @@
             "DOMAIN": "ADS",
             "DYNAMIC": true,
             "MAPPING": "PLC1::GVL_SigGen::aConfig::[5]::fOffset",
+            "SCHEMA": {}
+        },
+        "CH6_Running": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[5]::bRunning",
             "SCHEMA": {}
         },
         "CH6_State": {
@@ -1529,6 +1620,13 @@
             "MAPPING": "PLC1::GVL_SigGen::aConfig::[6]::fFrequency",
             "SCHEMA": {}
         },
+        "CH7_Limit": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[6]::bLimitActive",
+            "SCHEMA": {}
+        },
         "CH7_Name": {
             "ACCESS": 3,
             "DOMAIN": "ADS",
@@ -1541,6 +1639,13 @@
             "DOMAIN": "ADS",
             "DYNAMIC": true,
             "MAPPING": "PLC1::GVL_SigGen::aConfig::[6]::fOffset",
+            "SCHEMA": {}
+        },
+        "CH7_Running": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[6]::bRunning",
             "SCHEMA": {}
         },
         "CH7_State": {
@@ -1585,6 +1690,13 @@
             "MAPPING": "PLC1::GVL_SigGen::aConfig::[7]::fFrequency",
             "SCHEMA": {}
         },
+        "CH8_Limit": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[7]::bLimitActive",
+            "SCHEMA": {}
+        },
         "CH8_Name": {
             "ACCESS": 3,
             "DOMAIN": "ADS",
@@ -1597,6 +1709,13 @@
             "DOMAIN": "ADS",
             "DYNAMIC": true,
             "MAPPING": "PLC1::GVL_SigGen::aConfig::[7]::fOffset",
+            "SCHEMA": {}
+        },
+        "CH8_Running": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[7]::bRunning",
             "SCHEMA": {}
         },
         "CH8_State": {

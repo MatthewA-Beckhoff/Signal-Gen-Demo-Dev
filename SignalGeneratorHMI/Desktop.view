@@ -21,7 +21,7 @@
   ></div>
 <div id="DeskTitle" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-height="60" data-tchmi-height-unit="px" data-tchmi-left="240" data-tchmi-left-unit="px" data-tchmi-right="0" data-tchmi-text="Signal Generator - 8 channels" data-tchmi-text-font-size="24" data-tchmi-text-horizontal-alignment="Center" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="18" data-tchmi-top-unit="px" data-tchmi-width="150" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
 </div>
-<div id="MainRegion" data-tchmi-type="TcHmi.Controls.System.TcHmiRegion" data-hmigpt-select="false" data-tchmi-height="900" data-tchmi-height-mode="Value" data-tchmi-height-unit="px" data-tchmi-left="1" data-tchmi-left-unit="%" data-tchmi-target-content="Overview.content" data-tchmi-top="150" data-tchmi-top-unit="px" data-tchmi-width="98" data-tchmi-width-unit="%">
+<div id="MainRegion" data-tchmi-scrolling="Auto" data-tchmi-type="TcHmi.Controls.System.TcHmiRegion" data-hmigpt-select="false" data-tchmi-height="800" data-tchmi-height-mode="Value" data-tchmi-height-unit="px" data-tchmi-left="1" data-tchmi-left-unit="%" data-tchmi-target-content="Overview.content" data-tchmi-top="150" data-tchmi-top-unit="px" data-tchmi-width="98" data-tchmi-width-unit="%">
 </div>
 <div id="HdrGrid" data-tchmi-type="TcHmi.Controls.System.TcHmiGrid" data-hmigpt-select="false" data-tchmi-height="48" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="1" data-tchmi-left-unit="%" data-tchmi-min-width="800" data-tchmi-min-width-unit="px" data-tchmi-top="96" data-tchmi-top-unit="px" data-tchmi-width="98" data-tchmi-width-unit="%">
 <script data-tchmi-target-attribute="data-tchmi-column-options" type="application/json">
@@ -63,7 +63,7 @@
 </script>
 
 </div>
-<div id="PresetSelect" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiCombobox" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-combobox-text="%s%Cmd_Preset%/s%" data-tchmi-grid-column-index="3" data-tchmi-grid-row-index="0" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Combobox" data-tchmi-top="4" data-tchmi-top-unit="px" data-tchmi-width="260" data-tchmi-width-unit="px">
+<div id="PresetSelect" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiCombobox" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-selected-index="%s%Cmd_Preset|BindingMode=TwoWay%/s%" data-tchmi-grid-column-index="3" data-tchmi-grid-row-index="0" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Combobox" data-tchmi-top="4" data-tchmi-top-unit="px" data-tchmi-width="260" data-tchmi-width-unit="px">
 <script data-tchmi-target-attribute="data-tchmi-src-data" type="application/json">
 [{"text": "All off"},{"text": "3-phase 50 Hz"},{"text": "Waveform gallery"},{"text": "Noisy sensor"},{"text": "Frequency sweep"},{"text": "Step response"}]
 </script>

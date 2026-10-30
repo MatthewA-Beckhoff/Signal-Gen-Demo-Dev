@@ -3,58 +3,128 @@
   data-tchmi-type="TcHmi.Controls.System.TcHmiContent"
   data-tchmi-top="0"
   data-tchmi-left="0"
-  data-tchmi-width="800"
-  data-tchmi-height="640"
-><div id="StGrid" data-tchmi-type="TcHmi.Controls.System.TcHmiGrid" data-hmigpt-select="false" data-tchmi-height="300" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="1" data-tchmi-left-unit="%" data-tchmi-min-width="800" data-tchmi-min-width-unit="px" data-tchmi-top="0" data-tchmi-top-unit="px" data-tchmi-width="98" data-tchmi-width-unit="%">
-<script data-tchmi-target-attribute="data-tchmi-column-options" type="application/json">
-[{"width": 1, "widthMode": "Value", "widthUnit": "factor", "overflow": false}, {"width": 3, "widthMode": "Value", "widthUnit": "factor", "overflow": false}]
+  data-tchmi-width="1856"
+  data-tchmi-height="744"
+>
+<div id="TstCard" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-top="8" data-tchmi-top-unit="px" data-tchmi-width="454" data-tchmi-width-unit="px" data-tchmi-height="728" data-tchmi-height-unit="px" data-tchmi-text="">
+<script data-tchmi-target-attribute="data-tchmi-background-color" type="application/json">
+{"color": "#FFFFFF"}
 </script>
-<script data-tchmi-target-attribute="data-tchmi-row-options" type="application/json">
-[{"height": 1, "heightMode": "Content", "heightUnit": "factor", "overflow": false}]
+<script data-tchmi-target-attribute="data-tchmi-border-color" type="application/json">
+{"color": "#D0D0D0"}
 </script>
-
-<div id="StRunIcon" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiImage" data-hmigpt-select="false" data-tchmi-grid-column-index="0" data-tchmi-grid-row-index="0" data-tchmi-height="24" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiM1NTU1NTUiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBjbGFzcz0iZmVhdGhlciBmZWF0aGVyLWNoZWNrLWNpcmNsZSI+PHBhdGggZD0iTTIyIDExLjA4VjEyYTEwIDEwIDAgMSAxLTUuOTMtOS4xNCI+PC9wYXRoPjxwb2x5bGluZSBwb2ludHM9IjIyIDQgMTIgMTQuMDEgOSAxMS4wMSI+PC9wb2x5bGluZT48L3N2Zz4=" data-tchmi-top="8" data-tchmi-top-unit="px" data-tchmi-width="24" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-border-width" type="application/json">
+{"left": 1, "leftUnit": "px", "top": 1, "topUnit": "px", "right": 1, "rightUnit": "px", "bottom": 1, "bottomUnit": "px"}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-border-radius" type="application/json">
+{"topLeft": 6, "topLeftUnit": "px", "topRight": 6, "topRightUnit": "px", "bottomRight": 6, "bottomRightUnit": "px", "bottomLeft": 6, "bottomLeftUnit": "px"}
+</script>
 </div>
-<div id="StTests" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="0" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="%f%TcHmi.Functions.Beckhoff.FormatString('Checks run: {0}','ST_Tests')%/f%" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="96" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
+<div id="TstAccent" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="24" data-tchmi-left-unit="px" data-tchmi-top="24" data-tchmi-top-unit="px" data-tchmi-width="4" data-tchmi-width-unit="px" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-text="">
+<script data-tchmi-target-attribute="data-tchmi-background-color" type="application/json">
+{"color": "#E2001A"}
+</script>
 </div>
-<div id="StRunTitle" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="0" data-tchmi-grid-row-index="0" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-left="40" data-tchmi-left-unit="px" data-tchmi-right="0" data-tchmi-text="Self-test" data-tchmi-text-font-size="20" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="0" data-tchmi-top-unit="px" data-tchmi-width="150" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
+<div id="TstTitle" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="36" data-tchmi-left-unit="px" data-tchmi-top="20" data-tchmi-top-unit="px" data-tchmi-width="300" data-tchmi-width-unit="px" data-tchmi-height="36" data-tchmi-height-unit="px" data-tchmi-text="Self-test" data-tchmi-text-font-size="20" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center" data-tchmi-text-font-weight="Bold">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#1E1E1E"}
+</script>
 </div>
-<div id="StRunBtn" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-hmigpt-select="false" data-tchmi-grid-column-index="0" data-tchmi-grid-row-index="0" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-min-width="80" data-tchmi-min-width-unit="px" data-tchmi-text="Run self-test" data-tchmi-text-font-size="15" data-tchmi-top="48" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
+<div id="TstIntro" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="24" data-tchmi-left-unit="px" data-tchmi-top="64" data-tchmi-top-unit="px" data-tchmi-width="422" data-tchmi-width-unit="px" data-tchmi-height="72" data-tchmi-height-unit="px" data-tchmi-text="Checks every waveform and helper against known values. Run it after a change to prove the signal math on this target." data-tchmi-text-font-size="14" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Top" data-tchmi-word-wrap="True">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="TstRun" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiButton" data-tchmi-left="24" data-tchmi-left-unit="px" data-tchmi-top="144" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="44" data-tchmi-height-unit="px" data-tchmi-text="Run self-test" data-tchmi-text-font-size="15">
 <script data-tchmi-target-attribute="data-tchmi-trigger" type="application/json">
-[{"event": "%ctx%owner::Id|EventRegistrationMode=Resolve%/ctx%.onPressed", "actions": [{"objectType": "WriteToSymbol", "symbolExpression": "%s%Cmd_SelfTest%/s%", "value": {"objectType": "StaticValue", "valueType": "tchmi:general#/definitions/Boolean", "value": true}, "asyncWait": true}]}]
+[{"event": "%ctx%owner::Id|EventRegistrationMode=Resolve%/ctx%.onPressed", "actions": [{"objectType": "WriteToSymbol", "active": true, "symbolExpression": "%s%Cmd_SelfTest%/s%", "value": {"objectType": "StaticValue", "valueType": "tchmi:general#/definitions/Boolean", "value": true}, "asyncWait": true}]}]
 </script>
-
 </div>
-<div id="StFailed" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="0" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="%f%TcHmi.Functions.Beckhoff.FormatString('Failed: {0}','ST_Failed')%/f%" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="168" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
+<div id="TstTestsLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="24" data-tchmi-left-unit="px" data-tchmi-top="208" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Checks run" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
 </div>
-<div id="StPassed" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="0" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="%f%TcHmi.Functions.Beckhoff.FormatString('Passed: {0}','ST_Passed')%/f%" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="132" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
+<div id="TstTests" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="230" data-tchmi-left-unit="px" data-tchmi-top="208" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="%f%TcHmi.Functions.Beckhoff.FormatString('{0}', %s%ST_Tests%/s%)%/f%" data-tchmi-text-font-size="18" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center" data-tchmi-text-font-weight="Bold">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#1E1E1E"}
+</script>
 </div>
-<div id="StAll" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="0" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="%f%TcHmi.Functions.Beckhoff.FormatString('All passed: {0}','ST_AllPassed')%/f%" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="204" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
+<div id="TstPassedLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="24" data-tchmi-left-unit="px" data-tchmi-top="248" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Passed" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
 </div>
-<div id="StResTitle" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-left="40" data-tchmi-left-unit="px" data-tchmi-right="0" data-tchmi-text="Results" data-tchmi-text-font-size="20" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="0" data-tchmi-top-unit="px" data-tchmi-width="150" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
+<div id="TstPassed" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="230" data-tchmi-left-unit="px" data-tchmi-top="248" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="%f%TcHmi.Functions.Beckhoff.FormatString('{0}', %s%ST_Passed%/s%)%/f%" data-tchmi-text-font-size="18" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center" data-tchmi-text-font-weight="Bold">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#1E1E1E"}
+</script>
 </div>
-<div id="StResIcon" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiImage" data-hmigpt-select="false" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="24" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiM1NTU1NTUiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBjbGFzcz0iZmVhdGhlciBmZWF0aGVyLWxpc3QiPjxsaW5lIHgxPSI4IiB5MT0iNiIgeDI9IjIxIiB5Mj0iNiI+PC9saW5lPjxsaW5lIHgxPSI4IiB5MT0iMTIiIHgyPSIyMSIgeTI9IjEyIj48L2xpbmU+PGxpbmUgeDE9IjgiIHkxPSIxOCIgeDI9IjIxIiB5Mj0iMTgiPjwvbGluZT48bGluZSB4MT0iMyIgeTE9IjYiIHgyPSIzLjAxIiB5Mj0iNiI+PC9saW5lPjxsaW5lIHgxPSIzIiB5MT0iMTIiIHgyPSIzLjAxIiB5Mj0iMTIiPjwvbGluZT48bGluZSB4MT0iMyIgeTE9IjE4IiB4Mj0iMy4wMSIgeTI9IjE4Ij48L2xpbmU+PC9zdmc+" data-tchmi-top="8" data-tchmi-top-unit="px" data-tchmi-width="24" data-tchmi-width-unit="px">
+<div id="TstFailedLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="24" data-tchmi-left-unit="px" data-tchmi-top="288" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Failed" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
 </div>
-<div id="StResults" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiDatagrid" data-hmigpt-select="false" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="700" data-tchmi-height-unit="px" data-tchmi-left="1" data-tchmi-left-unit="%" data-tchmi-top="48" data-tchmi-top-unit="px" data-tchmi-width="98" data-tchmi-width-unit="%">
+<div id="TstFailed" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="230" data-tchmi-left-unit="px" data-tchmi-top="288" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="%f%TcHmi.Functions.Beckhoff.FormatString('{0}', %s%ST_Failed%/s%)%/f%" data-tchmi-text-font-size="18" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center" data-tchmi-text-font-weight="Bold">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#1E1E1E"}
+</script>
+</div>
+<div id="TstNotPassed" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="24" data-tchmi-left-unit="px" data-tchmi-top="338" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="26" data-tchmi-height-unit="px" data-tchmi-text="NOT ALL PASSED" data-tchmi-text-font-size="13" data-tchmi-text-font-weight="Bold" data-tchmi-text-horizontal-alignment="Center" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#FFFFFF"}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-background-color" type="application/json">
+{"color": "#A7ADB3"}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-border-radius" type="application/json">
+{"topLeft": 13, "topLeftUnit": "px", "topRight": 13, "topRightUnit": "px", "bottomRight": 13, "bottomRightUnit": "px", "bottomLeft": 13, "bottomLeftUnit": "px"}
+</script>
+</div>
+<div id="TstAllPassed" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="24" data-tchmi-left-unit="px" data-tchmi-top="338" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="26" data-tchmi-height-unit="px" data-tchmi-text="ALL PASSED" data-tchmi-text-font-size="13" data-tchmi-text-font-weight="Bold" data-tchmi-text-horizontal-alignment="Center" data-tchmi-text-vertical-alignment="Center" data-tchmi-visibility="%f%TcHmi.Functions.Beckhoff.ConvertBooleanToVisibility(%s%ST_AllPassed%/s%)%/f%">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#FFFFFF"}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-background-color" type="application/json">
+{"color": "#2E8540"}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-border-radius" type="application/json">
+{"topLeft": 13, "topLeftUnit": "px", "topRight": 13, "topRightUnit": "px", "bottomRight": 13, "bottomRightUnit": "px", "bottomLeft": 13, "bottomLeftUnit": "px"}
+</script>
+</div>
+<div id="ResCard" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="470" data-tchmi-left-unit="px" data-tchmi-top="8" data-tchmi-top-unit="px" data-tchmi-width="1378" data-tchmi-width-unit="px" data-tchmi-height="728" data-tchmi-height-unit="px" data-tchmi-text="">
+<script data-tchmi-target-attribute="data-tchmi-background-color" type="application/json">
+{"color": "#FFFFFF"}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-border-color" type="application/json">
+{"color": "#D0D0D0"}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-border-width" type="application/json">
+{"left": 1, "leftUnit": "px", "top": 1, "topUnit": "px", "right": 1, "rightUnit": "px", "bottom": 1, "bottomUnit": "px"}
+</script>
+<script data-tchmi-target-attribute="data-tchmi-border-radius" type="application/json">
+{"topLeft": 6, "topLeftUnit": "px", "topRight": 6, "topRightUnit": "px", "bottomRight": 6, "bottomRightUnit": "px", "bottomLeft": 6, "bottomLeftUnit": "px"}
+</script>
+</div>
+<div id="ResAccent" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="486" data-tchmi-left-unit="px" data-tchmi-top="24" data-tchmi-top-unit="px" data-tchmi-width="4" data-tchmi-width-unit="px" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-text="">
+<script data-tchmi-target-attribute="data-tchmi-background-color" type="application/json">
+{"color": "#E2001A"}
+</script>
+</div>
+<div id="ResTitle" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="498" data-tchmi-left-unit="px" data-tchmi-top="20" data-tchmi-top-unit="px" data-tchmi-width="300" data-tchmi-width-unit="px" data-tchmi-height="36" data-tchmi-height-unit="px" data-tchmi-text="Results" data-tchmi-text-font-size="20" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center" data-tchmi-text-font-weight="Bold">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#1E1E1E"}
+</script>
+</div>
+<div id="TstResults" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiDatagrid" data-tchmi-left="486" data-tchmi-left-unit="px" data-tchmi-top="64" data-tchmi-top-unit="px" data-tchmi-width="1346" data-tchmi-width-unit="px" data-tchmi-height="656" data-tchmi-height-unit="px">
 <script data-tchmi-target-attribute="data-tchmi-src-column" type="application/json">
-{"label": "Value", "control": "TextBox", "width": 90, "widthUnit": "%", "resize": false, "sortable": false, "minWidth": 100, "minWidthUnit": "px", "editable": false, "horizontalAlignment": "Left", "verticalAlignment": "Center", "headerHorizontalAlignment": "Center", "headerVerticalAlignment": "Center", "ignoreEscapeSequences": false, "autoFocusOut": true, "autoSelectText": false}
+[{"name": "sName", "label": "Check", "control": "TextBlock", "width": 4, "widthUnit": "factor", "resize": true, "sortable": false, "editable": false, "horizontalAlignment": "Left", "verticalAlignment": "Center", "headerHorizontalAlignment": "Left", "headerVerticalAlignment": "Center"}, {"name": "bPassed", "label": "Passed", "control": "CheckBox", "width": 1, "widthUnit": "factor", "resize": false, "sortable": false, "editable": false, "horizontalAlignment": "Center", "verticalAlignment": "Center", "headerHorizontalAlignment": "Center", "headerVerticalAlignment": "Center"}, {"name": "fExpected", "label": "Expected", "control": "TextBlock", "width": 2, "widthUnit": "factor", "resize": true, "sortable": false, "editable": false, "horizontalAlignment": "Right", "verticalAlignment": "Center", "headerHorizontalAlignment": "Right", "headerVerticalAlignment": "Center"}, {"name": "fActual", "label": "Actual", "control": "TextBlock", "width": 2, "widthUnit": "factor", "resize": true, "sortable": false, "editable": false, "horizontalAlignment": "Right", "verticalAlignment": "Center", "headerHorizontalAlignment": "Right", "headerVerticalAlignment": "Center"}]
 </script>
 <script data-tchmi-target-attribute="data-tchmi-data-symbol" type="application/json">
 %s%ST_Results%/s%
 </script>
 <script data-tchmi-target-attribute="data-tchmi-cell-content-padding" type="application/json">
-{
-  "left": 3,
-  "leftUnit": "px",
-  "right": 3,
-  "rightUnit": "px",
-  "top": 0,
-  "topUnit": "px",
-  "bottom": 0,
-  "bottomUnit": "px"
-}
+{"left": 6, "leftUnit": "px", "right": 6, "rightUnit": "px", "top": 0, "topUnit": "px", "bottom": 0, "bottomUnit": "px"}
 </script>
-
-</div>
 </div>
 </div>

@@ -1152,6 +1152,150 @@
         "NAME": "Shape_TrapFall",
         "ACCESS": 3
       }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[0]::bRunning",
+        "NAME": "CH1_Running",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[0]::bLimitActive",
+        "NAME": "CH1_Limit",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[1]::bRunning",
+        "NAME": "CH2_Running",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[1]::bLimitActive",
+        "NAME": "CH2_Limit",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[2]::bRunning",
+        "NAME": "CH3_Running",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[2]::bLimitActive",
+        "NAME": "CH3_Limit",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[3]::bRunning",
+        "NAME": "CH4_Running",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[3]::bLimitActive",
+        "NAME": "CH4_Limit",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[4]::bRunning",
+        "NAME": "CH5_Running",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[4]::bLimitActive",
+        "NAME": "CH5_Limit",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[5]::bRunning",
+        "NAME": "CH6_Running",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[5]::bLimitActive",
+        "NAME": "CH6_Limit",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[6]::bRunning",
+        "NAME": "CH7_Running",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[6]::bLimitActive",
+        "NAME": "CH7_Limit",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[7]::bRunning",
+        "NAME": "CH8_Running",
+        "ACCESS": 1
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_SigGen::aStatus::[7]::bLimitActive",
+        "NAME": "CH8_Limit",
+        "ACCESS": 1
+      }
     }
   ]
 }
