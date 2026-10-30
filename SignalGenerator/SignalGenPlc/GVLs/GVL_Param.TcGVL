@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_Param" Id="{cfa4daf0-6e77-46f3-b036-16fe57357eae}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL CONSTANT
+	nCHANNELS         : INT := 8;
+	nTABLE_POINTS     : INT := 32;          // max points of the Arbitrary waveform table
+	nMODIFIERS        : INT := 5;           // noise, spikes, drift, dropout, quantization
+	nSELFTEST_RESULTS : INT := 20;
+	fMAX_FREQ_FACTOR  : LREAL := 0.1;       // max frequency = factor / dt, i.e. at least 10 samples per period
+	fMIN_FREQUENCY    : LREAL := 0.001;     // Hz
+	fTASK_TIME_UNIT   : LREAL := 1.0E-7;    // _TaskInfo.CycleTime is in 100 ns
+	fRAW_FULL_SCALE   : LREAL := 32767.0;   // EL4xxx-style raw value at full scale
+	fTWO_PI           : LREAL := 6.283185307179586;
+	fDEG_PER_CYCLE    : LREAL := 360.0;
+	fPERCENT          : LREAL := 100.0;
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>

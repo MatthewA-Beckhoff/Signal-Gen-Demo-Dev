@@ -1,0 +1,58 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SimulatedAnalogOutput" Id="{2d6c3637-0aad-4da5-bdd6-8b0ff30cc923}" SpecialFunc="None">
+    <Declaration><![CDATA[// Stand-in for an analog output terminal: keeps the value and an EL4xxx-style raw value.
+// Replace with a block that writes a mapped output to use real hardware; the channel doesn't change.
+FUNCTION_BLOCK FB_SimulatedAnalogOutput IMPLEMENTS I_AnalogOutput
+VAR
+	fLastValue : LREAL;
+	nLastRaw   : INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Property Name="Raw" Id="{50a3ea73-1dfd-48c8-a96a-82386ef1f462}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Raw : INT]]></Declaration>
+      <Get Name="Get" Id="{aee8ad9f-20f3-478f-a1d3-eb392112d177}">
+        <Declaration><![CDATA[VAR
+END_VAR
+]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Raw := nLastRaw;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="Value" Id="{aec095c7-bcac-4026-b6ac-e22b6b3c691a}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Value : LREAL]]></Declaration>
+      <Get Name="Get" Id="{c3b76c70-ac7a-441b-8290-a70c5f5fbbc4}">
+        <Declaration><![CDATA[VAR
+END_VAR
+]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Value := fLastValue;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Write" Id="{0fbef379-ce24-4f44-9aa4-2f0ac3e4b58c}">
+      <Declaration><![CDATA[// Store the value and its raw equivalent (+/-fRAW_FULL_SCALE at +/-fFullScale, limited).
+METHOD Write
+VAR_INPUT
+	fValue     : LREAL;
+	fFullScale : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fLastValue := fValue;
+IF fFullScale > 0.0 THEN
+	nLastRaw := LREAL_TO_INT(LIMIT(-GVL_Param.fRAW_FULL_SCALE, fValue / fFullScale * GVL_Param.fRAW_FULL_SCALE, GVL_Param.fRAW_FULL_SCALE));
+ELSE
+	nLastRaw := 0;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

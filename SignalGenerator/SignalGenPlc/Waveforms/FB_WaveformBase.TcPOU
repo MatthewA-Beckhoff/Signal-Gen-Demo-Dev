@@ -1,0 +1,31 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_WaveformBase" Id="{68b78fde-d18d-4d90-af28-d8a35fb38f2d}" SpecialFunc="None">
+    <Declaration><![CDATA[// Common base of all waveforms. Derived blocks implement Sample and override Reset if they keep state.
+FUNCTION_BLOCK ABSTRACT FB_WaveformBase IMPLEMENTS I_Waveform
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Reset" Id="{498b6913-bd67-4376-a988-53ba74030c2c}">
+      <Declaration><![CDATA[// Default: stateless waveforms have nothing to reset.
+METHOD Reset
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Sample" Id="{b8c63f5d-d7a4-41e8-8ab1-64f1f1468b75}">
+      <Declaration><![CDATA[// Implemented by each waveform.
+METHOD ABSTRACT Sample : LREAL
+VAR_IN_OUT CONSTANT
+	stCtx   : ST_SampleContext;
+	stShape : ST_ShapeParams;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

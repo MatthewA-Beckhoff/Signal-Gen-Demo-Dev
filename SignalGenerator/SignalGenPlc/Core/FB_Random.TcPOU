@@ -1,0 +1,81 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Random" Id="{9b8883ff-b4d1-4345-b0ca-eb863c3846a0}" SpecialFunc="None">
+    <Declaration><![CDATA[// Seedable pseudo-random generator (xorshift32). Deterministic: the same seed gives the same sequence.
+FUNCTION_BLOCK FB_Random
+VAR
+	nState    : UDINT := nDEFAULT_SEED;
+	bHasSpare : BOOL;
+	fSpare    : LREAL;
+END_VAR
+VAR CONSTANT
+	nDEFAULT_SEED : UDINT := 2463534242;
+	fUDINT_RANGE  : LREAL := 4294967296.0;
+	fMIN_UNIFORM  : LREAL := 1.0E-12;        // avoids LN(0) in Box-Muller
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="NextBipolar" Id="{36a71ebd-592f-465e-9b93-68e698def422}">
+      <Declaration><![CDATA[// Uniform random number, -1 <= x < 1.
+METHOD NextBipolar : LREAL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[NextBipolar := 2.0 * NextUniform() - 1.0;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="NextGaussian" Id="{7f6ef548-085e-435b-b5ee-ba0f09c15045}">
+      <Declaration><![CDATA[// Normally distributed random number, mean 0, standard deviation 1 (Box-Muller).
+METHOD NextGaussian : LREAL
+VAR
+	fU1    : LREAL;
+	fU2    : LREAL;
+	fR     : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF bHasSpare THEN
+	bHasSpare := FALSE;
+	NextGaussian := fSpare;
+	RETURN;
+END_IF
+
+fU1 := MAX(NextUniform(), fMIN_UNIFORM);
+fU2 := NextUniform();
+fR := SQRT(-2.0 * LN(fU1));
+fSpare := fR * SIN(GVL_Param.fTWO_PI * fU2);
+bHasSpare := TRUE;
+NextGaussian := fR * COS(GVL_Param.fTWO_PI * fU2);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="NextUniform" Id="{d9b8bd00-7718-4a0d-b30d-a44b56420383}">
+      <Declaration><![CDATA[// Uniform random number, 0 <= x < 1.
+METHOD NextUniform : LREAL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// xorshift32 (Marsaglia), shift triple 13/17/5
+nState := nState XOR SHL(nState, 13);
+nState := nState XOR SHR(nState, 17);
+nState := nState XOR SHL(nState, 5);
+NextUniform := UDINT_TO_LREAL(nState) / fUDINT_RANGE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Seed" Id="{59b9e1cb-d41a-473a-82f5-215f3d2d0b3e}">
+      <Declaration><![CDATA[// Restart the sequence. Seed 0 is replaced by the default seed (xorshift can't leave state 0).
+METHOD Seed
+VAR_INPUT
+	nSeed : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nState := SEL(nSeed = 0, nSeed, nDEFAULT_SEED);
+bHasSpare := FALSE;
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

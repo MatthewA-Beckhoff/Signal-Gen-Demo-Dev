@@ -1,0 +1,51 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SignalGenerator" Id="{6e6798a6-68af-4cb9-93b7-1f88f6b4ba18}" SpecialFunc="None">
+    <Declaration><![CDATA[// Owns the channels and their outputs, reads the sample time from the task and handles global commands.
+FUNCTION_BLOCK FB_SignalGenerator
+VAR_IN_OUT
+	aConfig : ARRAY[1..GVL_Param.nCHANNELS] OF ST_ChannelConfig;
+	aStatus : ARRAY[1..GVL_Param.nCHANNELS] OF ST_ChannelStatus;
+	stCmd   : ST_GeneratorCommands;
+END_VAR
+VAR_OUTPUT
+	fDt : LREAL;      // s, sample time of the calling task
+END_VAR
+VAR
+	aChannels  : ARRAY[1..GVL_Param.nCHANNELS] OF FB_SignalChannel;
+	aOutputs   : ARRAY[1..GVL_Param.nCHANNELS] OF FB_SimulatedAnalogOutput;
+	bInitDone  : BOOL;
+	nTaskIndex : DINT;
+	i          : INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// First cycle: inject the outputs and name unnamed channels
+IF NOT bInitDone THEN
+	FOR i := 1 TO GVL_Param.nCHANNELS DO
+		aChannels[i].Output := aOutputs[i];
+		IF aConfig[i].sName = '' THEN
+			aConfig[i].sName := CONCAT('CH', INT_TO_STRING(i));
+		END_IF
+	END_FOR
+	bInitDone := TRUE;
+END_IF
+
+nTaskIndex := GETCURTASKINDEXEX();
+fDt := UDINT_TO_LREAL(TwinCAT_SystemInfoVarList._TaskInfo[nTaskIndex].CycleTime) * GVL_Param.fTASK_TIME_UNIT;
+
+// Sync before the channels run, so all phases restart in the same cycle
+IF stCmd.bSync THEN
+	FOR i := 1 TO GVL_Param.nCHANNELS DO
+		aChannels[i].Sync();
+	END_FOR
+	stCmd.bSync := FALSE;
+END_IF
+
+FOR i := 1 TO GVL_Param.nCHANNELS DO
+	aChannels[i](bRun := stCmd.bRun, fDt := fDt, stConfig := aConfig[i], stStatus => aStatus[i]);
+END_FOR
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

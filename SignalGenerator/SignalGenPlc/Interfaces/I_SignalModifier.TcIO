@@ -1,0 +1,24 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_SignalModifier" Id="{98abe962-b52b-47e7-b0c6-bb1ea5a500cd}">
+    <Declaration><![CDATA[INTERFACE I_SignalModifier
+]]></Declaration>
+    <Method Name="Apply" Id="{1db84e5d-c353-4d71-b52b-4b37eca69f29}">
+      <Declaration><![CDATA[// Return the modified value. Does nothing (returns fValue) when the modifier is disabled in stCfg.
+METHOD Apply : LREAL
+VAR_INPUT
+	fValue : LREAL;    // EU
+	fDt    : LREAL;    // s
+END_VAR
+VAR_IN_OUT CONSTANT
+	stCfg  : ST_ModifierConfig;
+END_VAR
+]]></Declaration>
+    </Method>
+    <Method Name="Reset" Id="{8c27885a-2336-415e-a7ab-2ec67ad3020c}">
+      <Declaration><![CDATA[// Clear internal state (drift offset, active spike/dropout, random sequence).
+METHOD Reset
+]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

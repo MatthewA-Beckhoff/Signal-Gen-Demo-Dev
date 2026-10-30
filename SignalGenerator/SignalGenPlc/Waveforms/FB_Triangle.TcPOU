@@ -1,0 +1,33 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Triangle" Id="{35c9ebb1-9b79-4225-aade-458d2bcf3257}" SpecialFunc="None">
+    <Declaration><![CDATA[// Rises for fSymmetry % of the period, falls for the rest. Starts at 0 rising, like the sine.
+FUNCTION_BLOCK FB_Triangle EXTENDS FB_WaveformBase
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Sample" Id="{32491413-77df-46e9-bacb-f42b0f719604}">
+      <Declaration><![CDATA[METHOD Sample : LREAL
+VAR_IN_OUT CONSTANT
+	stCtx   : ST_SampleContext;
+	stShape : ST_ShapeParams;
+END_VAR
+VAR
+	fRise : LREAL;    // rising share of the period, 0..1
+	fPos  : LREAL;    // position in the period, shifted so phase 0 gives 0 rising
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fRise := LIMIT(0.0, stShape.fSymmetry, GVL_Param.fPERCENT) / GVL_Param.fPERCENT;
+fPos := F_Wrap01(stCtx.fPhase + fRise / 2.0);
+IF fPos < fRise THEN
+	Sample := -1.0 + 2.0 * fPos / fRise;
+ELSE
+	Sample := 1.0 - 2.0 * (fPos - fRise) / (1.0 - fRise);
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

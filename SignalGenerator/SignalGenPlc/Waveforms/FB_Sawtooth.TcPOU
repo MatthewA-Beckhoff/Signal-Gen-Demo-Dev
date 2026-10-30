@@ -1,0 +1,31 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Sawtooth" Id="{cd0320ee-bf90-49ee-bcaf-eae692567b48}" SpecialFunc="None">
+    <Declaration><![CDATA[// Linear ramp over the period, rising or falling. Starts at 0, like the sine.
+FUNCTION_BLOCK FB_Sawtooth EXTENDS FB_WaveformBase
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Sample" Id="{f1c84406-323a-43f3-be12-6f361905bea2}">
+      <Declaration><![CDATA[METHOD Sample : LREAL
+VAR_IN_OUT CONSTANT
+	stCtx   : ST_SampleContext;
+	stShape : ST_ShapeParams;
+END_VAR
+VAR
+	fPos : LREAL;    // shifted by half a period so phase 0 gives 0
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fPos := F_Wrap01(stCtx.fPhase + 0.5);
+IF stShape.eSawDirection = E_SawDirection.Falling THEN
+	Sample := 1.0 - 2.0 * fPos;
+ELSE
+	Sample := 2.0 * fPos - 1.0;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

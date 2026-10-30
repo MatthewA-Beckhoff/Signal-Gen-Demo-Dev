@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_Waveform" Id="{4ef2277c-395b-4405-ae45-68c988f841e3}">
+    <Declaration><![CDATA[INTERFACE I_Waveform
+]]></Declaration>
+    <Method Name="Reset" Id="{f6ccf105-d75c-4519-9c48-c4ae7418206c}">
+      <Declaration><![CDATA[// Restart the waveform's internal state (called on start, sync and waveform change).
+METHOD Reset
+]]></Declaration>
+    </Method>
+    <Method Name="Sample" Id="{8489fdd7-a106-4bd7-877c-4d2c1e1f3aab}">
+      <Declaration><![CDATA[// One normalized sample (-1..+1, or 0..1 for level waveforms). The channel applies amplitude and offset.
+METHOD Sample : LREAL
+VAR_IN_OUT CONSTANT
+	stCtx   : ST_SampleContext;
+	stShape : ST_ShapeParams;
+END_VAR
+]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

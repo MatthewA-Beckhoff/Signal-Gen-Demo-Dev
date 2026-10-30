@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_ChannelStatus" Id="{d3c563d7-b137-4184-bad9-a654cda9606b}">
+    <Declaration><![CDATA[TYPE ST_ChannelStatus :
+STRUCT
+	fValue            : LREAL;            // EU, after all modifiers and limits
+	nRaw              : INT;              // simulated analog output raw value
+	eState            : E_ChannelState;
+	bRunning          : BOOL;
+	bLimitActive      : BOOL;
+	nCycleCount       : UDINT;            // completed periods since start
+	fInstantFrequency : LREAL;            // Hz
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

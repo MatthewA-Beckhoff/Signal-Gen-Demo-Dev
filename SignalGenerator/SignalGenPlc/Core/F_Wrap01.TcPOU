@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_Wrap01" Id="{419eea29-4728-4d42-9262-2d1fa68090c5}" SpecialFunc="None">
+    <Declaration><![CDATA[// Wraps a value into 0..1 (the fractional part, also for negative values).
+FUNCTION F_Wrap01 : LREAL
+VAR_INPUT
+	fX : LREAL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[F_Wrap01 := fX - LINT_TO_LREAL(LREAL_TO_LINT(fX));   // LREAL_TO_LINT rounds, so this is -0.5..0.5
+IF F_Wrap01 < 0.0 THEN
+	F_Wrap01 := F_Wrap01 + 1.0;
+END_IF
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

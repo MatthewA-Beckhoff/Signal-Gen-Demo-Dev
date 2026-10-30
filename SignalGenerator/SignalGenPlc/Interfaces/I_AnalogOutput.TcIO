@@ -1,0 +1,36 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_AnalogOutput" Id="{6df4c2fe-a9c6-4690-9084-46a802f368ff}">
+    <Declaration><![CDATA[INTERFACE I_AnalogOutput
+]]></Declaration>
+    <Property Name="Raw" Id="{c285e96d-adb1-41a9-842f-ac7442ca4142}">
+      <Declaration><![CDATA[// Last written value as raw analog output value.
+PROPERTY Raw : INT
+]]></Declaration>
+      <Get Name="Get" Id="{5013c297-db85-45ba-9e44-b34dfdcd83d8}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Property Name="Value" Id="{9a3b780f-05ad-4248-b429-085ff49ca934}">
+      <Declaration><![CDATA[// Last written value in EU.
+PROPERTY Value : LREAL
+]]></Declaration>
+      <Get Name="Get" Id="{40d5437f-c8a0-4d1d-880f-7208f55aa907}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Method Name="Write" Id="{65e39bba-f795-4974-8db9-3d893b77b634}">
+      <Declaration><![CDATA[// Output a value in engineering units; fFullScale is the EU value that maps to the raw full-scale value.
+METHOD Write
+VAR_INPUT
+	fValue     : LREAL;
+	fFullScale : LREAL;
+END_VAR
+]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

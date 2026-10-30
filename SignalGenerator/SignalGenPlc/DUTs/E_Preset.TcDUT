@@ -1,0 +1,19 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="E_Preset" Id="{57fdd1cf-6248-436f-8a1d-9646ec4c9b17}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+{attribute 'to_string'}
+TYPE E_Preset :
+(
+	AllOff          := 0,
+	ThreePhase50Hz  := 1,
+	WaveformGallery := 2,
+	NoisySensor     := 3,
+	FrequencySweep  := 4,
+	StepResponse    := 5
+) INT;
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -1,0 +1,27 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Square" Id="{83a772c1-73e2-4c21-9f72-8e8485d8cec6}" SpecialFunc="None">
+    <Declaration><![CDATA[// +1 for the first fDutyCycle % of the period, -1 for the rest. Also serves as a pulse train.
+FUNCTION_BLOCK FB_Square EXTENDS FB_WaveformBase
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Sample" Id="{59715645-0e15-48f4-bafc-13ea9d3e5b60}">
+      <Declaration><![CDATA[METHOD Sample : LREAL
+VAR_IN_OUT CONSTANT
+	stCtx   : ST_SampleContext;
+	stShape : ST_ShapeParams;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF stCtx.fPhase < LIMIT(0.0, stShape.fDutyCycle, GVL_Param.fPERCENT) / GVL_Param.fPERCENT THEN
+	Sample := 1.0;
+ELSE
+	Sample := -1.0;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_SampleContext" Id="{589633c6-f16c-49c8-b38c-bed3da623106}">
+    <Declaration><![CDATA[// What a waveform gets to compute one sample.
+TYPE ST_SampleContext :
+STRUCT
+	fPhase     : LREAL;    // 0..1, including the phase offset
+	fDt        : LREAL;    // s, sample time
+	fElapsed   : LREAL;    // s since start or sync
+	fFrequency : LREAL;    // Hz, after clamping
+	nCycles    : UDINT;    // completed periods
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

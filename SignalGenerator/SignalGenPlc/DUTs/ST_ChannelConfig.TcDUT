@@ -1,0 +1,26 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_ChannelConfig" Id="{9e8b09a3-3cce-4eeb-859f-8e4e36b9250d}">
+    <Declaration><![CDATA[// Complete configuration of one channel (persistent).
+TYPE ST_ChannelConfig :
+STRUCT
+	bEnable      : BOOL;
+	sName        : STRING(20);
+	eWaveform    : E_Waveform := E_Waveform.Sine;
+	fFrequency   : LREAL := 1.0;     // Hz, clamped to fMIN_FREQUENCY .. fMAX_FREQ_FACTOR / dt
+	fAmplitude   : LREAL := 1.0;     // EU, peak
+	fOffset      : LREAL := 0.0;     // EU
+	fPhase       : LREAL := 0.0;     // deg
+	eRunMode     : E_RunMode := E_RunMode.Continuous;
+	nBurstCycles : UDINT := 1;
+	fRampTime    : LREAL := 0.0;     // s, soft start/stop; 0 = immediate
+	fLimitMin    : LREAL := -10.0;   // EU, always applied last
+	fLimitMax    : LREAL := 10.0;    // EU
+	fFullScale   : LREAL := 10.0;    // EU that maps to raw +/-32767
+	stShape      : ST_ShapeParams;
+	stModifiers  : ST_ModifierConfig;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

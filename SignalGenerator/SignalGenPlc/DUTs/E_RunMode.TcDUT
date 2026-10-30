@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="E_RunMode" Id="{0b9d7626-9fe3-4d77-91ee-173613a9f14e}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+{attribute 'to_string'}
+TYPE E_RunMode :
+(
+	Continuous := 0,
+	Burst      := 1    // stops after ST_ChannelConfig.nBurstCycles periods; 1 = one-shot
+) INT;
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>
