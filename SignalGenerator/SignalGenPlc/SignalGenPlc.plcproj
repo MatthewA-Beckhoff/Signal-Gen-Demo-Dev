@@ -165,6 +165,9 @@
     <Compile Include="Waveforms\FB_Sweep.TcPOU">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="Waveforms\FB_Trapezoid.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="Waveforms\FB_Triangle.TcPOU">
       <SubType>Code</SubType>
     </Compile>

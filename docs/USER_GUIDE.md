@@ -46,7 +46,7 @@ All settings of one channel. Select the channel with **Channel number (1–8)**;
 State numbers: 0 stopped · 1 starting · 2 running · 3 stopping · 4 burst complete.
 
 ### Self-test
-**Run self-test** checks every waveform and helper against known values (19 checks) and lists each check with
+**Run self-test** checks every waveform and helper against known values (20 checks) and lists each check with
 expected and actual value. *All passed: true* means the signal math is correct on this target.
 
 ---
@@ -68,7 +68,7 @@ expected and actual value. *All passed: true* means the signal math is correct o
 | Limit min / max | EU | −10 / +10 | Always applied last, after all faults. *Limit active* shows when it clips |
 | Full scale | EU | 10 | The EU value that maps to raw ±32767 (EL4xxx-style) |
 
-All channel settings are **persistent**: they survive a TwinCAT restart.
+All channel settings are **persistent**: they survive a TwinCAT restart. After a software update that changes the configuration structure, settings may be restored only partly; new fields start at their defaults.
 
 ---
 
@@ -87,6 +87,7 @@ All channel settings are **persistent**: they survive a TwinCAT restart.
 | **Sweep** | Sine whose frequency sweeps from *start* to *stop* in *time*, linearly or logarithmically; optionally repeats. Ignores the channel frequency; *Live status → Frequency* shows the current sweep frequency | Start Hz, stop Hz, time (s), type, repeat |
 | **Damped sine** | Sine at the channel frequency that decays with time constant *decay* after each start or sync | Decay (s) |
 | **Table** | User-defined shape: up to 32 points spread evenly over one period, linearly interpolated. Default table: 0, 1, 0, −1. Points are set over ADS (`GVL_SigGen.aConfig[n].stShape.aPoints`, `nPointCount`) | Table points |
+| **Trapezoid** | Rises for *rise* %, stays high for *high* %, falls for *fall* % of the period, low for the rest. Defaults 20/30/20 % | Rise, high, fall (%) |
 
 Step, Ramp and Damped sine count time from the moment the channel starts (or **Sync**).
 

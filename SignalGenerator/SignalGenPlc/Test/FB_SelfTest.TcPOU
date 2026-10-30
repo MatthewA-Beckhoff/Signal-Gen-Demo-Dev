@@ -14,6 +14,7 @@ VAR
 	fbRamp      : FB_Ramp;
 	fbSweep     : FB_Sweep;
 	fbArbitrary : FB_Arbitrary;
+	fbTrapezoid : FB_Trapezoid;
 	fbQuantize  : FB_QuantizeModifier;
 	fbRandomA   : FB_Random;
 	fbRandomB   : FB_Random;
@@ -124,6 +125,10 @@ M_Check(stResult, 'Ramp: 0.5 at half duration', 0.5, fbRamp.Sample(stCtx, stShap
 // Arbitrary: default table 0, 1, 0, -1; halfway between point 0 and 1
 stCtx.fPhase := 0.125;
 M_Check(stResult, 'Table: interpolates 0.5', 0.5, fbArbitrary.Sample(stCtx, stShape), fTOLERANCE);
+
+// Trapezoid (default 20/30/20 %): high in the middle of the high part
+stCtx.fPhase := 0.35;
+M_Check(stResult, 'Trapezoid: high at 35%', 1.0, fbTrapezoid.Sample(stCtx, stShape), fTOLERANCE);
 
 // Sweep starts at its start frequency
 fbSweep.Reset();

@@ -17,6 +17,9 @@ STRUCT
 	fDecayTime    : LREAL := 0.5;      // s   Damped sine: time constant
 	fStepDelay    : LREAL := 1.0;      // s   Step: time before the step
 	fRampDuration : LREAL := 2.0;      // s   Ramp: time from 0 to 1, then hold
+	fTrapRise     : LREAL := 20.0;     // %   Trapezoid: rising part of the period
+	fTrapHigh     : LREAL := 30.0;     // %   Trapezoid: high part
+	fTrapFall     : LREAL := 20.0;     // %   Trapezoid: falling part (the rest is low)
 	nPointCount   : INT := 4;          //     Arbitrary: used points (2..nTABLE_POINTS)
 	aPoints       : ARRAY[0..GVL_Param.nTABLE_POINTS - 1] OF LREAL := [0.0, 1.0, 0.0, -1.0];
 END_STRUCT

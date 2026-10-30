@@ -17,7 +17,8 @@ TYPE E_Waveform :
 	Ramp       := 7,
 	Sweep      := 8,
 	DampedSine := 9,
-	Arbitrary  := 10
+	Arbitrary  := 10,
+	Trapezoid  := 11
 ) INT;
 END_TYPE
 ]]></Declaration>

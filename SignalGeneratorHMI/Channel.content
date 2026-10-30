@@ -19,95 +19,15 @@
 </div>
 <div id="ChSelLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="0" data-tchmi-grid-row-index="0" data-tchmi-height="20" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Channel number (1-8)" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="48" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
 </div>
-<div id="ChSel" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="0" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="70" data-tchmi-top-unit="px" data-tchmi-value="Sel_Channel" data-tchmi-width="220" data-tchmi-width-unit="px">
-<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
-{
-  "top": 3,
-  "right": 3,
-  "bottom": 3,
-  "left": 3
-}
-</script>
-
-</div>
 <div id="ChEnable" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiToggleSwitch" data-hmigpt-select="false" data-tchmi-grid-column-index="0" data-tchmi-grid-row-index="0" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Enable" data-tchmi-text-font-size="15" data-tchmi-top="106" data-tchmi-top-unit="px" data-tchmi-width="130" data-tchmi-width-unit="px" data-tchmi-state-symbol="%s%Edit_Enable%/s%">
 </div>
 <div id="ChNameLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="0" data-tchmi-grid-row-index="0" data-tchmi-height="20" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Name" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="154" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
-</div>
-<div id="ChName" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextbox" data-hmigpt-select="false" data-tchmi-grid-column-index="0" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-horizontal-scroll="Auto" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-text="Edit_Name" data-tchmi-top="176" data-tchmi-top-unit="px" data-tchmi-vertical-scroll="Auto" data-tchmi-width="220" data-tchmi-width-unit="px">
-<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
-{
-  "top": 3,
-  "right": 3,
-  "bottom": 3,
-  "left": 3
-}
-</script>
-
 </div>
 <div id="ChFreqLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="0" data-tchmi-grid-row-index="0" data-tchmi-height="20" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Frequency (Hz)" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="270" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
 </div>
 <div id="ChWaveLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="0" data-tchmi-grid-row-index="0" data-tchmi-height="20" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Waveform" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="212" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
 </div>
-<div id="ChWave" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiCombobox" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-combobox-text="%s%Edit_Waveform%/s%" data-tchmi-grid-column-index="0" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Combobox" data-tchmi-top="234" data-tchmi-top-unit="px" data-tchmi-width="220" data-tchmi-width-unit="px">
-<script data-tchmi-target-attribute="data-tchmi-src-data" type="application/json">
-[{"text": "Sine"},{"text": "Square"},{"text": "Triangle"},{"text": "Sawtooth"},{"text": "Noise"},{"text": "DC"},{"text": "Step"},{"text": "Ramp"},{"text": "Sweep"},{"text": "Damped sine"},{"text": "Table"}]
-</script>
-<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
-{
-  "top": 3,
-  "right": 3,
-  "bottom": 3,
-  "left": 3
-}
-</script>
-
-</div>
-<div id="ChFreq" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="0" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="292" data-tchmi-top-unit="px" data-tchmi-value="Edit_Frequency" data-tchmi-width="220" data-tchmi-width-unit="px">
-<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
-{
-  "top": 3,
-  "right": 3,
-  "bottom": 3,
-  "left": 3
-}
-</script>
-
-</div>
-<div id="ChAmp" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="0" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="350" data-tchmi-top-unit="px" data-tchmi-value="Edit_Amplitude" data-tchmi-width="220" data-tchmi-width-unit="px">
-<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
-{
-  "top": 3,
-  "right": 3,
-  "bottom": 3,
-  "left": 3
-}
-</script>
-
-</div>
-<div id="ChOff" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="0" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="408" data-tchmi-top-unit="px" data-tchmi-value="Edit_Offset" data-tchmi-width="220" data-tchmi-width-unit="px">
-<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
-{
-  "top": 3,
-  "right": 3,
-  "bottom": 3,
-  "left": 3
-}
-</script>
-
-</div>
 <div id="ChAmpLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="0" data-tchmi-grid-row-index="0" data-tchmi-height="20" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Amplitude (peak)" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="328" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
-</div>
-<div id="ChPhase" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="0" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="466" data-tchmi-top-unit="px" data-tchmi-value="Edit_Phase" data-tchmi-width="220" data-tchmi-width-unit="px">
-<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
-{
-  "top": 3,
-  "right": 3,
-  "bottom": 3,
-  "left": 3
-}
-</script>
-
 </div>
 <div id="ChOffLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="0" data-tchmi-grid-row-index="0" data-tchmi-height="20" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Offset" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="386" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
 </div>
@@ -120,28 +40,6 @@
 <div id="ShDutyLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="20" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Square: duty cycle (%)" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="48" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
 </div>
 <div id="ShSymLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="20" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Triangle: symmetry (%)" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="106" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
-</div>
-<div id="ShDuty" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="70" data-tchmi-top-unit="px" data-tchmi-value="Shape_DutyCycle" data-tchmi-width="220" data-tchmi-width-unit="px">
-<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
-{
-  "top": 3,
-  "right": 3,
-  "bottom": 3,
-  "left": 3
-}
-</script>
-
-</div>
-<div id="ShSym" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="128" data-tchmi-top-unit="px" data-tchmi-value="Shape_Symmetry" data-tchmi-width="220" data-tchmi-width-unit="px">
-<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
-{
-  "top": 3,
-  "right": 3,
-  "bottom": 3,
-  "left": 3
-}
-</script>
-
 </div>
 <div id="ShSawLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="20" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Sawtooth: direction" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="164" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
 </div>
@@ -179,53 +77,9 @@
 </div>
 <div id="ShSwStartLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="20" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Sweep: start (Hz)" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="338" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
 </div>
-<div id="ShSeed" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="302" data-tchmi-top-unit="px" data-tchmi-value="Shape_Seed" data-tchmi-width="220" data-tchmi-width-unit="px">
-<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
-{
-  "top": 3,
-  "right": 3,
-  "bottom": 3,
-  "left": 3
-}
-</script>
-
-</div>
 <div id="ShSwStopLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="20" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Sweep: stop (Hz)" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="396" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
 </div>
 <div id="ShSwTimeLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="20" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Sweep: time (s)" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="454" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
-</div>
-<div id="ShSwStart" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="360" data-tchmi-top-unit="px" data-tchmi-value="Shape_SweepStartHz" data-tchmi-width="229" data-tchmi-width-unit="px">
-<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
-{
-  "top": 3,
-  "right": 3,
-  "bottom": 3,
-  "left": 3
-}
-</script>
-
-</div>
-<div id="ShSwStop" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="418" data-tchmi-top-unit="px" data-tchmi-value="Shape_SweepStopHz" data-tchmi-width="226" data-tchmi-width-unit="px">
-<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
-{
-  "top": 3,
-  "right": 3,
-  "bottom": 3,
-  "left": 3
-}
-</script>
-
-</div>
-<div id="ShSwTime" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="476" data-tchmi-top-unit="px" data-tchmi-value="Shape_SweepTime" data-tchmi-width="220" data-tchmi-width-unit="px">
-<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
-{
-  "top": 3,
-  "right": 3,
-  "bottom": 3,
-  "left": 3
-}
-</script>
-
 </div>
 <div id="ShSwTypeLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="20" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Sweep: type" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="512" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
 </div>
@@ -245,145 +99,27 @@
 </div>
 <div id="ShDecayLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="20" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Damped sine: decay (s)" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="618" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
 </div>
-<div id="ShDecay" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="640" data-tchmi-top-unit="px" data-tchmi-value="Shape_DecayTime" data-tchmi-width="220" data-tchmi-width-unit="px">
-<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
-{
-  "top": 3,
-  "right": 3,
-  "bottom": 3,
-  "left": 3
-}
-</script>
-
-</div>
 <div id="ShSwRepeat" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiToggleSwitch" data-hmigpt-select="false" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Repeat sweep" data-tchmi-text-font-size="15" data-tchmi-top="570" data-tchmi-top-unit="px" data-tchmi-width="188" data-tchmi-width-unit="px" data-tchmi-state-symbol="%s%Shape_SweepRepeat%/s%">
 </div>
 <div id="ShStepLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="20" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Step: delay (s)" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="676" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
 </div>
-<div id="ShStep" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="698" data-tchmi-top-unit="px" data-tchmi-value="Shape_StepDelay" data-tchmi-width="220" data-tchmi-width-unit="px">
-<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
-{
-  "top": 3,
-  "right": 3,
-  "bottom": 3,
-  "left": 3
-}
-</script>
-
-</div>
 <div id="ShRampLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="20" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Ramp: duration (s)" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="734" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
-</div>
-<div id="ShRamp" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="756" data-tchmi-top-unit="px" data-tchmi-value="Shape_RampDuration" data-tchmi-width="236" data-tchmi-width-unit="px">
-<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
-{
-  "top": 3,
-  "right": 3,
-  "bottom": 3,
-  "left": 3
-}
-</script>
-
 </div>
 <div id="ChModIcon" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiImage" data-hmigpt-select="false" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="24" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiM1NTU1NTUiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBjbGFzcz0iZmVhdGhlciBmZWF0aGVyLWFsZXJ0LXRyaWFuZ2xlIj48cGF0aCBkPSJNMTAuMjkgMy44NkwxLjgyIDE4YTIgMiAwIDAgMCAxLjcxIDNoMTYuOTRhMiAyIDAgMCAwIDEuNzEtM0wxMy43MSAzLjg2YTIgMiAwIDAgMC0zLjQyIDB6Ij48L3BhdGg+PGxpbmUgeDE9IjEyIiB5MT0iOSIgeDI9IjEyIiB5Mj0iMTMiPjwvbGluZT48bGluZSB4MT0iMTIiIHkxPSIxNyIgeDI9IjEyLjAxIiB5Mj0iMTciPjwvbGluZT48L3N2Zz4=" data-tchmi-top="8" data-tchmi-top-unit="px" data-tchmi-width="24" data-tchmi-width-unit="px">
 </div>
 <div id="ChModTitle" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-left="40" data-tchmi-left-unit="px" data-tchmi-right="0" data-tchmi-text="Fault injection" data-tchmi-text-font-size="20" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="0" data-tchmi-top-unit="px" data-tchmi-width="150" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
 </div>
-<div id="MdNoise" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiToggleSwitch" data-hmigpt-select="false" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Added noise" data-tchmi-text-font-size="15" data-tchmi-top="48" data-tchmi-top-unit="px" data-tchmi-width="174" data-tchmi-width-unit="px">
-</div>
 <div id="MdNoiseAmpLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="20" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Noise amplitude" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="96" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
-</div>
-<div id="MdNoiseAmp" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="118" data-tchmi-top-unit="px" data-tchmi-value="Mod_NoiseAmplitude" data-tchmi-width="230" data-tchmi-width-unit="px">
-<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
-{
-  "top": 3,
-  "right": 3,
-  "bottom": 3,
-  "left": 3
-}
-</script>
-
-</div>
-<div id="MdSpikes" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiToggleSwitch" data-hmigpt-select="false" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Spikes" data-tchmi-text-font-size="15" data-tchmi-top="154" data-tchmi-top-unit="px" data-tchmi-width="170" data-tchmi-width-unit="px">
 </div>
 <div id="MdSpikeRateLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="20" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Spike rate (1/s)" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="202" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
 </div>
-<div id="MdSpikeRate" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="224" data-tchmi-top-unit="px" data-tchmi-value="Mod_SpikeRate" data-tchmi-width="220" data-tchmi-width-unit="px">
-<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
-{
-  "top": 3,
-  "right": 3,
-  "bottom": 3,
-  "left": 3
-}
-</script>
-
-</div>
 <div id="MdSpikeMagLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="20" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Spike magnitude" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="260" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
-</div>
-<div id="MdSpikeMag" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="282" data-tchmi-top-unit="px" data-tchmi-value="Mod_SpikeMagnitude" data-tchmi-width="232" data-tchmi-width-unit="px">
-<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
-{
-  "top": 3,
-  "right": 3,
-  "bottom": 3,
-  "left": 3
-}
-</script>
-
 </div>
 <div id="MdDriftRateLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="20" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Drift rate (per s)" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="366" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
 </div>
-<div id="MdDrift" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiToggleSwitch" data-hmigpt-select="false" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Drift" data-tchmi-text-font-size="15" data-tchmi-top="318" data-tchmi-top-unit="px" data-tchmi-width="170" data-tchmi-width-unit="px">
-</div>
-<div id="MdDriftRate" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="388" data-tchmi-top-unit="px" data-tchmi-value="Mod_DriftRate" data-tchmi-width="220" data-tchmi-width-unit="px">
-<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
-{
-  "top": 3,
-  "right": 3,
-  "bottom": 3,
-  "left": 3
-}
-</script>
-
-</div>
 <div id="MdDriftLimLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="20" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Drift limit" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="424" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
 </div>
-<div id="MdDriftLim" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="446" data-tchmi-top-unit="px" data-tchmi-value="Mod_DriftLimit" data-tchmi-width="220" data-tchmi-width-unit="px">
-<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
-{
-  "top": 3,
-  "right": 3,
-  "bottom": 3,
-  "left": 3
-}
-</script>
-
-</div>
-<div id="MdDropout" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiToggleSwitch" data-hmigpt-select="false" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Dropouts" data-tchmi-text-font-size="15" data-tchmi-top="482" data-tchmi-top-unit="px" data-tchmi-width="170" data-tchmi-width-unit="px">
-</div>
 <div id="MdDropRateLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="20" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Dropout rate (1/s)" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="530" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
-</div>
-<div id="MdDropRate" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="552" data-tchmi-top-unit="px" data-tchmi-value="Mod_DropoutRate" data-tchmi-width="220" data-tchmi-width-unit="px">
-<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
-{
-  "top": 3,
-  "right": 3,
-  "bottom": 3,
-  "left": 3
-}
-</script>
-
-</div>
-<div id="MdDropDur" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="610" data-tchmi-top-unit="px" data-tchmi-value="Mod_DropoutDuration" data-tchmi-width="240" data-tchmi-width-unit="px">
-<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
-{
-  "top": 3,
-  "right": 3,
-  "bottom": 3,
-  "left": 3
-}
-</script>
-
 </div>
 <div id="MdDropDurLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="20" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Dropout duration (s)" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="588" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
 </div>
@@ -401,59 +137,13 @@
 </script>
 
 </div>
-<div id="MdQuant" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiToggleSwitch" data-hmigpt-select="false" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Quantization" data-tchmi-text-font-size="15" data-tchmi-top="682" data-tchmi-top-unit="px" data-tchmi-width="180" data-tchmi-width-unit="px">
-</div>
 <div id="MdQuantLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="20" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Quantization step" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="730" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
 </div>
-<div id="MdQuantStep" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="752" data-tchmi-top-unit="px" data-tchmi-value="Mod_QuantizeStep" data-tchmi-width="220" data-tchmi-width-unit="px">
-<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
-{
-  "top": 3,
-  "right": 3,
-  "bottom": 3,
-  "left": 3
-}
-</script>
-
-</div>
 <div id="StLimit" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="3" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="%f%TcHmi.Functions.Beckhoff.FormatString('Limit active: {0}','Sel_LimitActive')%/f%" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="632" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
-</div>
-<div id="RnRamp" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="3" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="186" data-tchmi-top-unit="px" data-tchmi-value="Edit_RampTime" data-tchmi-width="220" data-tchmi-width-unit="px">
-<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
-{
-  "top": 3,
-  "right": 3,
-  "bottom": 3,
-  "left": 3
-}
-</script>
-
 </div>
 <div id="RnBurstLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="3" data-tchmi-grid-row-index="0" data-tchmi-height="20" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Burst cycles" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="106" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
 </div>
 <div id="StFreq" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="3" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="%f%TcHmi.Functions.Beckhoff.FormatString('Frequency: {0|.2f} Hz','Sel_InstantFrequency')%/f%" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="560" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
-</div>
-<div id="RnFs" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="3" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="360" data-tchmi-top-unit="px" data-tchmi-value="Edit_FullScale" data-tchmi-width="220" data-tchmi-width-unit="px">
-<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
-{
-  "top": 3,
-  "right": 3,
-  "bottom": 3,
-  "left": 3
-}
-</script>
-
-</div>
-<div id="RnBurst" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="3" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="128" data-tchmi-top-unit="px" data-tchmi-value="Edit_BurstCycles" data-tchmi-width="220" data-tchmi-width-unit="px">
-<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
-{
-  "top": 3,
-  "right": 3,
-  "bottom": 3,
-  "left": 3
-}
-</script>
-
 </div>
 <div id="RnMode" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiCombobox" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-combobox-text="%s%Edit_RunMode%/s%" data-tchmi-grid-column-index="3" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Combobox" data-tchmi-top="70" data-tchmi-top-unit="px" data-tchmi-width="220" data-tchmi-width-unit="px">
 <script data-tchmi-target-attribute="data-tchmi-src-data" type="application/json">
@@ -489,33 +179,382 @@
 </div>
 <div id="StTitle" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="3" data-tchmi-grid-row-index="0" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-left="40" data-tchmi-left-unit="px" data-tchmi-right="0" data-tchmi-text="Live status" data-tchmi-text-font-size="20" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="404" data-tchmi-top-unit="px" data-tchmi-width="150" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
 </div>
-<div id="RnLimMax" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="3" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="302" data-tchmi-top-unit="px" data-tchmi-value="Edit_LimitMax" data-tchmi-width="220" data-tchmi-width-unit="px">
-<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
-{
-  "top": 3,
-  "right": 3,
-  "bottom": 3,
-  "left": 3
-}
-</script>
-
-</div>
-<div id="RnLimMin" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="3" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="244" data-tchmi-top-unit="px" data-tchmi-value="Edit_LimitMin" data-tchmi-width="220" data-tchmi-width-unit="px">
-<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
-{
-  "top": 3,
-  "right": 3,
-  "bottom": 3,
-  "left": 3
-}
-</script>
-
-</div>
 <div id="ChRunIcon" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiImage" data-hmigpt-select="false" data-tchmi-grid-column-index="3" data-tchmi-grid-row-index="0" data-tchmi-height="24" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiM1NTU1NTUiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBjbGFzcz0iZmVhdGhlciBmZWF0aGVyLXNldHRpbmdzIj48Y2lyY2xlIGN4PSIxMiIgY3k9IjEyIiByPSIzIj48L2NpcmNsZT48cGF0aCBkPSJNMTkuNCAxNWExLjY1IDEuNjUgMCAwIDAgLjMzIDEuODJsLjA2LjA2YTIgMiAwIDAgMSAwIDIuODMgMiAyIDAgMCAxLTIuODMgMGwtLjA2LS4wNmExLjY1IDEuNjUgMCAwIDAtMS44Mi0uMzMgMS42NSAxLjY1IDAgMCAwLTEgMS41MVYyMWEyIDIgMCAwIDEtMiAyIDIgMiAwIDAgMS0yLTJ2LS4wOUExLjY1IDEuNjUgMCAwIDAgOSAxOS40YTEuNjUgMS42NSAwIDAgMC0xLjgyLjMzbC0uMDYuMDZhMiAyIDAgMCAxLTIuODMgMCAyIDIgMCAwIDEgMC0yLjgzbC4wNi0uMDZhMS42NSAxLjY1IDAgMCAwIC4zMy0xLjgyIDEuNjUgMS42NSAwIDAgMC0xLjUxLTFIM2EyIDIgMCAwIDEtMi0yIDIgMiAwIDAgMSAyLTJoLjA5QTEuNjUgMS42NSAwIDAgMCA0LjYgOWExLjY1IDEuNjUgMCAwIDAtLjMzLTEuODJsLS4wNi0uMDZhMiAyIDAgMCAxIDAtMi44MyAyIDIgMCAwIDEgMi44MyAwbC4wNi4wNmExLjY1IDEuNjUgMCAwIDAgMS44Mi4zM0g5YTEuNjUgMS42NSAwIDAgMCAxLTEuNTFWM2EyIDIgMCAwIDEgMi0yIDIgMiAwIDAgMSAyIDJ2LjA5YTEuNjUgMS42NSAwIDAgMCAxIDEuNTEgMS42NSAxLjY1IDAgMCAwIDEuODItLjMzbC4wNi0uMDZhMiAyIDAgMCAxIDIuODMgMCAyIDIgMCAwIDEgMCAyLjgzbC0uMDYuMDZhMS42NSAxLjY1IDAgMCAwLS4zMyAxLjgyVjlhMS42NSAxLjY1IDAgMCAwIDEuNTEgMUgyMWEyIDIgMCAwIDEgMiAyIDIgMiAwIDAgMS0yIDJoLS4wOWExLjY1IDEuNjUgMCAwIDAtMS41MSAxeiI+PC9wYXRoPjwvc3ZnPg==" data-tchmi-top="8" data-tchmi-top-unit="px" data-tchmi-width="24" data-tchmi-width-unit="px">
 </div>
 <div id="StValue" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="3" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="%f%TcHmi.Functions.Beckhoff.FormatString('Output: {0|.3f}','Sel_Value')%/f%" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="452" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
 </div>
 <div id="RnRampLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="3" data-tchmi-grid-row-index="0" data-tchmi-height="20" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Soft start/stop (s)" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="164" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
+</div>
+<div id="MdNoise" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiToggleSwitch" data-hmigpt-select="false" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Added noise" data-tchmi-text-font-size="15" data-tchmi-top="48" data-tchmi-top-unit="px" data-tchmi-width="180" data-tchmi-width-unit="px" data-tchmi-state-symbol="%s%Mod_Noise%/s%">
+</div>
+<div id="MdQuant" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiToggleSwitch" data-hmigpt-select="false" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Quantization" data-tchmi-text-font-size="15" data-tchmi-top="682" data-tchmi-top-unit="px" data-tchmi-width="180" data-tchmi-width-unit="px" data-tchmi-state-symbol="%s%Mod_Quantize%/s%">
+</div>
+<div id="MdDrift" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiToggleSwitch" data-hmigpt-select="false" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Drift" data-tchmi-text-font-size="15" data-tchmi-top="318" data-tchmi-top-unit="px" data-tchmi-width="180" data-tchmi-width-unit="px" data-tchmi-state-symbol="%s%Mod_Drift%/s%">
+</div>
+<div id="MdDropout" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiToggleSwitch" data-hmigpt-select="false" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Dropouts" data-tchmi-text-font-size="15" data-tchmi-top="482" data-tchmi-top-unit="px" data-tchmi-width="180" data-tchmi-width-unit="px" data-tchmi-state-symbol="%s%Mod_Dropout%/s%">
+</div>
+<div id="MdSpikes" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiToggleSwitch" data-hmigpt-select="false" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="40" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Spikes" data-tchmi-text-font-size="15" data-tchmi-top="154" data-tchmi-top-unit="px" data-tchmi-width="180" data-tchmi-width-unit="px" data-tchmi-state-symbol="%s%Mod_Spikes%/s%">
+</div>
+<div id="ChWave" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiCombobox" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-combobox-text="%s%Edit_Waveform%/s%" data-tchmi-grid-column-index="0" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Combobox" data-tchmi-top="234" data-tchmi-top-unit="px" data-tchmi-width="220" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-src-data" type="application/json">
+[{"text": "Sine"},{"text": "Square"},{"text": "Triangle"},{"text": "Sawtooth"},{"text": "Noise"},{"text": "DC"},{"text": "Step"},{"text": "Ramp"},{"text": "Sweep"},{"text": "Damped sine"},{"text": "Table"},{"text": "Trapezoid"}]
+</script>
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="TrRiseLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="3" data-tchmi-grid-row-index="0" data-tchmi-height="20" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Trapezoid: rise (%)" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="676" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
+</div>
+<div id="TrHighLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="3" data-tchmi-grid-row-index="0" data-tchmi-height="20" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Trapezoid: high (%)" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="734" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
+</div>
+<div id="TrFallLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-hmigpt-select="false" data-tchmi-grid-column-index="3" data-tchmi-grid-row-index="0" data-tchmi-height="20" data-tchmi-height-mode="Content" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-text="Trapezoid: fall (%)" data-tchmi-text-font-size="15" data-tchmi-text-vertical-alignment="Center" data-tchmi-top="792" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-mode="Content" data-tchmi-width-unit="px" data-tchmi-word-wrap="True">
+</div>
+<div id="ChSel" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="0" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="70" data-tchmi-top-unit="px" data-tchmi-value="%s%Sel_Channel%/s%" data-tchmi-width="220" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="ChName" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextbox" data-hmigpt-select="false" data-tchmi-grid-column-index="0" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-horizontal-scroll="Auto" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-text="%s%Edit_Name%/s%" data-tchmi-top="176" data-tchmi-top-unit="px" data-tchmi-vertical-scroll="Auto" data-tchmi-width="220" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="ChFreq" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="3" data-tchmi-grid-column-index="0" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="292" data-tchmi-top-unit="px" data-tchmi-value="%s%Edit_Frequency%/s%" data-tchmi-width="220" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="ChAmp" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="3" data-tchmi-grid-column-index="0" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="350" data-tchmi-top-unit="px" data-tchmi-value="%s%Edit_Amplitude%/s%" data-tchmi-width="220" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="ChPhase" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="1" data-tchmi-grid-column-index="0" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="466" data-tchmi-top-unit="px" data-tchmi-value="%s%Edit_Phase%/s%" data-tchmi-width="220" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="ChOff" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="3" data-tchmi-grid-column-index="0" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="408" data-tchmi-top-unit="px" data-tchmi-value="%s%Edit_Offset%/s%" data-tchmi-width="220" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="ShDuty" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="1" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="70" data-tchmi-top-unit="px" data-tchmi-value="%s%Shape_DutyCycle%/s%" data-tchmi-width="220" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="ShSym" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="1" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="128" data-tchmi-top-unit="px" data-tchmi-value="%s%Shape_Symmetry%/s%" data-tchmi-width="220" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="ShSeed" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="302" data-tchmi-top-unit="px" data-tchmi-value="%s%Shape_Seed%/s%" data-tchmi-width="220" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="ShSwStart" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="3" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="360" data-tchmi-top-unit="px" data-tchmi-value="%s%Shape_SweepStartHz%/s%" data-tchmi-width="230" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="ShDecay" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="3" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="640" data-tchmi-top-unit="px" data-tchmi-value="%s%Shape_DecayTime%/s%" data-tchmi-width="230" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="ShSwStop" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="3" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="418" data-tchmi-top-unit="px" data-tchmi-value="%s%Shape_SweepStopHz%/s%" data-tchmi-width="230" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="ShSwTime" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="3" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="476" data-tchmi-top-unit="px" data-tchmi-value="%s%Shape_SweepTime%/s%" data-tchmi-width="230" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="ShRamp" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="3" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="756" data-tchmi-top-unit="px" data-tchmi-value="%s%Shape_RampDuration%/s%" data-tchmi-width="236" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="ShStep" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="3" data-tchmi-grid-column-index="1" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="698" data-tchmi-top-unit="px" data-tchmi-value="%s%Shape_StepDelay%/s%" data-tchmi-width="230" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="MdSpikeRate" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="3" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="224" data-tchmi-top-unit="px" data-tchmi-value="%s%Mod_SpikeRate%/s%" data-tchmi-width="230" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="MdNoiseAmp" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="3" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="118" data-tchmi-top-unit="px" data-tchmi-value="%s%Mod_NoiseAmplitude%/s%" data-tchmi-width="230" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="MdSpikeMag" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="3" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="282" data-tchmi-top-unit="px" data-tchmi-value="%s%Mod_SpikeMagnitude%/s%" data-tchmi-width="232" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="MdDropRate" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="3" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="552" data-tchmi-top-unit="px" data-tchmi-value="%s%Mod_DropoutRate%/s%" data-tchmi-width="230" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="MdDriftLim" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="3" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="446" data-tchmi-top-unit="px" data-tchmi-value="%s%Mod_DriftLimit%/s%" data-tchmi-width="230" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="MdDriftRate" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="3" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="388" data-tchmi-top-unit="px" data-tchmi-value="%s%Mod_DriftRate%/s%" data-tchmi-width="230" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="MdDropDur" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="3" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="610" data-tchmi-top-unit="px" data-tchmi-value="%s%Mod_DropoutDuration%/s%" data-tchmi-width="240" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="MdQuantStep" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="3" data-tchmi-grid-column-index="2" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="752" data-tchmi-top-unit="px" data-tchmi-value="%s%Mod_QuantizeStep%/s%" data-tchmi-width="230" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="RnRamp" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="3" data-tchmi-grid-column-index="3" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="186" data-tchmi-top-unit="px" data-tchmi-value="%s%Edit_RampTime%/s%" data-tchmi-width="220" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="RnBurst" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="0" data-tchmi-grid-column-index="3" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="128" data-tchmi-top-unit="px" data-tchmi-value="%s%Edit_BurstCycles%/s%" data-tchmi-width="220" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="RnFs" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="3" data-tchmi-grid-column-index="3" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="360" data-tchmi-top-unit="px" data-tchmi-value="%s%Edit_FullScale%/s%" data-tchmi-width="220" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="TrRise" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="1" data-tchmi-grid-column-index="3" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="698" data-tchmi-top-unit="px" data-tchmi-value="%s%Shape_TrapRise%/s%" data-tchmi-width="220" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="RnLimMax" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="3" data-tchmi-grid-column-index="3" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="302" data-tchmi-top-unit="px" data-tchmi-value="%s%Edit_LimitMax%/s%" data-tchmi-width="220" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="RnLimMin" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="3" data-tchmi-grid-column-index="3" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="244" data-tchmi-top-unit="px" data-tchmi-value="%s%Edit_LimitMin%/s%" data-tchmi-width="220" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="TrFall" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="1" data-tchmi-grid-column-index="3" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="814" data-tchmi-top-unit="px" data-tchmi-value="%s%Shape_TrapFall%/s%" data-tchmi-width="220" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
+</div>
+<div id="TrHigh" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-hmigpt-select="false" data-tchmi-auto-focus-out="True" data-tchmi-decimal-digits="1" data-tchmi-grid-column-index="3" data-tchmi-grid-row-index="0" data-tchmi-height="28" data-tchmi-height-unit="px" data-tchmi-left="8" data-tchmi-left-unit="px" data-tchmi-reset-to-last-valid-value="True" data-tchmi-top="756" data-tchmi-top-unit="px" data-tchmi-value="%s%Shape_TrapHigh%/s%" data-tchmi-width="220" data-tchmi-width-unit="px">
+<script data-tchmi-target-attribute="data-tchmi-content-padding" type="application/json">
+{
+  "top": 3,
+  "right": 3,
+  "bottom": 3,
+  "left": 3
+}
+</script>
+
 </div>
 </div>
 </div>

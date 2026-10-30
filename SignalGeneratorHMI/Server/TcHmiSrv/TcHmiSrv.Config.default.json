@@ -3917,6 +3917,27 @@
             "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::fSymmetry",
             "SCHEMA": {}
         },
+        "Shape_TrapFall": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::fTrapFall",
+            "SCHEMA": {}
+        },
+        "Shape_TrapHigh": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::fTrapHigh",
+            "SCHEMA": {}
+        },
+        "Shape_TrapRise": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::fTrapRise",
+            "SCHEMA": {}
+        },
         "Shutdown": {
             "ACCESS": 3,
             "DOMAIN": "TcHmiSrv",
