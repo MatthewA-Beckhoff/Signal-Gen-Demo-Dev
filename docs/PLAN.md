@@ -28,10 +28,17 @@ rehearsal branch (`rehearsal/phase-N`) and continues with the next phase.
 2. TcXaeShell open with solution `SignalGenerator\SignalGenerator.sln` containing:
    - TwinCAT project `SignalGenerator` — **no PLC project yet**
    - HMI project `SignalGeneratorHMI` (TwinCAT HMI 14.3) with NuGet `Beckhoff.TwinCAT.HMI.McpServer` installed, HMI engineering server running
-3. `./scripts/Update-HmiMcpConfig.ps1` run → `.mcp.json` has `hmi-designer` and `hmi-server`.
-4. Claude Code started fresh in the repo root; `/mcp` shows sysman-mcp, ads-mcp, infosys-search, hmi-designer, hmi-server connected.
-5. TwinCAT Scope configuration `scope/SignalGenerator.tcscopex` ready (8 channels, see SPEC §9).
-6. Working tree clean, `HEAD` tagged `demo-start`.
+3. `./scripts/Update-HmiMcpConfig.ps1` run → `.mcp.json` has `hmi-designer` and `hmi-server`. Run it again after any
+   TcXaeShell restart or solution reopen: the HMI MCP ports change every time.
+4. ads-mcp registered with write access (user config), the same switches CoAgent uses in
+   `%ProgramData%\Beckhoff\TwinCAT\Functions\CoAgentAddons\TcCoAgentAds\mcp.json`:
+   `--McpServer:AllowWriteOperations=true --McpServer:RequireExplicitWriteConfirmation=true --McpServer:EnableWriteAuditLog=true
+   --McpServer:ValidateWriteValues=true --McpServer:MaxWritesPerMinute=60` (plus `AllowReadOperations`, audit log path).
+   Environment variables do not work; the section is `McpServer`, passed as arguments.
+5. Target clean: TwinCAT restarted in Config mode, so no rehearsal program or persistent data is running.
+6. Claude Code started fresh in the repo root; `/mcp` shows sysman-mcp, ads-mcp, infosys-search, hmi-designer, hmi-server connected.
+7. TwinCAT Scope configuration `scope/SignalGenerator.tcscopex` ready (8 channels, see SPEC §9).
+8. Working tree clean, `HEAD` tagged `demo-start`.
 
 ---
 
@@ -142,10 +149,15 @@ with `__QUERYINTERFACE`.
    "build for platform 'TwinCAT RT (x64)' failed" while `plc_build` still reports success.
    Then activate the configuration and restart in RUN (sysman `activate`, `restart_in_run: true`) — needs approval. Start the PLC (sysman `plc_online start`) if it is not running.
 2. Check the task: no cycle-time exceedances (ads-mcp `read_value` on `_TaskInfo` exceed counter), execution time < 60 µs.
-3. Configure test signals over ADS (`write_value` on `GVL_SigGen.aConfig[n]`), then `stCmd.bRun := TRUE`:
-   CH1 sine 10 Hz, amplitude 5, offset 1 · CH2 square 10 Hz, 50 % · CH3 triangle 5 Hz · CH4 sawtooth 5 Hz · CH5 noise Gaussian 1.0 · CH6 DC 2.5.
-4. Sample CH1 and CH2 for 1 s with ads-mcp `start_ads_sampling` and check SPEC §10.3 criteria (period, peak, mean, duty).
-   Report the measured numbers in a small table.
+3. Configure test signals over ADS (`write_value`), then `stCmd.bRun := TRUE`. ads-mcp can't write enum values
+   (tested: number and name both fail), so set waveforms through the preset: `stCmd.ePreset` = 2 (*Waveform gallery*:
+   CH1 sine, CH2 square, …, amplitude 5) is an enum too, so write it via hmi-designer `ReadWrite` on the mapped symbol
+   (`Cmd_Preset`, `Cmd_ApplyPreset`) — before Phase 4 that means mapping these two first — or write numbers only and
+   leave waveforms at their defaults. Then over ADS: CH1 `fFrequency` 10, `fOffset` 1; CH2 `fFrequency` 10.
+4. Sample CH1 and CH2 with ads-mcp `start_ads_sampling` (1 ms; the tool round-trips make it ≈ 4 s) and check SPEC §10.3
+   criteria (period, peak, mean, duty). Call `get_ads_samples` **before** `stop_ads_sampling` (stopping discards the buffer);
+   the result is saved to a file, so analyse it with a short PowerShell script. Report the numbers in a small table.
+   Rehearsal: period 100.02 ms, max/min 5.9975/−3.9975, mean 1.000; square duty 49.99 %, period 100.03 ms.
 5. Presenter opens `scope/SignalGenerator.tcscopex` and starts recording (this step is done by a person).
 
 **Done when:** every check passes or the deviations are explained. No code changes → commit only if something was fixed.
@@ -157,8 +169,9 @@ with `__QUERYINTERFACE`.
 **Prompt:** `Execute Phase 3.`
 
 1. `FB_ModifierBase` (`ABSTRACT`, implements `I_SignalModifier`) and, in this order:
-   `FB_NoiseModifier`, `FB_SpikeModifier`, `FB_DriftModifier`, `FB_DropoutModifier`, `FB_QuantizeModifier`, `FB_LimitModifier`.
-   Rate-based events use `FB_Random` (probability per sample = rate · dt). The channel holds them as `ARRAY[1..6] OF I_SignalModifier`.
+   `FB_NoiseModifier`, `FB_SpikeModifier`, `FB_DriftModifier`, `FB_DropoutModifier`, `FB_QuantizeModifier`.
+   Rate-based events use `FB_Random` (probability per sample = rate · dt). The channel holds them as `ARRAY[1..5] OF I_SignalModifier`;
+   the limit stays in the channel, always last. `I_Waveform` and `I_FrequencySource` must extend `__SYSTEM.IQueryInterface`.
 2. Tier 2 waveforms: `FB_Step`, `FB_Ramp`, `FB_Sweep` (implements `I_FrequencySource`, integrates its own phase),
    `FB_DampedSine`, `FB_Arbitrary` (linear interpolation over the table points). Add each one to `M_SelectWaveform`; nothing else in the channel changes.
 3. `FB_PresetLibrary` (`Core`): `Apply(ePreset, aConfig)` for all 6 presets in SPEC §6.
@@ -175,18 +188,37 @@ with `__QUERYINTERFACE`.
 
 **Prompt:** `Execute Phase 4.`
 
-Use the hmi-designer MCP. Start with `GetLoadedHmiInfo`, then **one `DraftScreenshot` of the planned layout** (shown to the audience), then build.
+Use the hmi-designer MCP. Read `SignalGenerator/.coagent/agents/HMI/Agents.md` first (the HMI agent guide the tools assume),
+then `GetLoadedHmiInfo`. Do not use `DraftScreenshot`: it fails through Claude Code ("Invalid Base64 string").
 
-1. PLC addition (in `Core`): `FB_HmiChannelEditor` + `GVL_Hmi` with `nSelectedChannel` and `stEdit : ST_ChannelConfig`.
+**HMI MCP recipe (learned in rehearsal — follow it exactly):**
+- Bindings need one mapped symbol per leaf. Send `setup/hmi-symbols.json` with `ExecuteApiRequest` (128 `AddSymbol` commands;
+  array indexes in `MAPPING` are **zero-based**: `aConfig::[0]` = CH1). Re-adding a name overwrites it.
+- Then **read every mapped name once** (one `ExecuteApiRequest` with `{"symbol": "<name>"}` per name). Until a symbol has been read,
+  `CreateControls` silently drops bindings to it.
+- `writeToSymbol.value` must be a string (`"true"`).
+- **SpinBoxInput and TextBox: don't use `variable`** (it is stored as a literal, not a binding). Use raw attributes:
+  `"data-tchmi-value": "%s%Name%/s%"` (+ `"data-tchmi-decimal-digits": 3`) for SpinBoxInput, `"data-tchmi-text": "%s%Name%/s%"` for TextBox.
+  The "no variable set" note that follows is expected.
+- Static labels: TextBlock with `"data-tchmi-text": "Label"`.
+- Put page-level controls in a Grid: absolute `left`/`width` is lost for ToggleSwitch and ComboBox outside a grid.
+- Keep `CreateControls` batches small on `Desktop.view` (a 10-control call timed out). Call `GetLoadedHmiInfo` on a page before `RemoveControls` there.
+- After building, `Save-TcSolution` and audit the saved `.content` files: every ToggleSwitch/SpinBoxInput/ComboBox/TextBox must contain `%s%`.
+  ToggleSwitch bindings were occasionally dropped without a note; recreate those.
+
+1. PLC addition (in `Core`): `FB_HmiChannelEditor` + `GVL_Hmi` with `nSelectedChannel`, `stEdit : ST_ChannelConfig`, `stEditStatus : ST_ChannelStatus`.
    Logic: selection changed → load `stEdit` from `aConfig[n]`; `stEdit` changed (`MEMCMP` vs. last copy) → write back to `aConfig[n]`;
-   `aConfig[n]` changed elsewhere → refresh `stEdit`. This keeps the Channel page bound to one fixed structure. Build, save.
-2. Map the variables (`FindVariables` with specific queries: `GVL_SigGen.aConfig`, `aStatus`, `stCmd`, `stSelfTest`, `GVL_Hmi`).
-3. `Desktop.view`: header row (title, PLC state, Run toggle, Sync, preset combo box + Apply), navigation (Overview, Channel, Self-test, Help), region for content.
-4. `Overview.content`: grid of 8 tiles (2 rows × 4): name, enable toggle, waveform combo, frequency/amplitude/offset inputs, value bar, state text.
-5. `Channel.content`: channel selector, then sections Basic, Shape, Run mode, Modifiers, Limits & output, Status — all bound to `GVL_Hmi.stEdit`.
-6. `SelfTest.content`: run button, results data grid, passed/failed counters.
+   `aConfig[n]` changed elsewhere → refresh `stEdit`; always copy `aStatus[n]` to `stEditStatus`. Called in `MAIN` before the generator. Build, activate.
+2. Map and read the symbols (recipe above).
+3. `Desktop.view`: keep the logo; `PageTitle`; header Grid `[5,2,1,3,2]` at top 96: navigation buttons (Overview, Channel, Self-test, Help),
+   Run toggle, Sync, preset combo + Apply; `Region` `MainRegion` at top 150, height 900, initial content `Overview.content`.
+4. `Overview.content`: Grid 4 × 2, one tile per channel: name, enable, waveform combo, frequency/amplitude/offset inputs with labels, output value.
+5. `Channel.content`: Grid of 4 columns: Channel (selector 1–8 as SpinBoxInput, enable, name, waveform, frequency, amplitude, offset, phase),
+   Shape, Fault injection, Run and limits + Live status — all bound to the `Edit_*`, `Shape_*`, `Mod_*`, `Sel_*` symbols.
+6. `SelfTest.content`: Grid `[1,3]`: run button, counters, DataGrid bound to `ST_Results`.
 7. `Help.content`: placeholder (filled in Phase 5).
-8. Verify: `GetLoadedHmiInfo` lists all pages; change frequency of CH1 in the HMI → check over ADS that `aConfig[1]` changed.
+8. Verify: write `Edit_Frequency` via HMI `ReadWrite` → `aConfig[1].fFrequency` changes (ADS read); write `CH1_Freq` → `stEdit` follows;
+   binding audit clean; build the HMI project (`BuildProject 'Release|TwinCAT HMI'` via the Automation Interface).
 
 Do not use `ClearHMI`, `GenerateServerExtension`, `RunPythonCode` or HMI Scope controls.
 
@@ -201,7 +233,8 @@ Do not use `ClearHMI`, `GenerateServerExtension`, `RunPythonCode` or HMI Scope c
 1. Write `docs/USER_GUIDE.md`: purpose, quick start (3 steps), HMI walkthrough page by page, every parameter with unit and range,
    waveform and modifier reference, presets, self-test, using TwinCAT Scope, troubleshooting, how to add a waveform (developer section).
    Every statement must match the delivered code; read the code, not just the spec.
-2. Fill `Help.content` with an `HtmlHost` showing the guide's operator sections (no developer section).
+2. Fill `Help.content` with the guide's operator sections as a Grid of SectionTitles and short TextBlocks (`data-tchmi-text`).
+   `HtmlHost` content is not saved by the HMI MCP (tested twice).
 
 **Done when:** the guide is complete and the help page shows it.
 

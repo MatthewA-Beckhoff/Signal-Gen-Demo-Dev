@@ -537,7 +537,7 @@ This is exactly what the audience will see scroll by in the terminal during the 
     <div class="tc"><div class="cnt">37</div><h4>sysman-mcp</h4><div class="to">→ TcXaeShell</div><p>Create PLC project, write POUs, build, error list, activate, start/stop PLC, read/write tree items</p></div>
     <div class="tc"><div class="cnt">53</div><h4>ads-mcp</h4><div class="to">→ TwinCAT runtime</div><p>Read/write variables, <b>sample signals</b>, target info, licenses, routes, EtherCAT diagnostics</p></div>
     <div class="tc"><div class="cnt">4</div><h4>infosys-search</h4><div class="to">→ Beckhoff InfoSys</div><p>Searches the official documentation, so it can look up an API instead of guessing</p></div>
-    <div class="tc"><div class="cnt">20</div><h4>hmi-designer</h4><div class="to">→ HMI engineering</div><p>Pages, grids, controls, bindings, variable mapping, <b>layout preview screenshot</b></p></div>
+    <div class="tc"><div class="cnt">20</div><h4>hmi-designer</h4><div class="to">→ HMI engineering</div><p>Pages, grids, controls, bindings, variable mapping, live read/write</p></div>
     <div class="tc"><div class="cnt">7</div><h4>hmi-server</h4><div class="to">→ HMI server</div><p>Server configuration, alarms, audit trail, extension docs</p></div>
     <div class="tc ps"><div class="cnt">∞</div><h4>PowerShell + AI</h4><div class="to">→ Automation Interface</div><p>Anything without an MCP tool (saving, interface members): Claude writes and runs scripts against the TwinCAT Automation Interface</p></div>
   </div>
@@ -998,9 +998,9 @@ While it works, explain the self-test: no test framework installed, so the AI wr
   <div class="term small-term" style="margin-bottom:26px"><button class="cp" data-copy="Execute Phase 4.">Copy</button><span class="pr">&gt;</span> Execute Phase 4.</div>
   <div class="cols">
     <div><h3>Watch for</h3><ul class="watch">
-      <li>A <b>layout preview screenshot</b> before anything is built</li>
-      <li>Variables mapped automatically from the PLC</li>
-      <li>Pages and controls appearing in the HMI designer</li>
+      <li><b>128 PLC symbols mapped</b> to the HMI in one request</li>
+      <li>Pages, grids and bound controls appearing in the designer</li>
+      <li>A binding audit of the saved pages: trust, but verify</li>
       <li>It changes a value in the HMI and checks the PLC over ADS</li></ul></div>
     <div class="card blue"><h3>Different MCP server, same agent</h3><p>The hmi-designer server runs inside the HMI engineering server. The agent switches tools as needed.</p></div>
   </div>
