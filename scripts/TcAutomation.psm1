@@ -145,6 +145,18 @@ function Set-TcRealtime {
     $task = $SysManager.LookupTreeItem("TIRT^$TaskName")
     $task.ConsumeXml("<TreeItem><TaskDef><CpuAffinity>$mask</CpuAffinity><CycleTime>$($CycleTimeUs * 10)</CycleTime></TaskDef></TreeItem>")
 
+    # The PLC keeps its own copy of the task (<PLC>\<Task>.TcTTO, cycle time in us) that ConsumeXml doesn't update.
+    # A stale copy makes activation fail with "build for platform 'TwinCAT RT (x64)' failed".
+    $slnDir = Split-Path -Parent (Get-TcDte).Solution.FullName
+    $plcCycle = @()
+    foreach ($tto in Get-ChildItem $slnDir -Recurse -Filter '*.TcTTO') {
+        $text = [IO.File]::ReadAllText($tto.FullName)
+        if ($text -notmatch "<Task Name=`"$TaskName`"") { continue }
+        $updated = [regex]::Replace($text, '<CycleTime>\d+</CycleTime>', "<CycleTime>$CycleTimeUs</CycleTime>")
+        if ($updated -ne $text) { [IO.File]::WriteAllText($tto.FullName, $updated, [Text.UTF8Encoding]::new($true)) }
+        $plcCycle += [int][regex]::Match($updated, '<CycleTime>(\d+)</CycleTime>').Groups[1].Value
+    }
+
     $rtBack = ([xml]$rt.ProduceXml($false)).TreeItem.RTimeSetDef
     $cpu = $rtBack.CPUs.CPU | Where-Object { $_.id -eq "$Core" }
     $taskBack = ([xml]$task.ProduceXml($false)).TreeItem.TaskDef
@@ -155,6 +167,7 @@ function Set-TcRealtime {
         Task         = $TaskName
         TaskAffinity = $taskBack.CpuAffinity
         CycleTimeUs  = [int]$taskBack.CycleTime / 10
+        PlcTaskUs    = $plcCycle -join ', '    # from <PLC>\<Task>.TcTTO; must equal CycleTimeUs
     }
 }
 

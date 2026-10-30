@@ -2,7 +2,7 @@
 <TcPlcObject Version="1.1.0.1">
   <Task Name="PlcTask" Id="{3c92093d-419c-4b98-a54f-acb450e05250}">
     <!--CycleTime in micro seconds.-->
-    <CycleTime>10000</CycleTime>
+    <CycleTime>250</CycleTime>
     <Priority>20</Priority>
     <PouCall>
       <Name>MAIN</Name>

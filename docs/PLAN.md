@@ -41,9 +41,10 @@ rehearsal branch (`rehearsal/phase-N`) and continues with the next phase.
 
 ### 1.1 Project and task
 - Create PLC project **`SignalGenPlc`** (sysman `create_plc_project`).
-- Set `PlcTask` cycle time to **250 µs**:
-  `Import-Module ./scripts/TcAutomation.psm1; Set-TcTaskCycleTime -CycleTimeUs 250`.
-  (This is done through the Automation Interface on purpose, to show the second integration path.)
+- Put `PlcTask` on isolated core 2 at **250 µs** (base time and cycle time):
+  `Import-Module ./scripts/TcAutomation.psm1; Set-TcRealtime -Core 2 -BaseTimeUs 250 -CycleTimeUs 250`.
+  Check the output: `CycleTimeUs` and `PlcTaskUs` must both be 250. (Automation Interface on purpose, to show the
+  second integration path; sysman-mcp has no tool for core assignment.)
 - Create folders: `DUTs`, `GVLs`, `Interfaces`, `Waveforms`, `Modifiers`, `Output`, `Core`, `Test`. `MAIN` stays in `POUs`.
 
 ### 1.2 Data types (`DUTs`)
@@ -132,7 +133,10 @@ with `__QUERYINTERFACE`.
 
 **Prompt:** `Execute Phase 2.`
 
-1. Activate the configuration and restart in RUN (sysman `activate`, `restart_in_run: true`) — needs approval. Start the PLC (sysman `plc_online start`) if it is not running.
+1. Before activating, check `SignalGenerator/SignalGenPlc/PlcTask.TcTTO`: `<CycleTime>` (µs) must be 250. If not, fix it
+   in the file (presenter-approved hand edit). A stale value makes activation fail with
+   "build for platform 'TwinCAT RT (x64)' failed" while `plc_build` still reports success.
+   Then activate the configuration and restart in RUN (sysman `activate`, `restart_in_run: true`) — needs approval. Start the PLC (sysman `plc_online start`) if it is not running.
 2. Check the task: no cycle-time exceedances (ads-mcp `read_value` on `_TaskInfo` exceed counter), execution time < 60 µs.
 3. Configure test signals over ADS (`write_value` on `GVL_SigGen.aConfig[n]`), then `stCmd.bRun := TRUE`:
    CH1 sine 10 Hz, amplitude 5, offset 1 · CH2 square 10 Hz, 50 % · CH3 triangle 5 Hz · CH4 sawtooth 5 Hz · CH5 noise Gaussian 1.0 · CH6 DC 2.5.

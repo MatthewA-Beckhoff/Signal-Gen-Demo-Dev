@@ -19,6 +19,8 @@ What to build: `docs/SPEC.md`. How and in which order: `docs/PLAN.md`. Work one 
 | HMI MCP ports changed | `scripts/Update-HmiMcpConfig.ps1`, then restart Claude Code |
 
 - `plc_write_code` changes code in memory only. Run `Save-TcSolution` before every commit, otherwise git sees nothing.
+- sysman-mcp can't create interface members or properties; use `Add-TcPlcMember`, then write the code with `plc_write_code`.
+- Before every activation, check that `<CycleTime>` in `SignalGenerator/SignalGenPlc/PlcTask.TcTTO` (µs) matches the task (250). A stale value fails activation while `plc_build` still reports success. Editing that file by hand is approved.
 - Look up tree item ids with `find_treeitems`/`plc_structure`; don't guess them.
 
 ## PLC conventions
