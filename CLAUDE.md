@@ -1,0 +1,43 @@
+# Signal Generator (TwinCAT 3 demo)
+
+8-channel signal generator, PLC + TwinCAT HMI, built live in front of an audience.
+What to build: `docs/SPEC.md`. How and in which order: `docs/PLAN.md`. Work one phase at a time and stop at each checkpoint.
+
+## Environment
+- TwinCAT 3.1.4026, local runtime in a VM, one isolated real-time core, PlcTask 250 µs. No I/O hardware; outputs are simulated.
+- TcXaeShell is open with `SignalGenerator\SignalGenerator.sln` (TwinCAT project `SignalGenerator`, HMI project `SignalGeneratorHmi`). The audience is watching it, so work through the open IDE, not by editing project files on disk.
+- Shell is PowerShell. Git is local only.
+
+## Tools and when to use them
+| Need | Use |
+|---|---|
+| PLC code, POUs, build, error list, activate, PLC start/stop | `sysman-mcp` |
+| Read/write PLC variables, sample signals for verification | `ads-mcp` |
+| HMI pages, controls, bindings, variable mapping | `hmi-designer` (`hmi-server` for server config) |
+| Beckhoff documentation (functions, libraries, attributes) | `infosys-search` — check here before guessing an API |
+| Task cycle time, saving the solution, anything the MCP tools lack | `scripts/TcAutomation.psm1` (Automation Interface) |
+| HMI MCP ports changed | `scripts/Update-HmiMcpConfig.ps1`, then restart Claude Code |
+
+- `plc_write_code` changes code in memory only. Run `Save-TcSolution` before every commit, otherwise git sees nothing.
+- Look up tree item ids with `find_treeitems`/`plc_structure`; don't guess them.
+
+## PLC conventions
+- Structured Text, Beckhoff naming: `FB_`, `I_`, `ST_`, `E_`, `GVL_`, `F_` for types; variable prefixes `b n f s st e a itf fb p ref`.
+- GVLs and enums get `{attribute 'qualified_only'}`; enums also get `{attribute 'strict'}`.
+- Use `LREAL` for signal math. No magic numbers: put them in `GVL_Param` or named constants.
+- No `__NEW` or dynamic memory in the real-time task. Use static instances selected through interface references.
+- Check every interface reference `<> 0` before calling it.
+- One short comment on each interface member and public method; no comments that only restate the code.
+- The only `CASE` over `E_Waveform` is the factory in `FB_SignalChannel.M_SelectWaveform`. Adding a waveform must not change other waveforms.
+
+## Definition of done (every phase)
+1. `plc_build` reports 0 errors and no warnings in project code.
+2. Behaviour is verified on the running target over ADS where the phase calls for it. Report measured numbers, not assumptions.
+3. `Save-TcSolution`, then commit `Phase N: <summary>` and tag `phase-N`.
+4. Give a short summary of what was built and verified, then stop.
+
+## Boundaries
+- Activation, PLC start/stop/reset and ADS writes need the presenter's approval. Ask, and say why.
+- Never use `ClearHMI`, `GenerateServerExtension` or `RunPythonCode`, never change routes, and never restart the target.
+- If something fails twice the same way, stop and explain rather than trying variations. The presenter may switch to a rehearsal checkpoint.
+- Keep to the current phase. Note ideas for later in the summary instead of building them.

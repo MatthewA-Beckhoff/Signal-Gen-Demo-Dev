@@ -29,3 +29,6 @@ packages/
 
 # Claude Code local (machine-specific) settings
 .claude/settings.local.json
+
+# HMI MCP endpoints are discovered per machine/session (scripts/Update-HmiMcpConfig.ps1)
+.mcp.json
