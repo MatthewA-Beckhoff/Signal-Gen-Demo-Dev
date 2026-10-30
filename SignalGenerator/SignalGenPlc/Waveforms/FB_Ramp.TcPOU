@@ -1,0 +1,27 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Ramp" Id="{012bb5db-44f3-4d4e-8ca8-baacc19ebb3b}" SpecialFunc="None">
+    <Declaration><![CDATA[// Rises linearly from 0 to 1 over fRampDuration after start, then holds 1.
+FUNCTION_BLOCK FB_Ramp EXTENDS FB_WaveformBase
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Sample" Id="{233b31a9-6eec-44d8-bbbf-33eda3e643a1}">
+      <Declaration><![CDATA[METHOD Sample : LREAL
+VAR_IN_OUT CONSTANT
+	stCtx   : ST_SampleContext;
+	stShape : ST_ShapeParams;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF stShape.fRampDuration > 0.0 THEN
+	Sample := MIN(1.0, stCtx.fElapsed / stShape.fRampDuration);
+ELSE
+	Sample := 1.0;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

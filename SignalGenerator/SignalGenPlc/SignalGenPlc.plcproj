@@ -18,6 +18,9 @@
     <LibraryReferences>{376226ac-c8a5-4c53-97b3-3244e92978ac}</LibraryReferences>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="Core\FB_PresetLibrary.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="Core\FB_Random.TcPOU">
       <SubType>Code</SubType>
     </Compile>
@@ -69,6 +72,12 @@
     <Compile Include="DUTs\ST_SampleContext.TcDUT">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="DUTs\ST_SelfTestResult.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="DUTs\ST_SelfTestSummary.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="DUTs\ST_ShapeParams.TcDUT">
       <SubType>Code</SubType>
     </Compile>
@@ -90,6 +99,24 @@
     <Compile Include="Interfaces\I_Waveform.TcIO">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="Modifiers\FB_DriftModifier.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="Modifiers\FB_DropoutModifier.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="Modifiers\FB_ModifierBase.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="Modifiers\FB_NoiseModifier.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="Modifiers\FB_QuantizeModifier.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="Modifiers\FB_SpikeModifier.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="Output\FB_SimulatedAnalogOutput.TcPOU">
       <SubType>Code</SubType>
     </Compile>
@@ -99,10 +126,22 @@
     <Compile Include="POUs\MAIN.TcPOU">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="Test\FB_SelfTest.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="Waveforms\FB_Arbitrary.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="Waveforms\FB_DampedSine.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="Waveforms\FB_DC.TcPOU">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="Waveforms\FB_Noise.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="Waveforms\FB_Ramp.TcPOU">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="Waveforms\FB_Sawtooth.TcPOU">
@@ -112,6 +151,12 @@
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="Waveforms\FB_Square.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="Waveforms\FB_Step.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="Waveforms\FB_Sweep.TcPOU">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="Waveforms\FB_Triangle.TcPOU">

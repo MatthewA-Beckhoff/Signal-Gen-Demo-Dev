@@ -1,0 +1,23 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_DampedSine" Id="{14b4b109-af10-412d-bf55-79a7360f9dd8}" SpecialFunc="None">
+    <Declaration><![CDATA[// Sine decaying with time constant fDecayTime from each start or sync (ringing / step-response test signal).
+FUNCTION_BLOCK FB_DampedSine EXTENDS FB_WaveformBase
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Sample" Id="{4bdf4450-b009-4c7c-a02d-042d8ee1fc60}">
+      <Declaration><![CDATA[METHOD Sample : LREAL
+VAR_IN_OUT CONSTANT
+	stCtx   : ST_SampleContext;
+	stShape : ST_ShapeParams;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[Sample := SIN(GVL_Param.fTWO_PI * stCtx.fPhase) * EXP(-stCtx.fElapsed / MAX(stShape.fDecayTime, stCtx.fDt));
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

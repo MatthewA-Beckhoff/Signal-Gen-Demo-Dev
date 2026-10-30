@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_QuantizeModifier" Id="{13bb48c5-2767-4bf9-86e1-a9e2ae0a5989}" SpecialFunc="None">
+    <Declaration><![CDATA[// Rounds to multiples of fQuantizeStep, like a coarse ADC/DAC.
+FUNCTION_BLOCK FB_QuantizeModifier EXTENDS FB_ModifierBase
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Apply" Id="{a2120aea-2ba5-4d48-adc2-111246e8fed6}">
+      <Declaration><![CDATA[METHOD Apply : LREAL
+VAR_INPUT
+	fValue : LREAL;
+	fDt    : LREAL;
+END_VAR
+VAR_IN_OUT CONSTANT
+	stCfg  : ST_ModifierConfig;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF stCfg.bQuantize AND stCfg.fQuantizeStep > 0.0 THEN
+	Apply := stCfg.fQuantizeStep * LINT_TO_LREAL(LREAL_TO_LINT(fValue / stCfg.fQuantizeStep));
+ELSE
+	Apply := fValue;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

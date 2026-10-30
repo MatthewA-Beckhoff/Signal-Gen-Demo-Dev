@@ -1,0 +1,62 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_DropoutModifier" Id="{d092fb62-4ecc-4c45-b09c-2b1db09404ef}" SpecialFunc="None">
+    <Declaration><![CDATA[// Simulates signal loss: on average fDropoutRate per second the output holds its last value (or drops to 0)
+// for fDropoutDuration.
+FUNCTION_BLOCK FB_DropoutModifier EXTENDS FB_ModifierBase
+VAR
+	fRemaining : LREAL;     // s left in the current dropout
+	fHeld      : LREAL;     // EU, value at dropout start
+END_VAR
+VAR CONSTANT
+	nSEED_OFFSET : UDINT := 3;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Apply" Id="{dbcf30dd-5c10-4a97-a4b7-08c73d9f5f7b}">
+      <Declaration><![CDATA[METHOD Apply : LREAL
+VAR_INPUT
+	fValue : LREAL;
+	fDt    : LREAL;
+END_VAR
+VAR_IN_OUT CONSTANT
+	stCfg  : ST_ModifierConfig;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[Apply := fValue;
+IF NOT stCfg.bDropout THEN
+	fRemaining := 0.0;
+	RETURN;
+END_IF
+
+M_Reseed(stCfg.nSeed, nSEED_OFFSET);
+IF fRemaining <= 0.0 AND fbRandom.NextUniform() < stCfg.fDropoutRate * fDt THEN
+	fRemaining := stCfg.fDropoutDuration;
+	fHeld := fValue;
+END_IF
+
+IF fRemaining > 0.0 THEN
+	fRemaining := fRemaining - fDt;
+	IF stCfg.eDropoutMode = E_DropoutMode.Zero THEN
+		Apply := 0.0;
+	ELSE
+		Apply := fHeld;
+	END_IF
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Reset" Id="{af68832b-4a41-4929-a21c-635841225719}">
+      <Declaration><![CDATA[METHOD Reset
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[SUPER^.Reset();
+fRemaining := 0.0;
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,61 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SpikeModifier" Id="{536fced1-74d0-446e-932a-ab07967a3fc4}" SpecialFunc="None">
+    <Declaration><![CDATA[// Adds random spikes: on average fSpikeRate per second, nSpikeWidth samples wide, random sign.
+FUNCTION_BLOCK FB_SpikeModifier EXTENDS FB_ModifierBase
+VAR
+	nRemaining : UINT;      // samples left in the current spike
+	fSpike     : LREAL;     // EU, current spike height
+END_VAR
+VAR CONSTANT
+	nSEED_OFFSET : UDINT := 2;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Apply" Id="{a9961bc6-08e4-46d3-b2c6-7dab1b51b7d7}">
+      <Declaration><![CDATA[METHOD Apply : LREAL
+VAR_INPUT
+	fValue : LREAL;
+	fDt    : LREAL;
+END_VAR
+VAR_IN_OUT CONSTANT
+	stCfg  : ST_ModifierConfig;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[Apply := fValue;
+IF NOT stCfg.bSpikes THEN
+	nRemaining := 0;
+	RETURN;
+END_IF
+
+M_Reseed(stCfg.nSeed, nSEED_OFFSET);
+IF nRemaining = 0 AND fbRandom.NextUniform() < stCfg.fSpikeRate * fDt THEN
+	nRemaining := MAX(1, stCfg.nSpikeWidth);
+	IF fbRandom.NextUniform() < 0.5 THEN
+		fSpike := -stCfg.fSpikeMagnitude;
+	ELSE
+		fSpike := stCfg.fSpikeMagnitude;
+	END_IF
+END_IF
+
+IF nRemaining > 0 THEN
+	Apply := fValue + fSpike;
+	nRemaining := nRemaining - 1;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Reset" Id="{1c293ffd-fdb4-4193-b00b-71a14adf94d6}">
+      <Declaration><![CDATA[METHOD Reset
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[SUPER^.Reset();
+nRemaining := 0;
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

@@ -13,7 +13,7 @@
 		</System>
 		<Plc>
 			<Project GUID="{D1EAE98F-2A1D-47CB-B4FD-F96AC47B587A}" Name="SignalGenPlc" PrjFilePath="SignalGenPlc\SignalGenPlc.plcproj" TmcFilePath="SignalGenPlc\SignalGenPlc.tmc" ReloadTmc="true" AmsPort="851" FileArchiveSettings="#x000e" SymbolicMapping="true">
-				<Instance Id="#x08502000" TcSmClass="TComPlcObjDef" KeepUnrestoredLinks="2" TmcHash="{49714C3E-57AA-F949-12C6-080644E69050}">
+				<Instance Id="#x08502000" TcSmClass="TComPlcObjDef" KeepUnrestoredLinks="2" TmcHash="{814087A3-91AC-9DC3-6AFC-9210F31D8B4E}">
 					<Name>SignalGenPlc Instance</Name>
 					<CLSID ClassFactory="TcPlc30">{08500001-0000-0000-F000-000000000064}</CLSID>
 					<Contexts>

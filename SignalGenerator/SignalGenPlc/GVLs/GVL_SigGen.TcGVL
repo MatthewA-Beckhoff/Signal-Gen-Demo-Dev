@@ -6,8 +6,9 @@ VAR_GLOBAL PERSISTENT
 	aConfig : ARRAY[1..GVL_Param.nCHANNELS] OF ST_ChannelConfig;
 END_VAR
 VAR_GLOBAL
-	aStatus : ARRAY[1..GVL_Param.nCHANNELS] OF ST_ChannelStatus;
-	stCmd   : ST_GeneratorCommands;
+	aStatus    : ARRAY[1..GVL_Param.nCHANNELS] OF ST_ChannelStatus;
+	stCmd      : ST_GeneratorCommands;
+	stSelfTest : ST_SelfTestSummary;
 END_VAR
 ]]></Declaration>
   </GVL>

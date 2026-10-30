@@ -1,0 +1,161 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SelfTest" Id="{e3823729-b3d2-49f7-94c3-5e67238eaf4c}" SpecialFunc="None">
+    <Declaration><![CDATA[// Framework-free self-test: checks every waveform and the key helpers against known values.
+FUNCTION_BLOCK FB_SelfTest
+VAR
+	fbSine      : FB_Sine;
+	fbSquare    : FB_Square;
+	fbTriangle  : FB_Triangle;
+	fbSawtooth  : FB_Sawtooth;
+	fbNoise     : FB_Noise;
+	fbDC        : FB_DC;
+	fbStep      : FB_Step;
+	fbRamp      : FB_Ramp;
+	fbSweep     : FB_Sweep;
+	fbArbitrary : FB_Arbitrary;
+	fbQuantize  : FB_QuantizeModifier;
+	fbRandomA   : FB_Random;
+	fbRandomB   : FB_Random;
+	nIndex      : INT;
+END_VAR
+VAR CONSTANT
+	fTOLERANCE     : LREAL := 1.0E-6;
+	fTEST_DT       : LREAL := 0.00025;   // s
+	nNOISE_SAMPLES : INT := 1000;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="M_Check" Id="{18f969d5-e157-4edd-ba5e-170caea46782}">
+      <Declaration><![CDATA[// Record one result: passed if |actual - expected| <= fTolerance.
+METHOD PRIVATE M_Check
+VAR_IN_OUT
+	stResult : ST_SelfTestSummary;
+END_VAR
+VAR_INPUT
+	sName      : STRING(40);
+	fExpected  : LREAL;
+	fActual    : LREAL;
+	fTolerance : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nIndex >= GVL_Param.nSELFTEST_RESULTS THEN
+	RETURN;
+END_IF
+nIndex := nIndex + 1;
+stResult.aResults[nIndex].sName := sName;
+stResult.aResults[nIndex].fExpected := fExpected;
+stResult.aResults[nIndex].fActual := fActual;
+stResult.aResults[nIndex].bPassed := ABS(fActual - fExpected) <= fTolerance;
+stResult.nTests := nIndex;
+IF stResult.aResults[nIndex].bPassed THEN
+	stResult.nPassed := stResult.nPassed + 1;
+ELSE
+	stResult.nFailed := stResult.nFailed + 1;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Run" Id="{f49f4717-c7c2-4224-86e8-8cf1cf6aa134}">
+      <Declaration><![CDATA[// Run all checks (in one cycle) and write the results.
+METHOD Run
+VAR_IN_OUT
+	stResult : ST_SelfTestSummary;
+END_VAR
+VAR
+	stEmpty : ST_SelfTestSummary;
+	stCtx   : ST_SampleContext;
+	stShape : ST_ShapeParams;
+	stMod   : ST_ModifierConfig;
+	fMaxAbs : LREAL;
+	i       : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[stResult := stEmpty;
+nIndex := 0;
+stCtx.fDt := fTEST_DT;
+
+// Sine
+stCtx.fPhase := 0.25;
+M_Check(stResult, 'Sine: +1 at 90 deg', 1.0, fbSine.Sample(stCtx, stShape), fTOLERANCE);
+stCtx.fPhase := 0.0;
+M_Check(stResult, 'Sine: 0 at 0 deg', 0.0, fbSine.Sample(stCtx, stShape), fTOLERANCE);
+
+// Square
+stShape.fDutyCycle := 50.0;
+stCtx.fPhase := 0.25;
+M_Check(stResult, 'Square 50%: high in 1st half', 1.0, fbSquare.Sample(stCtx, stShape), fTOLERANCE);
+stCtx.fPhase := 0.75;
+M_Check(stResult, 'Square 50%: low in 2nd half', -1.0, fbSquare.Sample(stCtx, stShape), fTOLERANCE);
+stShape.fDutyCycle := 25.0;
+stCtx.fPhase := 0.3;
+M_Check(stResult, 'Square 25%: low after 25%', -1.0, fbSquare.Sample(stCtx, stShape), fTOLERANCE);
+
+// Triangle
+stShape.fSymmetry := 50.0;
+stCtx.fPhase := 0.0;
+M_Check(stResult, 'Triangle: 0 at phase 0', 0.0, fbTriangle.Sample(stCtx, stShape), fTOLERANCE);
+stCtx.fPhase := 0.25;
+M_Check(stResult, 'Triangle: +1 at 1/4 period', 1.0, fbTriangle.Sample(stCtx, stShape), fTOLERANCE);
+
+// Sawtooth
+stShape.eSawDirection := E_SawDirection.Rising;
+M_Check(stResult, 'Sawtooth rising: +0.5 at 1/4', 0.5, fbSawtooth.Sample(stCtx, stShape), fTOLERANCE);
+stShape.eSawDirection := E_SawDirection.Falling;
+M_Check(stResult, 'Sawtooth falling: -0.5 at 1/4', -0.5, fbSawtooth.Sample(stCtx, stShape), fTOLERANCE);
+
+// DC
+M_Check(stResult, 'DC: constant 1', 1.0, fbDC.Sample(stCtx, stShape), fTOLERANCE);
+
+// Step and ramp (time based)
+stShape.fStepDelay := 1.0;
+stCtx.fElapsed := 0.5;
+M_Check(stResult, 'Step: 0 before delay', 0.0, fbStep.Sample(stCtx, stShape), fTOLERANCE);
+stCtx.fElapsed := 1.5;
+M_Check(stResult, 'Step: 1 after delay', 1.0, fbStep.Sample(stCtx, stShape), fTOLERANCE);
+stShape.fRampDuration := 2.0;
+stCtx.fElapsed := 1.0;
+M_Check(stResult, 'Ramp: 0.5 at half duration', 0.5, fbRamp.Sample(stCtx, stShape), fTOLERANCE);
+
+// Arbitrary: default table 0, 1, 0, -1; halfway between point 0 and 1
+stCtx.fPhase := 0.125;
+M_Check(stResult, 'Table: interpolates 0.5', 0.5, fbArbitrary.Sample(stCtx, stShape), fTOLERANCE);
+
+// Sweep starts at its start frequency
+fbSweep.Reset();
+fbSweep.Sample(stCtx, stShape);
+M_Check(stResult, 'Sweep: starts at start freq', stShape.fSweepStartHz, fbSweep.InstantFrequency, fTOLERANCE);
+
+// Random: same seed gives the same sequence
+fbRandomA.Seed(42);
+fbRandomB.Seed(42);
+M_Check(stResult, 'Random: same seed, same value', fbRandomA.NextUniform(), fbRandomB.NextUniform(), fTOLERANCE);
+
+// Uniform noise stays within +/-1 (expected 0.5 +/- 0.5 = max |x| in 0..1)
+stShape.eNoiseType := E_NoiseType.Uniform;
+fbNoise.Reset();
+fMaxAbs := 0.0;
+FOR i := 1 TO nNOISE_SAMPLES DO
+	fMaxAbs := MAX(fMaxAbs, ABS(fbNoise.Sample(stCtx, stShape)));
+END_FOR
+M_Check(stResult, 'Noise: uniform within +/-1', 0.5, fMaxAbs, 0.5);
+
+// Quantization
+stMod.bQuantize := TRUE;
+stMod.fQuantizeStep := 0.5;
+M_Check(stResult, 'Quantize: 0.74 -> 0.5', 0.5, fbQuantize.Apply(0.74, fTEST_DT, stMod), fTOLERANCE);
+
+// Phase wrap helper
+M_Check(stResult, 'Wrap: -0.25 -> 0.75', 0.75, F_Wrap01(-0.25), fTOLERANCE);
+
+stResult.bAllPassed := stResult.nFailed = 0 AND stResult.nTests > 0;
+stResult.bDone := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

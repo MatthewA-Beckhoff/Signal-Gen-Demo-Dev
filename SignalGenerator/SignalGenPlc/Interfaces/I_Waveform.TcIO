@@ -1,7 +1,8 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <TcPlcObject Version="1.1.0.1">
   <Itf Name="I_Waveform" Id="{4ef2277c-395b-4405-ae45-68c988f841e3}">
-    <Declaration><![CDATA[INTERFACE I_Waveform
+    <Declaration><![CDATA[// A waveform shape. Implementations are selected by FB_SignalChannel.M_SelectWaveform.
+INTERFACE I_Waveform EXTENDS __SYSTEM.IQueryInterface
 ]]></Declaration>
     <Method Name="Reset" Id="{f6ccf105-d75c-4519-9c48-c4ae7418206c}">
       <Declaration><![CDATA[// Restart the waveform's internal state (called on start, sync and waveform change).

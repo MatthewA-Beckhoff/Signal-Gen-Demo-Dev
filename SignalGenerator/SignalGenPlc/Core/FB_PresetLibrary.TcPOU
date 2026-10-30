@@ -1,0 +1,117 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_PresetLibrary" Id="{79bd7e79-fdc1-4262-91e0-f1df5912160e}" SpecialFunc="None">
+    <Declaration><![CDATA[// Built-in demo configurations. Apply overwrites all channels; the generator syncs them afterwards.
+FUNCTION_BLOCK FB_PresetLibrary
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Apply" Id="{c6c0366b-2cd4-4ace-a9f5-3420dfd4a9dd}">
+      <Declaration><![CDATA[// Overwrite every channel with the preset. Channels the preset doesn't use are reset to defaults and disabled.
+METHOD Apply
+VAR_INPUT
+	ePreset : E_Preset;
+END_VAR
+VAR_IN_OUT
+	aConfig : ARRAY[1..GVL_Param.nCHANNELS] OF ST_ChannelConfig;
+END_VAR
+VAR
+	stDefault : ST_ChannelConfig;
+	i         : INT;
+END_VAR
+VAR CONSTANT
+	fDEMO_AMPLITUDE : LREAL := 5.0;     // EU, used by most presets
+	fPHASE_STEP     : LREAL := 120.0;   // deg between the three phases
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR i := 1 TO GVL_Param.nCHANNELS DO
+	aConfig[i] := stDefault;
+	aConfig[i].sName := CONCAT('CH', INT_TO_STRING(i));
+END_FOR
+
+CASE ePreset OF
+	E_Preset.AllOff:
+		;   // defaults: all channels disabled
+
+	E_Preset.ThreePhase50Hz:
+		FOR i := 1 TO 3 DO
+			aConfig[i].bEnable := TRUE;
+			aConfig[i].fFrequency := 50.0;
+			aConfig[i].fAmplitude := fDEMO_AMPLITUDE;
+			aConfig[i].fPhase := INT_TO_LREAL(i - 1) * fPHASE_STEP;
+			aConfig[i].sName := CONCAT('L', INT_TO_STRING(i));
+		END_FOR
+
+	E_Preset.WaveformGallery:
+		aConfig[1].eWaveform := E_Waveform.Sine;      aConfig[1].sName := 'Sine';
+		aConfig[2].eWaveform := E_Waveform.Square;    aConfig[2].sName := 'Square';
+		aConfig[3].eWaveform := E_Waveform.Triangle;  aConfig[3].sName := 'Triangle';
+		aConfig[4].eWaveform := E_Waveform.Sawtooth;  aConfig[4].sName := 'Sawtooth';
+		aConfig[5].eWaveform := E_Waveform.Noise;     aConfig[5].sName := 'Noise';
+		aConfig[6].eWaveform := E_Waveform.DC;        aConfig[6].sName := 'DC';
+		aConfig[7].eWaveform := E_Waveform.Arbitrary; aConfig[7].sName := 'Table';
+		aConfig[8].eWaveform := E_Waveform.Sweep;     aConfig[8].sName := 'Sweep';
+		FOR i := 1 TO GVL_Param.nCHANNELS DO
+			aConfig[i].bEnable := TRUE;
+			aConfig[i].fAmplitude := fDEMO_AMPLITUDE;
+		END_FOR
+		aConfig[6].fAmplitude := 2.5;
+		aConfig[8].stShape.fSweepStopHz := 20.0;     // keep the gallery readable in Scope
+
+	E_Preset.NoisySensor:
+		FOR i := 1 TO 3 DO
+			aConfig[i].bEnable := TRUE;
+			aConfig[i].fFrequency := 0.5;
+			aConfig[i].fAmplitude := 3.0;
+			aConfig[i].fOffset := 2.0;
+		END_FOR
+		aConfig[1].sName := 'Sensor';
+		aConfig[1].stModifiers.bNoise := TRUE;
+		aConfig[1].stModifiers.fNoiseAmplitude := 0.3;
+		aConfig[1].stModifiers.bSpikes := TRUE;
+		aConfig[1].stModifiers.fSpikeRate := 0.5;
+		aConfig[1].stModifiers.fSpikeMagnitude := 4.0;
+		aConfig[1].stModifiers.nSpikeWidth := 8;
+		aConfig[1].stModifiers.bDrift := TRUE;
+		aConfig[1].stModifiers.fDriftRate := 0.2;
+		aConfig[1].stModifiers.fDriftLimit := 1.5;
+		aConfig[2] := aConfig[1];
+		aConfig[2].sName := 'Sensor lossy';
+		aConfig[2].stModifiers.nSeed := 815;
+		aConfig[2].stModifiers.bDropout := TRUE;
+		aConfig[2].stModifiers.fDropoutRate := 0.5;
+		aConfig[2].stModifiers.fDropoutDuration := 0.2;
+		aConfig[2].stModifiers.bQuantize := TRUE;
+		aConfig[2].stModifiers.fQuantizeStep := 0.25;
+		aConfig[3].sName := 'Reference';
+
+	E_Preset.FrequencySweep:
+		aConfig[1].bEnable := TRUE;
+		aConfig[1].sName := 'Log sweep';
+		aConfig[1].eWaveform := E_Waveform.Sweep;
+		aConfig[1].fAmplitude := fDEMO_AMPLITUDE;
+		aConfig[2] := aConfig[1];
+		aConfig[2].sName := 'Lin sweep';
+		aConfig[2].stShape.eSweepType := E_SweepType.Linear;
+		aConfig[2].stShape.fSweepStopHz := 50.0;
+		aConfig[2].stShape.fSweepTime := 5.0;
+
+	E_Preset.StepResponse:
+		aConfig[1].eWaveform := E_Waveform.Step;       aConfig[1].sName := 'Step';
+		aConfig[2].eWaveform := E_Waveform.Ramp;       aConfig[2].sName := 'Ramp';
+		aConfig[3].eWaveform := E_Waveform.DampedSine; aConfig[3].sName := 'Ringing';
+		aConfig[3].fFrequency := 5.0;
+		aConfig[4].eWaveform := E_Waveform.Square;     aConfig[4].sName := 'Step train';
+		aConfig[4].fFrequency := 0.25;
+		FOR i := 1 TO 4 DO
+			aConfig[i].bEnable := TRUE;
+			aConfig[i].fAmplitude := fDEMO_AMPLITUDE;
+		END_FOR
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,27 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Step" Id="{ac54fb18-3bc2-41ea-af6e-c052a4638786}" SpecialFunc="None">
+    <Declaration><![CDATA[// 0 until fStepDelay has elapsed since start, then 1.
+FUNCTION_BLOCK FB_Step EXTENDS FB_WaveformBase
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Sample" Id="{19d51721-9b32-4c3b-9c3e-93efd75da7b6}">
+      <Declaration><![CDATA[METHOD Sample : LREAL
+VAR_IN_OUT CONSTANT
+	stCtx   : ST_SampleContext;
+	stShape : ST_ShapeParams;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF stCtx.fElapsed >= stShape.fStepDelay THEN
+	Sample := 1.0;
+ELSE
+	Sample := 0.0;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

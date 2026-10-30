@@ -22,6 +22,22 @@ VAR
 	fbSawtooth : FB_Sawtooth;
 	fbNoise    : FB_Noise;
 	fbDC       : FB_DC;
+	fbStep       : FB_Step;
+	fbRamp       : FB_Ramp;
+	fbSweep      : FB_Sweep;
+	fbDampedSine : FB_DampedSine;
+	fbArbitrary  : FB_Arbitrary;
+
+	// Fault injection, applied in this order
+	fbNoiseMod    : FB_NoiseModifier;
+	fbSpikeMod    : FB_SpikeModifier;
+	fbDriftMod    : FB_DriftModifier;
+	fbDropoutMod  : FB_DropoutModifier;
+	fbQuantizeMod : FB_QuantizeModifier;
+	aModifiers    : ARRAY[1..GVL_Param.nMODIFIERS] OF I_SignalModifier;
+	bModifiersSet : BOOL;
+	itfFreqSource : I_FrequencySource;
+	i             : INT;
 
 	itfWaveform     : I_Waveform;
 	itfOutput       : I_AnalogOutput;
@@ -41,6 +57,15 @@ END_VAR
     <Implementation>
       <ST><![CDATA[IF fDt <= 0.0 THEN
 	RETURN;
+END_IF
+
+IF NOT bModifiersSet THEN
+	aModifiers[1] := fbNoiseMod;
+	aModifiers[2] := fbSpikeMod;
+	aModifiers[3] := fbDriftMod;
+	aModifiers[4] := fbDropoutMod;
+	aModifiers[5] := fbQuantizeMod;
+	bModifiersSet := TRUE;
 END_IF
 
 // Waveform change: select the new implementation and restart its state
@@ -108,7 +133,18 @@ ELSE
 		fSample := itfWaveform.Sample(stCtx, stConfig.stShape);
 	END_IF
 	fUnlimited := fEnvelope * (stConfig.fOffset + stConfig.fAmplitude * fSample);
-	stStatus.fInstantFrequency := stCtx.fFrequency;
+	FOR i := 1 TO GVL_Param.nMODIFIERS DO
+		IF aModifiers[i] <> 0 THEN
+			fUnlimited := aModifiers[i].Apply(fUnlimited, fDt, stConfig.stModifiers);
+		END_IF
+	END_FOR
+
+	// Waveforms that set their own frequency (sweep) also implement I_FrequencySource
+	IF __QUERYINTERFACE(itfWaveform, itfFreqSource) THEN
+		stStatus.fInstantFrequency := itfFreqSource.InstantFrequency;
+	ELSE
+		stStatus.fInstantFrequency := stCtx.fFrequency;
+	END_IF
 
 	fPhaseAcc := fPhaseAcc + stCtx.fFrequency * fDt;
 	IF fPhaseAcc >= 1.0 THEN
@@ -145,7 +181,12 @@ END_VAR
 	E_Waveform.Triangle: M_SelectWaveform := fbTriangle;
 	E_Waveform.Sawtooth: M_SelectWaveform := fbSawtooth;
 	E_Waveform.Noise:    M_SelectWaveform := fbNoise;
-	E_Waveform.DC:       M_SelectWaveform := fbDC;
+	E_Waveform.DC:         M_SelectWaveform := fbDC;
+	E_Waveform.Step:       M_SelectWaveform := fbStep;
+	E_Waveform.Ramp:       M_SelectWaveform := fbRamp;
+	E_Waveform.Sweep:      M_SelectWaveform := fbSweep;
+	E_Waveform.DampedSine: M_SelectWaveform := fbDampedSine;
+	E_Waveform.Arbitrary:  M_SelectWaveform := fbArbitrary;
 ELSE
 	M_SelectWaveform := 0;
 END_CASE
@@ -177,6 +218,11 @@ stCtx.nCycles := 0;
 IF itfWaveform <> 0 THEN
 	itfWaveform.Reset();
 END_IF
+FOR i := 1 TO GVL_Param.nMODIFIERS DO
+	IF aModifiers[i] <> 0 THEN
+		aModifiers[i].Reset();
+	END_IF
+END_FOR
 ]]></ST>
       </Implementation>
     </Method>

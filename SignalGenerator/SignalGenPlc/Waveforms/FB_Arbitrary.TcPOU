@@ -1,0 +1,35 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Arbitrary" Id="{688a0b49-3a37-4620-b3f2-48dc5df344c2}" SpecialFunc="None">
+    <Declaration><![CDATA[// User-defined shape: nPointCount points spread evenly over one period, linearly interpolated, wrapping around.
+FUNCTION_BLOCK FB_Arbitrary EXTENDS FB_WaveformBase
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Sample" Id="{004566c9-8d9d-4f3f-b8b7-69781212cf37}">
+      <Declaration><![CDATA[METHOD Sample : LREAL
+VAR_IN_OUT CONSTANT
+	stCtx   : ST_SampleContext;
+	stShape : ST_ShapeParams;
+END_VAR
+VAR
+	nCount : INT;
+	nIdx   : INT;
+	nNext  : INT;
+	fPos   : LREAL;    // position in points, 0..nCount
+	fFrac  : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nCount := LIMIT(2, stShape.nPointCount, GVL_Param.nTABLE_POINTS);
+fPos := stCtx.fPhase * INT_TO_LREAL(nCount);
+nIdx := LIMIT(0, DINT_TO_INT(TRUNC(fPos)), nCount - 1);
+fFrac := fPos - INT_TO_LREAL(nIdx);
+nNext := (nIdx + 1) MOD nCount;
+Sample := stShape.aPoints[nIdx] + (stShape.aPoints[nNext] - stShape.aPoints[nIdx]) * fFrac;
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

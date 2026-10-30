@@ -6,7 +6,8 @@ FUNCTION_BLOCK FB_SignalGenerator
 VAR_IN_OUT
 	aConfig : ARRAY[1..GVL_Param.nCHANNELS] OF ST_ChannelConfig;
 	aStatus : ARRAY[1..GVL_Param.nCHANNELS] OF ST_ChannelStatus;
-	stCmd   : ST_GeneratorCommands;
+	stCmd      : ST_GeneratorCommands;
+	stSelfTest : ST_SelfTestSummary;
 END_VAR
 VAR_OUTPUT
 	fDt : LREAL;      // s, sample time of the calling task
@@ -14,6 +15,8 @@ END_VAR
 VAR
 	aChannels  : ARRAY[1..GVL_Param.nCHANNELS] OF FB_SignalChannel;
 	aOutputs   : ARRAY[1..GVL_Param.nCHANNELS] OF FB_SimulatedAnalogOutput;
+	fbPresets  : FB_PresetLibrary;
+	fbSelfTest : FB_SelfTest;
 	bInitDone  : BOOL;
 	nTaskIndex : DINT;
 	i          : INT;
@@ -33,6 +36,17 @@ END_IF
 
 nTaskIndex := GETCURTASKINDEXEX();
 fDt := UDINT_TO_LREAL(TwinCAT_SystemInfoVarList._TaskInfo[nTaskIndex].CycleTime) * GVL_Param.fTASK_TIME_UNIT;
+
+IF stCmd.bApplyPreset THEN
+	fbPresets.Apply(stCmd.ePreset, aConfig);
+	stCmd.bSync := TRUE;
+	stCmd.bApplyPreset := FALSE;
+END_IF
+
+IF stCmd.bRunSelfTest THEN
+	fbSelfTest.Run(stSelfTest);
+	stCmd.bRunSelfTest := FALSE;
+END_IF
 
 // Sync before the channels run, so all phases restart in the same cycle
 IF stCmd.bSync THEN

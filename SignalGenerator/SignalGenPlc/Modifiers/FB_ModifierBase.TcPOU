@@ -1,0 +1,55 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_ModifierBase" Id="{0f4dc044-8d62-4176-af0d-2e0cd0344e03}" SpecialFunc="None">
+    <Declaration><![CDATA[// Common base of all modifiers: a private random sequence, restarted from the configured seed after Reset.
+FUNCTION_BLOCK ABSTRACT FB_ModifierBase IMPLEMENTS I_SignalModifier
+VAR
+	fbRandom : FB_Random;
+	bReseed  : BOOL := TRUE;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Apply" Id="{56a06fbd-7c6e-4043-9ac8-04206e5a8f62}">
+      <Declaration><![CDATA[// Implemented by each modifier.
+METHOD ABSTRACT Apply : LREAL
+VAR_INPUT
+	fValue : LREAL;
+	fDt    : LREAL;
+END_VAR
+VAR_IN_OUT CONSTANT
+	stCfg  : ST_ModifierConfig;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Reseed" Id="{f1be4ac4-1c06-45c6-b727-170a28f11df2}">
+      <Declaration><![CDATA[// Seed the random sequence once after Reset. nOffset keeps modifiers sharing one seed independent.
+METHOD PROTECTED M_Reseed
+VAR_INPUT
+	nSeed   : UDINT;
+	nOffset : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF bReseed THEN
+	fbRandom.Seed(nSeed + nOffset);
+	bReseed := FALSE;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Reset" Id="{d29f4847-8006-4dd8-b026-8d2759c92520}">
+      <Declaration><![CDATA[// Restart the random sequence on the next Apply. Derived blocks with state extend this.
+METHOD Reset
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bReseed := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

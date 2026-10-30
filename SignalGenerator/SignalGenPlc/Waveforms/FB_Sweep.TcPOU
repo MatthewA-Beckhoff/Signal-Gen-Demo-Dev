@@ -1,0 +1,76 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Sweep" Id="{09e43955-ba15-4cfe-b397-05fffe67b475}" SpecialFunc="None">
+    <Declaration><![CDATA[// Sine whose frequency sweeps from fSweepStartHz to fSweepStopHz in fSweepTime (linear or logarithmic).
+// Integrates its own phase, so it ignores the channel frequency.
+FUNCTION_BLOCK FB_Sweep EXTENDS FB_WaveformBase IMPLEMENTS I_FrequencySource
+VAR
+	fSweepPhase : LREAL;    // 0..1
+	fSweepTime  : LREAL;    // s into the current sweep
+	fInstFreq   : LREAL;    // Hz
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Property Name="InstantFrequency" Id="{96a22c6b-3765-4833-a7b3-0778cf9a26f3}">
+      <Declaration><![CDATA[PROPERTY PUBLIC InstantFrequency : LREAL]]></Declaration>
+      <Get Name="Get" Id="{c282f85d-b377-4173-a907-4ffe24f92673}">
+        <Declaration><![CDATA[VAR
+END_VAR
+]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[InstantFrequency := fInstFreq;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Reset" Id="{3472b859-3d25-4fb5-a20d-e19155aa1f83}">
+      <Declaration><![CDATA[// Start the sweep from the beginning.
+METHOD Reset
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fSweepPhase := 0.0;
+fSweepTime := 0.0;
+fInstFreq := 0.0;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Sample" Id="{e498dec9-88b7-44f4-aa85-20a0c3c1c025}">
+      <Declaration><![CDATA[METHOD Sample : LREAL
+VAR_IN_OUT CONSTANT
+	stCtx   : ST_SampleContext;
+	stShape : ST_ShapeParams;
+END_VAR
+VAR
+	fDuration : LREAL;    // s
+	fStart    : LREAL;    // Hz
+	fStop     : LREAL;    // Hz
+	fProgress : LREAL;    // 0..1 through the sweep
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fDuration := MAX(stShape.fSweepTime, stCtx.fDt);
+fStart := MAX(GVL_Param.fMIN_FREQUENCY, stShape.fSweepStartHz);
+fStop := MAX(GVL_Param.fMIN_FREQUENCY, stShape.fSweepStopHz);
+fProgress := MIN(fSweepTime / fDuration, 1.0);
+
+IF stShape.eSweepType = E_SweepType.Logarithmic THEN
+	fInstFreq := fStart * EXPT(fStop / fStart, fProgress);
+ELSE
+	fInstFreq := fStart + (fStop - fStart) * fProgress;
+END_IF
+fInstFreq := MIN(fInstFreq, GVL_Param.fMAX_FREQ_FACTOR / stCtx.fDt);
+
+Sample := SIN(GVL_Param.fTWO_PI * fSweepPhase);
+
+fSweepPhase := F_Wrap01(fSweepPhase + fInstFreq * stCtx.fDt);
+fSweepTime := fSweepTime + stCtx.fDt;
+IF fSweepTime >= fDuration AND stShape.bSweepRepeat THEN
+	fSweepTime := 0.0;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>
