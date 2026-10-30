@@ -539,12 +539,12 @@ This is exactly what the audience will see scroll by in the terminal during the 
     <div class="tc"><div class="cnt">4</div><h4>infosys-search</h4><div class="to">→ Beckhoff InfoSys</div><p>Searches the official documentation, so it can look up an API instead of guessing</p></div>
     <div class="tc"><div class="cnt">20</div><h4>hmi-designer</h4><div class="to">→ HMI engineering</div><p>Pages, grids, controls, bindings, variable mapping, <b>layout preview screenshot</b></p></div>
     <div class="tc"><div class="cnt">7</div><h4>hmi-server</h4><div class="to">→ HMI server</div><p>Server configuration, alarms, audit trail, extension docs</p></div>
-    <div class="tc ps"><div class="cnt">∞</div><h4>PowerShell + AI</h4><div class="to">→ Automation Interface</div><p>Anything without an MCP tool: Claude writes and runs scripts against the TwinCAT Automation Interface</p></div>
+    <div class="tc ps"><div class="cnt">∞</div><h4>PowerShell + AI</h4><div class="to">→ Automation Interface</div><p>Anything without an MCP tool (saving, interface members): Claude writes and runs scripts against the TwinCAT Automation Interface</p></div>
   </div>
   <p style="margin-top:28px"><b>121 MCP tools.</b> Each tool's description uses context tokens, so tool lists are part of the cost, and part of why clear tool descriptions matter.</p>
   <aside class="notes">These ship with the TwinCAT CoAgent add-ons and are configured once in Claude Code (user level), so they're available in every project.
 The HMI MCP server is a NuGet package added to the HMI project; it runs inside the HMI engineering server.
-PowerShell + Automation Interface is the escape hatch: e.g. we set the task cycle time and save the solution through it.</aside>
+PowerShell + Automation Interface is the escape hatch: e.g. we save the solution and create interface members through it, because the MCP server has no tool for those. Rule in CLAUDE.md: prefer the MCP tool whenever both can do the job.</aside>
 </section>
 
 <!-- ============================== 13 GATEWAY ============================== -->
@@ -768,7 +768,8 @@ What to build: `docs/SPEC.md`. How and in which order: `docs/PLAN.md`. Work one 
 | Read/write PLC variables, sample signals for verification | `ads-mcp` |
 | HMI pages, controls, bindings, variable mapping | `hmi-designer` (`hmi-server` for server config) |
 | Beckhoff documentation | `infosys-search` — check here before guessing an API |
-| Task cycle time, saving the solution, anything the MCP tools lack | `scripts/TcAutomation.psm1` |
+| Real-time core, base time, task cycle time | `sysman-mcp` `write_treeitem` |
+| Saving the solution, interface members, anything the MCP tools lack | `scripts/TcAutomation.psm1` |
 - `plc_write_code` changes code in memory only. Run `Save-TcSolution` before every commit, otherwise git sees nothing.</mark>
 <mark style="--c:#2E7D32"><span class="h">## PLC conventions</span>
 - Structured Text, Beckhoff naming: `FB_`, `I_`, `ST_`, `E_`, `GVL_`, `F_` …
@@ -852,7 +853,7 @@ The "ask me first" line is how today's spec came about. My original prompt asked
       <div class="rr"><div class="a">ads-mcp</div><div class="ar">→</div><div class="b">Runtime: variables, signal sampling</div></div>
       <div class="rr"><div class="a">hmi-designer / -server</div><div class="ar">→</div><div class="b">HMI engineering server (WebSocket)</div></div>
       <div class="rr"><div class="a">infosys-search</div><div class="ar">→</div><div class="b">Beckhoff documentation</div></div>
-      <div class="rr"><div class="a ps">PowerShell + AI</div><div class="ar">→</div><div class="b">Automation Interface: cycle time, save</div></div>
+      <div class="rr"><div class="a ps">PowerShell + AI</div><div class="ar">→</div><div class="b">Automation Interface: save, interface members</div></div>
       <div class="rr"><div class="a git">git</div><div class="ar">→</div><div class="b">Checkpoint after every phase</div></div>
     </div>
   </div>

@@ -12,6 +12,5 @@
     <Fb_exit>{77b18f00-c5ec-4b9f-887a-78a2b15d784a}</Fb_exit>
     <CycleUpdate>{3c62f021-992b-41ab-8c30-5d7cb7e3b33b}</CycleUpdate>
     <PostCycleUpdate>{6b0e18e5-0129-4d8f-b7e9-8ee9a4709e49}</PostCycleUpdate>
-    <ObjectProperties />
   </Task>
 </TcPlcObject>

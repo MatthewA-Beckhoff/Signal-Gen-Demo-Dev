@@ -117,7 +117,8 @@ function Set-TcTaskCycleTime {
 
 function Set-TcRealtime {
     <#
-    .SYNOPSIS  Puts a task on one real-time core: core affinity, the core's base time, the task's affinity and cycle time.
+    .SYNOPSIS  Fallback only: puts a task on one real-time core through the Automation Interface.
+               Prefer sysman-mcp write_treeitem (docs/PLAN.md 1.1): this path doesn't update the PLC task copy (.TcTTO).
     .EXAMPLE   Set-TcRealtime -Core 2 -BaseTimeUs 250 -CycleTimeUs 250
     #>
     [CmdletBinding(SupportsShouldProcess)]
@@ -145,16 +146,19 @@ function Set-TcRealtime {
     $task = $SysManager.LookupTreeItem("TIRT^$TaskName")
     $task.ConsumeXml("<TreeItem><TaskDef><CpuAffinity>$mask</CpuAffinity><CycleTime>$($CycleTimeUs * 10)</CycleTime></TaskDef></TreeItem>")
 
-    # The PLC keeps its own copy of the task (<PLC>\<Task>.TcTTO, cycle time in us) that ConsumeXml doesn't update.
-    # A stale copy makes activation fail with "build for platform 'TwinCAT RT (x64)' failed".
+    # The PLC keeps its own copy of the task (<PLC>\<Task>.TcTTO, cycle time in us). ConsumeXml does NOT update it;
+    # a stale copy makes activation fail with "build for platform 'TwinCAT RT (x64)' failed".
+    # sysman write_treeitem on ItemSettings.cycletime does update it, so prefer that path (see docs/PLAN.md 1.1).
+    Save-TcSolution | Out-Null
     $slnDir = Split-Path -Parent (Get-TcDte).Solution.FullName
     $plcCycle = @()
     foreach ($tto in Get-ChildItem $slnDir -Recurse -Filter '*.TcTTO') {
         $text = [IO.File]::ReadAllText($tto.FullName)
         if ($text -notmatch "<Task Name=`"$TaskName`"") { continue }
-        $updated = [regex]::Replace($text, '<CycleTime>\d+</CycleTime>', "<CycleTime>$CycleTimeUs</CycleTime>")
-        if ($updated -ne $text) { [IO.File]::WriteAllText($tto.FullName, $updated, [Text.UTF8Encoding]::new($true)) }
-        $plcCycle += [int][regex]::Match($updated, '<CycleTime>(\d+)</CycleTime>').Groups[1].Value
+        $plcCycle += [int][regex]::Match($text, '<CycleTime>(\d+)</CycleTime>').Groups[1].Value
+    }
+    if ($plcCycle | Where-Object { $_ -ne $CycleTimeUs }) {
+        Write-Warning "PLC task copy ($TaskName.TcTTO) still has $($plcCycle -join ', ') us. Set the cycle time with sysman write_treeitem (ItemSettings.cycletime) or fix the file before activating."
     }
 
     $rtBack = ([xml]$rt.ProduceXml($false)).TreeItem.RTimeSetDef

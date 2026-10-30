@@ -41,10 +41,14 @@ rehearsal branch (`rehearsal/phase-N`) and continues with the next phase.
 
 ### 1.1 Project and task
 - Create PLC project **`SignalGenPlc`** (sysman `create_plc_project`).
-- Put `PlcTask` on isolated core 2 at **250 µs** (base time and cycle time):
-  `Import-Module ./scripts/TcAutomation.psm1; Set-TcRealtime -Core 2 -BaseTimeUs 250 -CycleTimeUs 250`.
-  Check the output: `CycleTimeUs` and `PlcTaskUs` must both be 250. (Automation Interface on purpose, to show the
-  second integration path; sysman-mcp has no tool for core assignment.)
+- Put `PlcTask` on isolated core 2 at **250 µs** with sysman `write_treeitem` (times in 100 ns), in this order:
+  1. Real-Time item (`find_treeitems` scope `TIRS`): `ItemSettings.affinity` = `4` (core 2).
+  2. Same item: read `path` `RTimeSetDef.CPUs`, then write it back as an `info` block with `BaseTime` = `2500`
+     (a single-path write is rejected).
+  3. `PlcTask` under `TIRT`: `info` = `{"ItemSettings": {"affinity": 4, "cycletime": 2500}}`. Do this after step 1,
+     because changing the core resets the task affinity. The settings channel also updates the PLC's copy of the task
+     (`SignalGenPlc/PlcTask.TcTTO`); `TaskDef.CycleTime` and the Automation Interface do not.
+  Verify with `read_treeitem`, `Save-TcSolution`, then check `<CycleTime>250</CycleTime>` in `PlcTask.TcTTO`.
 - Create folders: `DUTs`, `GVLs`, `Interfaces`, `Waveforms`, `Modifiers`, `Output`, `Core`, `Test`. `MAIN` stays in `POUs`.
 
 ### 1.2 Data types (`DUTs`)
