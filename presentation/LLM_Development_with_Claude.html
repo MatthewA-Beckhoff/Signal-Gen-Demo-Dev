@@ -763,6 +763,7 @@ What to build: `docs/SPEC.md`. How and in which order: `docs/PLAN.md`. Work one 
 - TcXaeShell is open with `SignalGenerator\SignalGenerator.sln` (TwinCAT project `SignalGenerator`, HMI project `SignalGeneratorHMI`). The audience is watching it, so work through the open IDE, not by editing project files on disk.
 - Shell is PowerShell. Git is local only.</mark>
 <mark style="--c:#7B4FA0"><span class="h">## Tools and when to use them</span>
+Order of preference: 1. MCP servers, always checked first. 2. Automation Interface, only when no MCP tool can do it. 3. Edit project files directly, only when both fail.
 | Need | Use |
 | PLC code, POUs, build, error list, activate, PLC start/stop | `sysman-mcp` |
 | Read/write PLC variables, sample signals for verification | `ads-mcp` |
@@ -787,7 +788,7 @@ What to build: `docs/SPEC.md`. How and in which order: `docs/PLAN.md`. Work one 
     <div class="anno">
       <div class="an" style="--c:#ED1C24"><span class="mk"></span><div><h4>Purpose &amp; pointers</h4><p>Three lines. Details live in SPEC and PLAN, not here.</p></div></div>
       <div class="an" style="--c:#3B6EA5"><span class="mk"></span><div><h4>Facts it can't discover</h4><p>Version, VM, cycle time, what's open, and <i>why</i> to use the IDE.</p></div></div>
-      <div class="an" style="--c:#7B4FA0"><span class="mk"></span><div><h4>Tool map</h4><p>Which of 121 tools to use for what, plus the one trap we found.</p></div></div>
+      <div class="an" style="--c:#7B4FA0"><span class="mk"></span><div><h4>Tool map</h4><p>Order of preference (MCP, then Automation Interface, then files), which tool for what, and the traps we found.</p></div></div>
       <div class="an" style="--c:#2E7D32"><span class="mk"></span><div><h4>Conventions</h4><p>Only the ones that differ from what the model would do anyway.</p></div></div>
       <div class="an" style="--c:#C77700"><span class="mk"></span><div><h4>Definition of done</h4><p>Measurable: 0 errors, measured numbers, a commit.</p></div></div>
       <div class="an" style="--c:#5A6470"><span class="mk"></span><div><h4>Boundaries</h4><p>Human approval for the runtime. Stop instead of flailing.</p></div></div>
@@ -860,9 +861,10 @@ The "ask me first" line is how today's spec came about. My original prompt asked
   <div class="cols3" style="margin-top:40px">
     <div class="card"><h3>Edits in the IDE</h3><p>Code is written <b>through</b> TcXaeShell, so you see every POU appear, exactly as if a colleague were typing.</p></div>
     <div class="card"><h3>Closed loop</h3><p>Build errors, the task's real cycle timing and sampled signals all flow back to the model.</p></div>
-    <div class="card blue"><h3>Two paths in</h3><p>MCP for the common jobs, the Automation Interface for everything else.</p></div>
+    <div class="card blue"><h3>Order of preference</h3><p><b>1.</b> MCP server &nbsp;<b>2.</b> Automation Interface &nbsp;<b>3.</b> edit files, only as a last resort. The first two go through the IDE and keep it consistent.</p></div>
   </div>
   <aside class="notes">This is the integration we will use. The important point vs. a chat window: the agent can act (build, activate, measure) and see the result, so it can verify its own work.
+Best practice: MCP first, Automation Interface second, direct file edits last. We learned it in rehearsal: a cycle time set through the Automation Interface left the PLC's copy of the task stale and activation failed; the MCP path keeps both in sync.
 The PowerShell module (TcAutomation.psm1) was written by Claude during preparation, when it found that the MCP tools don't save to disk.</aside>
 </section>
 

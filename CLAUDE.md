@@ -9,6 +9,11 @@ What to build: `docs/SPEC.md`. How and in which order: `docs/PLAN.md`. Work one 
 - Shell is PowerShell. Git is local only.
 
 ## Tools and when to use them
+Order of preference, for every change to the TwinCAT or HMI project:
+1. **MCP servers.** Always check them first. They act through the open IDE, so its in-memory state, dependent files and the audience's view stay consistent.
+2. **Automation Interface** (`scripts/TcAutomation.psm1`), only when no MCP tool can do the job. It still goes through the IDE, but it can skip side effects the MCP path handles: a cycle time set with `ConsumeXml` left `PlcTask.TcTTO` stale and failed activation.
+3. **Editing project files directly**, only when both fail. Say which file and why, and save in the IDE first so its in-memory state can't overwrite the edit.
+
 | Need | Use |
 |---|---|
 | PLC code, POUs, build, error list, activate, PLC start/stop | `sysman-mcp` |
@@ -21,8 +26,7 @@ What to build: `docs/SPEC.md`. How and in which order: `docs/PLAN.md`. Work one 
 
 - `plc_write_code` changes code in memory only. Run `Save-TcSolution` before every commit, otherwise git sees nothing.
 - sysman-mcp can't create interface members or properties; use `Add-TcPlcMember`, then write the code with `plc_write_code`.
-- Prefer an MCP tool over the Automation Interface whenever both can do the job.
-- Before every activation, check that `<CycleTime>` in `SignalGenerator/SignalGenPlc/PlcTask.TcTTO` (µs) matches the task (250). A stale value fails activation while `plc_build` still reports success. Editing that file by hand is approved.
+- Before every activation, check that `<CycleTime>` in `SignalGenerator/SignalGenPlc/PlcTask.TcTTO` (µs) matches the task (250). A stale value fails activation while `plc_build` still reports success. If the MCP route can't fix it, editing that file by hand is approved (preference 3).
 - Look up tree item ids with `find_treeitems`/`plc_structure`; don't guess them.
 
 ## PLC conventions
