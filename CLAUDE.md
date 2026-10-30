@@ -5,7 +5,7 @@ What to build: `docs/SPEC.md`. How and in which order: `docs/PLAN.md`. Work one 
 
 ## Environment
 - TwinCAT 3.1.4026, local runtime in a VM, one isolated real-time core, PlcTask 250 µs. No I/O hardware; outputs are simulated.
-- TcXaeShell is open with `SignalGenerator\SignalGenerator.sln` (TwinCAT project `SignalGenerator`, HMI project `SignalGeneratorHmi`). The audience is watching it, so work through the open IDE, not by editing project files on disk.
+- TcXaeShell is open with `SignalGenerator\SignalGenerator.sln` (TwinCAT project `SignalGenerator`, HMI project `SignalGeneratorHMI`). The audience is watching it, so work through the open IDE, not by editing project files on disk.
 - Shell is PowerShell. Git is local only.
 
 ## Tools and when to use them

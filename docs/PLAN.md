@@ -27,7 +27,7 @@ rehearsal branch (`rehearsal/phase-N`) and continues with the next phase.
 1. VM: the core is isolated for real time (Real-Time → Settings, reboot done). Base time 250 µs.
 2. TcXaeShell open with solution `SignalGenerator\SignalGenerator.sln` containing:
    - TwinCAT project `SignalGenerator` — **no PLC project yet**
-   - HMI project `SignalGeneratorHmi` (TwinCAT HMI 14.3) with NuGet `Beckhoff.TwinCAT.HMI.McpServer` installed, HMI engineering server running
+   - HMI project `SignalGeneratorHMI` (TwinCAT HMI 14.3) with NuGet `Beckhoff.TwinCAT.HMI.McpServer` installed, HMI engineering server running
 3. `./scripts/Update-HmiMcpConfig.ps1` run → `.mcp.json` has `hmi-designer` and `hmi-server`.
 4. Claude Code started fresh in the repo root; `/mcp` shows sysman-mcp, ads-mcp, infosys-search, hmi-designer, hmi-server connected.
 5. TwinCAT Scope configuration `scope/SignalGenerator.tcscopex` ready (8 channels, see SPEC §9).
