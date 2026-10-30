@@ -1,0 +1,1537 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Building TwinCAT Projects with an AI Agent</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --red:#ED1C24; --red-dark:#B8141B; --red-tint:#FDE8E9;
+  --blue:#3B6EA5; --blue-tint:#E7EEF6;
+  --ink:#1F2328; --ink2:#4A5058; --muted:#7A818A; --line:#D9DCE0;
+  --panel:#F4F5F6; --panel2:#ECEEF0; --white:#FFFFFF;
+  --good:#2E7D32;
+  --mono:"Cascadia Mono","Consolas","Courier New",monospace;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#16181b;overflow:hidden;font-family:"Segoe UI","Helvetica Neue",Arial,sans-serif;color:var(--ink)}
+#stage{position:absolute;left:50%;top:50%;width:1600px;height:900px;background:var(--white);overflow:hidden;transform-origin:center center}
+.slide{position:absolute;inset:0;padding:100px 90px 70px;opacity:0;pointer-events:none;transition:opacity .35s ease}
+.slide.active{opacity:1;pointer-events:auto}
+.notes{display:none}
+body.reveal *{transition:none!important;animation:none!important}
+.slide-head{position:absolute;top:0;left:0;right:0;height:62px;display:flex;align-items:center;justify-content:space-between;padding:0 50px;border-bottom:1px solid var(--line)}
+.slide-head .sec{font-size:17px;letter-spacing:.14em;text-transform:uppercase;color:var(--red);font-weight:600}
+.slide-head svg{height:24px;width:auto;display:block}
+h1{font-size:64px;line-height:1.08;margin:0 0 24px;font-weight:700;letter-spacing:-.01em}
+h2{font-size:46px;line-height:1.12;margin:0 0 28px;font-weight:650;letter-spacing:-.005em}
+h3{font-size:28px;margin:0 0 12px;font-weight:650}
+p,li{font-size:26px;line-height:1.42;color:var(--ink2)}
+p{margin:0 0 16px}
+ul{margin:0;padding-left:28px} li{margin:0 0 10px}
+.lead{font-size:30px;color:var(--ink2);max-width:1250px}
+.small{font-size:19px;color:var(--muted)}
+.src{position:absolute;left:90px;bottom:28px;font-size:15px;color:var(--muted)}
+b,strong{color:var(--ink)}
+.red{color:var(--red)} .blue{color:var(--blue)}
+code,.mono{font-family:var(--mono)}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:40px}
+.cols3{display:grid;grid-template-columns:repeat(3,1fr);gap:28px}
+.card{background:var(--panel);border-radius:10px;padding:26px 30px;border-left:6px solid var(--red)}
+.card.blue{border-left-color:var(--blue)}
+.card.plain{border-left:none}
+.card h3{margin-bottom:10px}
+.card p,.card li{font-size:22px}
+.pill{display:inline-block;padding:4px 14px;border-radius:999px;font-size:17px;font-weight:600;background:var(--panel2);color:var(--ink2);margin:0 6px 6px 0}
+.pill.red{background:var(--red);color:#fff}
+.pill.blue{background:var(--blue);color:#fff}
+.btn{font:inherit;font-size:20px;font-weight:600;border:2px solid var(--red);background:#fff;color:var(--red);padding:9px 22px;border-radius:8px;cursor:pointer}
+.btn:hover{background:var(--red-tint)}
+.btn.solid{background:var(--red);color:#fff}
+.btn.solid:hover{background:var(--red-dark)}
+.btn.ghost{border-color:var(--line);color:var(--ink2)}
+.btn.on{background:var(--red);color:#fff}
+.step{opacity:0;transform:translateY(14px);transition:opacity .35s,transform .35s}
+.step.shown{opacity:1;transform:none}
+.hint{font-size:16px;color:var(--muted);margin-top:8px}
+
+/* Divider slides */
+.slide.divider{background:var(--red);color:#fff;display:flex;flex-direction:column;justify-content:center;padding-left:130px}
+.slide.divider .num{font-size:30px;font-weight:600;opacity:.85;letter-spacing:.1em}
+.slide.divider h1{font-size:96px;color:#fff;margin:6px 0 20px}
+.slide.divider p{color:#fff;opacity:.92;font-size:32px}
+.slide.divider .time{position:absolute;right:90px;bottom:60px;font-size:24px;opacity:.85}
+.slide.divider .slide-head{border-bottom-color:rgba(255,255,255,.35)}
+.slide.divider .slide-head .sec{color:#fff}
+.slide.divider .slide-head svg g{fill:#fff}
+
+/* Terminal / prompt box */
+.term{background:#1E1F22;color:#E6E6E6;border-radius:12px;padding:26px 30px;font-family:var(--mono);font-size:30px;position:relative;box-shadow:0 10px 30px rgba(0,0,0,.18)}
+.term{padding-right:120px}
+.term .pr{color:var(--red)}
+.term .cp{position:absolute;right:16px;top:16px;font-family:"Segoe UI",Arial,sans-serif;font-size:16px;padding:6px 14px;border-radius:6px;border:1px solid #555;background:#2B2D31;color:#ddd;cursor:pointer}
+.term .cp:hover{background:#3a3d42}
+.term.small-term{font-size:24px;padding:20px 120px 20px 26px}
+
+/* HUD */
+#progress{position:absolute;left:0;bottom:0;height:6px;background:var(--red);transition:width .3s;z-index:5}
+#hud{position:absolute;right:26px;bottom:16px;font-size:15px;color:var(--muted);z-index:5;display:flex;gap:18px;align-items:center}
+#hud .late{color:var(--red);font-weight:700}
+.slide.divider ~ #hud{color:#fff}
+#blank{position:absolute;inset:0;background:#000;z-index:50;display:none}
+#overlay{position:absolute;inset:0;background:rgba(20,22,25,.94);z-index:40;display:none;color:#fff;padding:60px 80px;overflow:auto}
+#overlay h2{color:#fff}
+#overlay .grp{margin-bottom:18px}
+#overlay .grp b{color:#fff;display:block;font-size:18px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px;color:#ff7b80}
+#overlay a{display:inline-block;color:#ddd;font-size:19px;margin:0 22px 6px 0;cursor:pointer;text-decoration:none}
+#overlay a:hover{color:#fff;text-decoration:underline}
+#overlay .keys{columns:2;font-size:19px;color:#ddd;max-width:900px}
+#overlay kbd{display:inline-block;min-width:34px;text-align:center;background:#333;border-radius:5px;padding:2px 8px;margin-right:10px;font-family:var(--mono);color:#fff}
+
+/* Title slide */
+#hero{position:absolute;inset:0;width:1600px;height:900px}
+.title-wrap{position:relative;z-index:2;margin-top:70px}
+.title-wrap .kicker{font-size:22px;letter-spacing:.16em;text-transform:uppercase;color:var(--red);font-weight:700;margin-bottom:18px}
+.title-wrap h1{font-size:82px;max-width:1150px}
+.title-wrap .sub{font-size:30px;color:var(--ink2);max-width:1100px}
+.title-wrap .who{font-size:22px;color:var(--muted);margin-top:30px}
+
+/* Agenda */
+.agenda{display:grid;grid-template-columns:repeat(5,1fr);gap:18px;margin-top:20px}
+.agenda .a{background:var(--panel);border-radius:10px;padding:22px;border-top:6px solid var(--red);min-height:330px}
+.agenda .a.live{border-top-color:var(--blue)}
+.agenda .t{font-family:var(--mono);font-size:22px;color:var(--muted)}
+.agenda h3{font-size:26px;margin:8px 0 12px}
+.agenda li{font-size:19px;margin-bottom:6px}
+
+/* Next-token demo */
+.nt-text{font-size:44px;font-weight:600;min-height:120px;line-height:1.35;margin-bottom:26px}
+.nt-text .tok{background:var(--red-tint);color:var(--red-dark);border-radius:6px;padding:0 4px;animation:pop .4s}
+@keyframes pop{from{background:var(--red);color:#fff}}
+.nt-cands{display:grid;gap:12px;max-width:900px}
+.nt-row{display:grid;grid-template-columns:200px 1fr 90px;align-items:center;gap:16px;font-size:24px}
+.nt-row .lbl{font-family:var(--mono);background:var(--panel);padding:6px 12px;border-radius:6px;white-space:pre;text-align:right}
+.nt-row .bar{height:30px;background:var(--panel2);border-radius:4px;overflow:hidden}
+.nt-row .bar i{display:block;height:100%;background:var(--blue);border-radius:0 4px 4px 0;transition:width .5s}
+.nt-row.top .bar i{background:var(--red)}
+.nt-row .pct{font-family:var(--mono);color:var(--ink2)}
+
+/* Token chips */
+.chips{display:flex;flex-wrap:wrap;gap:4px 3px;font-family:var(--mono);font-size:22px;line-height:1.2}
+.chip{padding:3px 4px;border-radius:4px;white-space:pre}
+.chip.c0{background:#FDE2E3}.chip.c1{background:#DCE8F5}.chip.c2{background:#E4F1DF}.chip.c3{background:#FFF0CF}.chip.c4{background:#EDE3F5}
+.chip .sp{color:#B0B4BA}
+.tok-table{width:100%;border-collapse:collapse}
+.tok-table td{padding:13px 10px;border-bottom:1px solid var(--line);font-size:23px;vertical-align:middle}
+.tok-table td:first-child{font-family:var(--mono);width:430px}
+.tok-table td.n{font-family:var(--mono);text-align:right;width:120px;font-weight:700;color:var(--red)}
+#tokIn{width:100%;height:150px;font-family:var(--mono);font-size:22px;padding:14px;border:2px solid var(--line);border-radius:8px;resize:none;color:var(--ink)}
+#tokIn:focus{outline:none;border-color:var(--red)}
+.tok-out{height:250px;overflow:auto;background:var(--panel);border-radius:8px;padding:14px;margin-top:14px}
+.stats{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-top:16px}
+.stat{background:var(--panel);border-radius:10px;padding:14px 18px}
+.stat .v{font-size:36px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.stat .k{font-size:16px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.stat.hl .v{color:var(--red)}
+.stat.hb .v{color:var(--blue)}
+
+/* Context composition */
+.ctxbar{display:flex;height:70px;border-radius:8px;overflow:hidden;margin:20px 0 8px;gap:2px;background:#fff}
+.ctxbar div{display:flex;align-items:center;justify-content:center;font-size:17px;color:#fff;font-weight:600;white-space:nowrap;overflow:hidden}
+.legend{display:flex;gap:26px;flex-wrap:wrap;font-size:19px;color:var(--ink2)}
+.legend span::before{content:"";display:inline-block;width:14px;height:14px;border-radius:3px;background:var(--c);margin-right:8px;vertical-align:-1px}
+
+/* Agent loop */
+.loop{display:grid;grid-template-columns:1fr 380px;gap:50px}
+.lrow{display:grid;grid-template-columns:54px 1fr;gap:16px;align-items:start;margin-bottom:12px}
+.lrow .n{width:46px;height:46px;border-radius:50%;background:var(--red);color:#fff;font-weight:700;font-size:22px;display:flex;align-items:center;justify-content:center}
+.lrow.alt .n{background:var(--blue)}
+.lrow h4{margin:2px 0 2px;font-size:25px}
+.lrow p{font-size:20px;margin:0}
+.ctxcol{border:2px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column-reverse;gap:4px;height:640px;position:relative}
+.ctxcol .seg{border-radius:5px;color:#fff;font-size:16px;font-weight:600;padding:6px 10px;display:flex;align-items:center}
+.ctxcol .cap{position:absolute;top:-16px;left:14px;background:#fff;padding:0 8px;font-size:16px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+
+/* MCP */
+.mcp-diagram{display:grid;grid-template-columns:260px 70px 300px 70px 1fr;align-items:center;margin-top:10px}
+.mbox{background:var(--panel);border-radius:10px;padding:18px 20px;border:2px solid var(--line)}
+.mbox h4{margin:0 0 4px;font-size:23px}
+.mbox p{font-size:18px;margin:0}
+.mbox.host{border-color:var(--red)}
+.arrow{text-align:center;font-size:34px;color:var(--muted)}
+.srvs{display:grid;gap:10px}
+.srv{display:grid;grid-template-columns:200px 1fr;background:var(--blue-tint);border-radius:8px;padding:10px 16px;align-items:center}
+.srv b{font-family:var(--mono);font-size:19px;color:var(--blue)}
+.srv span{font-size:18px;color:var(--ink2)}
+.seq .r{display:grid;grid-template-columns:170px 1fr 560px;gap:18px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}
+.seq .who{font-size:15px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:6px 10px;border-radius:6px;text-align:center;color:#fff}
+.who.you{background:#5A6470}.who.cc{background:var(--red)}.who.model{background:#7B4FA0}.who.mcp{background:var(--blue)}.who.tc{background:#2E7D32}
+.seq .t{font-size:21px;color:var(--ink2)}
+.seq code{font-size:15.5px;background:#1E1F22;color:#E6E6E6;padding:7px 10px;border-radius:6px;display:block;white-space:pre;overflow:hidden}
+.toolcards{display:grid;grid-template-columns:repeat(3,1fr);gap:22px}
+.tc{background:var(--panel);border-radius:10px;padding:22px 24px;position:relative}
+.tc .cnt{position:absolute;right:20px;top:18px;font-size:34px;font-weight:700;color:var(--blue)}
+.tc h4{font-family:var(--mono);font-size:23px;margin:0 0 4px;color:var(--ink)}
+.tc .to{font-size:16px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin-bottom:8px}
+.tc p{font-size:19px;margin:0}
+.tc.ps{background:var(--red-tint)}
+.tc.ps .cnt{color:var(--red)}
+
+/* Gateway */
+.gw{display:grid;grid-template-columns:280px 60px 520px 60px 1fr;align-items:center;gap:0}
+.gw .col{display:grid;gap:12px}
+.gw .ent{background:var(--panel);border-radius:8px;padding:12px 16px;font-size:20px}
+.gw .core{background:#fff;border:3px solid var(--red);border-radius:14px;padding:22px}
+.gw .core h3{color:var(--red);margin:0 0 4px}
+.gw .feat{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.gw .feat button{font:inherit;font-size:18px;font-weight:600;text-align:left;padding:12px 14px;border-radius:8px;border:2px solid var(--line);background:var(--panel);cursor:pointer;color:var(--ink)}
+.gw .feat button.on{border-color:var(--red);background:var(--red-tint)}
+.gw-detail{margin-top:26px;background:var(--panel);border-radius:10px;padding:20px 26px;min-height:120px;border-left:6px solid var(--red)}
+.gw-detail h4{margin:0 0 6px;font-size:24px}
+.gw-detail p{font-size:21px;margin:0}
+
+/* Pricing */
+.ptable{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.ptable th{font-size:17px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);text-align:right;padding:10px 14px;border-bottom:2px solid var(--ink)}
+.ptable th:first-child,.ptable td:first-child{text-align:left}
+.ptable td{font-size:25px;padding:14px;border-bottom:1px solid var(--line);text-align:right}
+.ptable tr.hl td{background:var(--red-tint)}
+.ptable td small{display:block;font-size:15px;color:var(--muted)}
+.plans{display:grid;grid-template-columns:1fr 1fr;gap:36px}
+.plan-list{display:grid;grid-template-columns:1fr auto;gap:6px 20px;font-size:23px;margin:10px 0 14px}
+.plan-list span:nth-child(even){font-weight:700;color:var(--ink);text-align:right;font-variant-numeric:tabular-nums}
+
+/* Charts */
+.chartbox{position:relative}
+.chartbox svg{display:block}
+.tip{position:absolute;pointer-events:none;background:#1E1F22;color:#fff;font-size:16px;padding:8px 12px;border-radius:6px;white-space:nowrap;opacity:0;transition:opacity .1s;z-index:3}
+.ctl{display:flex;gap:12px;align-items:center;margin:10px 0 6px}
+.sl{display:grid;grid-template-columns:270px 1fr 120px;align-items:center;gap:14px;margin:6px 0}
+.sl label{font-size:19px;color:var(--ink2)}
+.sl output{font-family:var(--mono);font-size:19px;text-align:right;color:var(--ink)}
+input[type=range]{accent-color:var(--red);width:100%}
+select{font:inherit;font-size:19px;padding:6px 10px;border-radius:6px;border:2px solid var(--line)}
+
+/* Prompt compare */
+.seg-toggle{display:inline-flex;border:2px solid var(--red);border-radius:9px;overflow:hidden;margin-bottom:22px}
+.seg-toggle button{font:inherit;font-size:20px;font-weight:600;border:0;padding:10px 24px;background:#fff;color:var(--red);cursor:pointer}
+.seg-toggle button.on{background:var(--red);color:#fff}
+.pbox{background:var(--panel);border-radius:10px;padding:24px 28px;font-size:23px;line-height:1.5}
+.pline{display:grid;grid-template-columns:190px 1fr;gap:16px;margin-bottom:10px;align-items:start}
+.ptag{font-size:15px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;padding:5px 10px;border-radius:6px;color:#fff;text-align:center;margin-top:3px}
+.result{margin-top:18px}
+.result li{font-size:21px}
+
+.habits{display:grid;grid-template-columns:repeat(4,1fr);gap:22px}
+.habits .card{padding:22px 22px;min-height:290px}
+.habits .card h3{font-size:24px}
+.habits .card p{font-size:20px}
+
+/* Workflow */
+.flow{display:flex;gap:10px;align-items:stretch;margin:16px 0 34px}
+.flow .fs{flex:1;background:var(--panel);border-radius:10px;padding:18px 16px;position:relative;text-align:center}
+.flow .fs .i{font-size:15px;font-weight:700;color:var(--red);letter-spacing:.08em}
+.flow .fs h4{font-size:23px;margin:6px 0 6px}
+.flow .fs p{font-size:16.5px;margin:0;line-height:1.35}
+.flow .fs:not(:last-child)::after{content:"›";position:absolute;right:-12px;top:42%;font-size:32px;color:var(--red);font-weight:700}
+.flow .fs.now{background:var(--red-tint)}
+
+/* CLAUDE.md viewer */
+.mdview{background:#1E1F22;color:#DADADA;border-radius:10px;padding:16px 22px;font-family:var(--mono);font-size:12.2px;line-height:1.38;height:690px;overflow:auto;white-space:pre-wrap}
+.mdview .h{color:#FF8A8F;font-weight:700}
+.mdview mark{background:transparent;color:inherit;border-left:4px solid var(--c);padding-left:8px;display:block;margin-left:-12px}
+.anno{display:grid;gap:12px}
+.anno .an{display:grid;grid-template-columns:16px 1fr;gap:14px;align-items:start}
+.anno .an .mk{width:16px;height:100%;min-height:52px;border-radius:4px;background:var(--c)}
+.anno h4{margin:0;font-size:22px}
+.anno p{font-size:18px;margin:2px 0 0}
+
+/* Architecture */
+.arch{display:grid;grid-template-columns:230px 60px 340px 60px 1fr;align-items:center}
+.arch .node{background:var(--panel);border-radius:10px;padding:18px;border:2px solid var(--line)}
+.arch .node.cc{border-color:var(--red);background:#fff}
+.arch .node h4{margin:0 0 6px;font-size:24px}
+.arch .node p{font-size:18px;margin:0}
+.arch .rt{display:grid;gap:9px}
+.arch .rr{display:grid;grid-template-columns:270px 36px 1fr;align-items:center;gap:6px}
+.arch .rr .a{background:var(--blue-tint);border-radius:8px;padding:9px 12px;font-family:var(--mono);font-size:17px;color:var(--blue);font-weight:700}
+.arch .rr .a.ps{background:var(--red-tint);color:var(--red)}
+.arch .rr .a.git{background:var(--panel2);color:var(--ink2)}
+.arch .rr .b{background:var(--panel);border-radius:8px;padding:9px 12px;font-size:17px;color:var(--ink2)}
+.arch .rr .ar{text-align:center;color:var(--muted);font-size:22px}
+
+/* Phases */
+.phtable{width:100%;border-collapse:collapse}
+.phtable td,.phtable th{padding:11px 12px;border-bottom:1px solid var(--line);font-size:21px;text-align:left}
+.phtable th{font-size:16px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);border-bottom:2px solid var(--ink)}
+.phtable td.m{font-family:var(--mono);font-size:18px}
+.phase-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:20px}
+.ptimer{display:flex;gap:14px;align-items:center;font-family:var(--mono);font-size:30px}
+.ptimer .over{color:var(--red)}
+.watch li{font-size:22px}
+.fallback{background:var(--panel);border-radius:10px;padding:16px 22px;margin-top:20px;font-size:19px;color:var(--ink2)}
+.fallback code{background:#fff;padding:2px 8px;border-radius:4px;font-size:18px}
+.recap{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:10px}
+.recap .stat .v{font-size:44px;outline:none;min-height:54px}
+.recap .stat .v:focus{background:#fff;border-radius:6px}
+
+/* Presenter view */
+body.presenter{background:#111;color:#eee;overflow:auto}
+body.presenter #stage{display:none}
+#pv{display:none;padding:28px 34px;font-family:"Segoe UI",Arial,sans-serif}
+body.presenter #pv{display:grid;grid-template-columns:1fr 360px;gap:28px;height:100vh;box-sizing:border-box}
+#pv h1{font-size:30px;color:#fff;margin:0 0 6px}
+#pv .pv-sec{color:#ff7b80;font-size:15px;letter-spacing:.12em;text-transform:uppercase}
+#pv .pv-notes{font-size:23px;line-height:1.5;color:#ddd;white-space:pre-wrap;margin-top:16px}
+#pv .pv-side{background:#1c1d20;border-radius:10px;padding:20px}
+#pv .pv-clock{font-family:var(--mono);font-size:44px;color:#fff}
+#pv .pv-plan{font-size:18px;color:#aaa;margin-bottom:20px}
+#pv .pv-next{font-size:19px;color:#bbb;margin-top:22px}
+#pv button{font:inherit;font-size:18px;padding:10px 18px;margin:6px 6px 0 0;border-radius:8px;border:1px solid #444;background:#2a2c30;color:#fff;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="stage">
+
+<!-- ============================== 1 TITLE ============================== -->
+<section class="slide no-chrome" data-section="Welcome" data-title="Title" data-plan="0">
+  <canvas id="hero" width="1600" height="900"></canvas>
+  <div class="title-wrap">
+    <div class="kicker">AI-assisted engineering · Beckhoff TwinCAT 3</div>
+    <h1>Building TwinCAT projects with an AI agent</h1>
+    <div class="sub">How LLMs work, what they cost, how to use them well, and a live build of an 8-channel signal generator.</div>
+    <div class="who">Matthew Adams · Regional Sales Team</div>
+  </div>
+  <aside class="notes">Welcome. Two hours: about 50 minutes of concepts, then we build a real TwinCAT project live, using an AI agent.
+Don't explain anything yet. Go straight to the next slide and start the build.</aside>
+</section>
+
+<!-- ============================== 2 KICK-OFF ============================== -->
+<section class="slide" data-section="Welcome" data-title="Let's start building" data-plan="1">
+  <h2>Let's start with the end</h2>
+  <p class="lead">Before I explain anything, I'm asking an AI agent to start building a real TwinCAT project. It keeps working while we talk; we come back to it in about 50 minutes.</p>
+  <div class="term" style="margin:34px 0 34px">
+    <button class="cp" data-copy="Read docs/PLAN.md and execute Phase 1.">Copy</button>
+    <span class="pr">&gt;</span> Read docs/PLAN.md and execute Phase 1.
+  </div>
+  <div class="cols">
+    <div class="card"><h3>That one line is enough because…</h3>
+      <ul><li>a <b>spec</b> and a <b>plan</b> were written beforehand, together with the AI</li>
+      <li>a <b>CLAUDE.md</b> file tells it how we work</li>
+      <li><b>MCP servers</b> give it hands inside TwinCAT</li></ul></div>
+    <div class="card blue"><h3>Watch the TwinCAT IDE</h3>
+      <ul><li>a PLC project appears, task set to <b>250 µs</b></li>
+      <li>folders, interfaces and function blocks are created</li>
+      <li>it builds, reads its own errors, fixes them, and commits</li></ul></div>
+  </div>
+  <aside class="notes">Switch to Claude Code (terminal next to TcXaeShell) and type the prompt. Claude Code is already started in the repo root with the MCP servers connected (/mcp checked).
+Let the audience watch for 2-3 minutes: the PLC project and first POUs appearing in the XAE tree is the attention grabber.
+Then come back to the slides. Phase 1 stops on its own at its checkpoint; no approvals are needed in Phase 1.</aside>
+</section>
+
+<!-- ============================== 3 AGENDA ============================== -->
+<section class="slide" data-section="Welcome" data-title="Agenda" data-plan="4">
+  <h2>Today</h2>
+  <div class="agenda">
+    <div class="a"><div class="t">0:05</div><h3>How LLMs work</h3><ul><li>Tokens</li><li>Next-token prediction</li><li>Context &amp; the agent loop</li><li>MCP servers</li><li>Gateways (BiFrost)</li></ul></div>
+    <div class="a"><div class="t">0:30</div><h3>What it costs</h3><ul><li>Subscription vs API</li><li>Price per token</li><li>Why agents use many tokens</li><li>Cost calculator</li></ul></div>
+    <div class="a"><div class="t">0:40</div><h3>Working well with AI</h3><ul><li>Spec → plan → build</li><li>CLAUDE.md</li><li>Good prompts</li><li>Tooling &amp; guardrails</li></ul></div>
+    <div class="a live"><div class="t">0:55</div><h3>Live build</h3><ul><li>Review phase 1</li><li>Run &amp; measure</li><li>Fault injection</li><li>HMI</li><li>Documentation</li></ul></div>
+    <div class="a live"><div class="t">1:45</div><h3>Wrap-up</h3><ul><li>What it cost</li><li>Takeaways</li><li>Q&amp;A</li></ul></div>
+  </div>
+  <aside class="notes">Quick overview. Press T now to start the timer if you haven't (the clock bottom right shows elapsed vs planned time).</aside>
+</section>
+
+<!-- ============================== 4 DIVIDER CONCEPTS ============================== -->
+<section class="slide divider" data-section="How LLMs work" data-title="Section: How LLMs work" data-plan="5">
+  <div class="num">PART 1</div>
+  <h1>How LLMs work</h1>
+  <p>Tokens · prediction · context · agents · MCP · gateways</p>
+  <div class="time">≈ 25 min</div>
+  <aside class="notes">Goal of this part: everyone can explain tokens, the agent loop, MCP and a gateway in one sentence each.</aside>
+</section>
+
+<!-- ============================== 5 NEXT TOKEN ============================== -->
+<section class="slide" data-section="How LLMs work" data-title="Next-token prediction" data-plan="6">
+  <h2>An LLM does one thing: predict the next token</h2>
+  <div class="nt-text" id="ntText"></div>
+  <div class="nt-cands" id="ntCands"></div>
+  <div class="ctl" style="margin-top:26px">
+    <button class="btn solid" id="ntNext">Next token ▶</button>
+    <button class="btn ghost" id="ntReset">Reset</button>
+    <span class="small" style="margin-left:16px">Probabilities are illustrative.</span>
+  </div>
+  <p style="margin-top:22px;max-width:1300px">Chat, code and tool calls all come from this one step, repeated thousands of times. The model doesn't look facts up; it predicts what fits. <b>That's why the context we give it, and checking its work, matter so much.</b></p>
+  <aside class="notes">Click "Next token" a few times. Each click: the model scores every possible next token, picks one (usually a likely one, with a little randomness), appends it, and repeats.
+Point: there is no database lookup. Good context gives good predictions. That's the bridge to tokens and context windows.
+The randomness is why the same prompt can give different answers, and why our live build won't match the rehearsal exactly.</aside>
+</section>
+
+<!-- ============================== 6 TOKENS ============================== -->
+<section class="slide" data-section="How LLMs work" data-title="What is a token?" data-plan="8">
+  <h2>Tokens: the unit of everything</h2>
+  <div class="cols" style="grid-template-columns:1.25fr 1fr;gap:56px">
+    <div>
+      <table class="tok-table">
+        <tr><td><div class="chips" data-tok="signal"></div></td><td>common word</td><td class="n" data-cnt="signal"></td></tr>
+        <tr><td><div class="chips" data-tok="Echtzeitbetriebssystem"></div></td><td>long or German word</td><td class="n" data-cnt="Echtzeitbetriebssystem"></td></tr>
+        <tr><td><div class="chips" data-tok="FB_SignalChannel"></div></td><td>PLC identifier</td><td class="n" data-cnt="FB_SignalChannel"></td></tr>
+        <tr><td><div class="chips" data-tok="fFreq := 1234.5;"></div></td><td>code &amp; numbers</td><td class="n" data-cnt="fFreq := 1234.5;"></td></tr>
+        <tr><td><div class="chips" data-tok="{attribute 'qualified_only'}"></div></td><td>symbols</td><td class="n" data-cnt="{attribute 'qualified_only'}"></td></tr>
+      </table>
+      <p class="hint">Illustrative splits: each model has its own tokenizer.</p>
+    </div>
+    <div>
+      <p>A <b>token</b> is a chunk of text: a word, part of a word, a piece of a number, a symbol or whitespace.</p>
+      <ul>
+        <li>Models <b>read</b> and <b>write</b> tokens</li>
+        <li>Limits are in tokens (the context window)</li>
+        <li><b>Billing</b> is per token, input and output</li>
+      </ul>
+      <div class="card blue" style="margin-top:24px">
+        <h3>Rules of thumb</h3>
+        <ul><li>English: ≈ 3–4 characters per token</li>
+        <li>Code, numbers, German: more tokens per character</li>
+        <li>1 million tokens ≈ 1,500 book pages</li></ul>
+      </div>
+    </div>
+  </div>
+  <div class="src">Claude 4.7 and newer use a tokenizer that produces ≈ 30% more tokens for the same text (platform.claude.com/docs, Pricing).</div>
+  <aside class="notes">Tokens are the currency: what the model reads, what it writes, what we pay for, and what fills the context window.
+Point out that code and German use more tokens. Our PLC code is token-dense.
+Exact counts come from the model's token-counting API; these splits only illustrate the idea.</aside>
+</section>
+
+<!-- ============================== 7 TOKEN PLAYGROUND ============================== -->
+<section class="slide" data-section="How LLMs work" data-title="Token playground" data-plan="10">
+  <h2>Try it: how many tokens?</h2>
+  <div class="ctl" style="margin-bottom:12px">
+    <button class="btn ghost tok-ex" data-ex="en">English</button>
+    <button class="btn ghost tok-ex" data-ex="de">German</button>
+    <button class="btn ghost tok-ex" data-ex="st">Structured Text</button>
+    <button class="btn ghost tok-ex" data-ex="json">Tool call (JSON)</button>
+    <span class="small" style="margin-left:10px">or type your own text</span>
+  </div>
+  <textarea id="tokIn" spellcheck="false"></textarea>
+  <div class="tok-out"><div class="chips" id="tokOut"></div></div>
+  <div class="stats">
+    <div class="stat"><div class="v" id="tsChars">0</div><div class="k">characters</div></div>
+    <div class="stat"><div class="v" id="tsWords">0</div><div class="k">words</div></div>
+    <div class="stat hl"><div class="v" id="tsToks">0</div><div class="k">≈ tokens</div></div>
+    <div class="stat"><div class="v" id="tsRatio">0</div><div class="k">chars / token</div></div>
+    <div class="stat hb"><div class="v" id="tsCost">$0</div><div class="k">as Opus output</div></div>
+  </div>
+  <p class="hint">Approximation for illustration. Exact counts: the token-counting API for each model. Cost uses Opus 5.5 output ($20 / million tokens).</p>
+  <aside class="notes">Let someone from the audience suggest a sentence (in Teams chat) and paste it.
+Show the Structured Text example: whitespace, symbols and identifiers all cost tokens.
+The cost tile shows how cheap a single message is. Costs come from the volume: agents read and write millions of tokens.</aside>
+</section>
+
+<!-- ============================== 8 CONTEXT WINDOW ============================== -->
+<section class="slide" data-section="How LLMs work" data-title="The context window" data-plan="13">
+  <h2>The context window is the model's working memory</h2>
+  <p class="lead">Current Claude models read up to <b>1 million tokens</b> per request. Anything not in the context doesn't exist for the model.</p>
+  <h3 style="margin-top:30px">What one request from our live build contains (illustrative)</h3>
+  <div class="ctxbar">
+    <div style="flex:22;background:#5A6470">System prompt + tools 22k</div>
+    <div style="flex:2;background:#7B4FA0" title="CLAUDE.md"></div>
+    <div style="flex:12;background:var(--blue)">SPEC + PLAN 12k</div>
+    <div style="flex:60;background:var(--red)">Conversation &amp; tool results, growing every turn</div>
+    <div style="flex:4;background:#C9CDD2;color:var(--ink2)">new</div>
+  </div>
+  <div class="legend" style="margin-bottom:34px">
+    <span style="--c:#5A6470">fixed instructions &amp; tool descriptions</span>
+    <span style="--c:#7B4FA0">project rules</span>
+    <span style="--c:var(--blue)">documents it read</span>
+    <span style="--c:var(--red)">everything said and done so far</span>
+  </div>
+  <div class="cols3">
+    <div class="card"><h3>No memory</h3><p>The model remembers nothing between requests. The <b>whole conversation is sent again</b> every turn.</p></div>
+    <div class="card"><h3>Focus beats volume</h3><p>Irrelevant context dilutes attention. Clear, relevant context gives better results than "everything".</p></div>
+    <div class="card blue"><h3>Write it down</h3><p>A new session starts blank. That's why <b>CLAUDE.md</b>, the spec and the plan live in files.</p></div>
+  </div>
+  <aside class="notes">Key idea for billing later: every turn re-sends the whole conversation, so input tokens grow fast in long sessions.
+Key idea for best practices: the model only knows what is in the context, so we put knowledge in files (CLAUDE.md, SPEC, PLAN) it can read every time.</aside>
+</section>
+
+<!-- ============================== 9 AGENT LOOP ============================== -->
+<section class="slide" data-section="How LLMs work" data-title="From prompt to result" data-plan="15">
+  <h2>From prompt to result: the agent loop</h2>
+  <div class="loop">
+    <div>
+      <div class="lrow step" data-step="1"><div class="n">1</div><div><h4>You write a prompt</h4><p>"Read docs/PLAN.md and execute Phase 1."</p></div></div>
+      <div class="lrow step" data-step="2"><div class="n">2</div><div><h4>Claude Code assembles the request</h4><p>System prompt, CLAUDE.md, list of available tools, conversation so far, your prompt.</p></div></div>
+      <div class="lrow alt step" data-step="3"><div class="n">3</div><div><h4>The model reads all of it</h4><p>Input tokens, the whole context, every turn.</p></div></div>
+      <div class="lrow alt step" data-step="4"><div class="n">4</div><div><h4>The model writes tokens</h4><p>Either text for you, or a <b>tool call</b>: "run plc_build on project 1".</p></div></div>
+      <div class="lrow step" data-step="5"><div class="n">5</div><div><h4>Claude Code runs the tool</h4><p>After a permission check. The model never touches TwinCAT itself.</p></div></div>
+      <div class="lrow step" data-step="6"><div class="n">6</div><div><h4>The result goes back into the context</h4><p>"3 errors in FB_Sine, line 12…" Back to step 3, <b>dozens to hundreds of times</b> per task.</p></div></div>
+      <div class="lrow alt step" data-step="7"><div class="n">7</div><div><h4>Done: a final answer</h4><p>When no more tools are needed, the model writes a summary.</p></div></div>
+    </div>
+    <div class="ctxcol"><span class="cap">context window</span>
+      <div class="seg step" data-step="2" style="background:#5A6470;height:70px">System + tools</div>
+      <div class="seg step" data-step="2" style="background:#7B4FA0;height:26px">CLAUDE.md</div>
+      <div class="seg step" data-step="1" style="background:#8A929B;height:30px">Your prompt</div>
+      <div class="seg step" data-step="4" style="background:#7B4FA0;height:30px">Tool call</div>
+      <div class="seg step" data-step="6" style="background:var(--blue);height:70px">Tool result</div>
+      <div class="seg step" data-step="6" style="background:#7B4FA0;height:30px">Tool call</div>
+      <div class="seg step" data-step="6" style="background:var(--blue);height:90px">Tool result</div>
+      <div class="seg step" data-step="6" style="background:#7B4FA0;height:30px">Tool call</div>
+      <div class="seg step" data-step="6" style="background:var(--blue);height:60px">Tool result</div>
+      <div class="seg step" data-step="7" style="background:var(--red);height:40px">Final answer</div>
+    </div>
+  </div>
+  <aside class="notes">Press → to reveal each step. Watch the context column grow on the right.
+Three roles: the MODEL thinks and writes; the HARNESS (Claude Code) acts and enforces permissions; the TOOLS (MCP servers, PowerShell) are its hands.
+Step 6 is the important one: the model sees its build errors and fixes them. That's what makes agents useful, and also why they use many tokens.</aside>
+</section>
+
+<!-- ============================== 10 MCP WHAT ============================== -->
+<section class="slide" data-section="How LLMs work" data-title="MCP: what it is" data-plan="18">
+  <h2>MCP: a standard plug between AI and tools</h2>
+  <p class="lead"><b>Model Context Protocol</b>: an open standard (introduced by Anthropic in 2024) so any AI application can use any tool server. Think <b>EtherCAT for AI tools</b>: one protocol, many devices.</p>
+  <div class="mcp-diagram" style="margin-top:30px">
+    <div class="mbox"><h4>The model</h4><p>Sees each tool's <b>name, description and parameters</b>. Decides <i>which</i> tool to call.</p></div>
+    <div class="arrow">⇄</div>
+    <div class="mbox host"><h4>Host: Claude Code</h4><p>MCP <b>client</b>. Checks permissions, runs the call, returns the result.</p></div>
+    <div class="arrow">⇄</div>
+    <div class="srvs">
+      <div class="srv"><b>sysman-mcp</b><span>TcXaeShell System Manager</span></div>
+      <div class="srv"><b>ads-mcp</b><span>TwinCAT runtime over ADS</span></div>
+      <div class="srv"><b>hmi-designer</b><span>TwinCAT HMI engineering</span></div>
+      <div class="srv"><b>infosys-search</b><span>Beckhoff documentation</span></div>
+    </div>
+  </div>
+  <div class="cols3" style="margin-top:36px">
+    <div class="card plain"><h3>Server</h3><p>A small program that exposes <b>tools</b> ("plc_build", "read_value") and translates them to the real system.</p></div>
+    <div class="card plain"><h3>Transport</h3><p>Local process (stdio), HTTP or WebSocket. Our HMI server speaks WebSocket.</p></div>
+    <div class="card plain"><h3>Why it matters</h3><p>Beckhoff writes the server once; every MCP-capable AI tool can use it.</p></div>
+  </div>
+  <aside class="notes">Analogy for this audience: MCP is to AI tools what EtherCAT is to I/O. A standard protocol, so devices (tool servers) and masters (AI apps) from different vendors work together.
+Important: the model never connects to TwinCAT directly. It writes a structured request; Claude Code executes it, after checking permissions.</aside>
+</section>
+
+<!-- ============================== 11 MCP IN ACTION ============================== -->
+<section class="slide" data-section="How LLMs work" data-title="MCP in action" data-plan="20">
+  <h2>One tool call, step by step</h2>
+  <div class="seq">
+    <div class="r step" data-step="1"><div class="who you">You</div><div class="t">Asks for a build</div><code>"Build the PLC project and fix any errors."</code></div>
+    <div class="r step" data-step="2"><div class="who cc">Claude Code</div><div class="t">Sends prompt + tool list to the model</div><code>tools: [ plc_build: "Build/compile the solution
+         and report the PLC build result", … ]</code></div>
+    <div class="r step" data-step="3"><div class="who model">Model</div><div class="t">Answers with a tool call, not text</div><code>{ "name": "plc_build",
+  "input": { "pid": 1, "plc_tid": 42 } }</code></div>
+    <div class="r step" data-step="4"><div class="who cc">Claude Code</div><div class="t">Checks permissions (allowed)</div><code>allow: mcp__sysman-mcp__plc_build  ✔</code></div>
+    <div class="r step" data-step="5"><div class="who mcp">MCP server</div><div class="t">sysman-mcp receives the call</div><code>{ "method": "tools/call",
+  "params": { "name": "plc_build", … } }</code></div>
+    <div class="r step" data-step="6"><div class="who tc">TcXaeShell</div><div class="t">Builds, returns the error list</div><code>{ "success": false, "errors": 2,
+  "first": "FB_Sine: C0077 unknown type" }</code></div>
+    <div class="r step" data-step="7"><div class="who model">Model</div><div class="t">Reads the result, fixes the code, builds again</div><code>→ plc_write_code(FB_Sine …) → plc_build → 0 errors</code></div>
+  </div>
+  <aside class="notes">Press → to step through. Emphasize step 3: the model's "action" is just text in a structured format. Step 4: the human-defined permission rules decide whether it runs.
+This is exactly what the audience will see scroll by in the terminal during the live build.</aside>
+</section>
+
+<!-- ============================== 12 TOOLBOX ============================== -->
+<section class="slide" data-section="How LLMs work" data-title="Our toolbox" data-plan="23">
+  <h2>Today's toolbox: Beckhoff MCP servers</h2>
+  <div class="toolcards">
+    <div class="tc"><div class="cnt">37</div><h4>sysman-mcp</h4><div class="to">→ TcXaeShell</div><p>Create PLC project, write POUs, build, error list, activate, start/stop PLC, read/write tree items</p></div>
+    <div class="tc"><div class="cnt">53</div><h4>ads-mcp</h4><div class="to">→ TwinCAT runtime</div><p>Read/write variables, <b>sample signals</b>, target info, licenses, routes, EtherCAT diagnostics</p></div>
+    <div class="tc"><div class="cnt">4</div><h4>infosys-search</h4><div class="to">→ Beckhoff InfoSys</div><p>Searches the official documentation, so it can look up an API instead of guessing</p></div>
+    <div class="tc"><div class="cnt">20</div><h4>hmi-designer</h4><div class="to">→ HMI engineering</div><p>Pages, grids, controls, bindings, variable mapping, <b>layout preview screenshot</b></p></div>
+    <div class="tc"><div class="cnt">7</div><h4>hmi-server</h4><div class="to">→ HMI server</div><p>Server configuration, alarms, audit trail, extension docs</p></div>
+    <div class="tc ps"><div class="cnt">∞</div><h4>PowerShell + AI</h4><div class="to">→ Automation Interface</div><p>Anything without an MCP tool: Claude writes and runs scripts against the TwinCAT Automation Interface</p></div>
+  </div>
+  <p style="margin-top:28px"><b>121 MCP tools.</b> Each tool's description uses context tokens, so tool lists are part of the cost, and part of why clear tool descriptions matter.</p>
+  <aside class="notes">These ship with the TwinCAT CoAgent add-ons and are configured once in Claude Code (user level), so they're available in every project.
+The HMI MCP server is a NuGet package added to the HMI project; it runs inside the HMI engineering server.
+PowerShell + Automation Interface is the escape hatch: e.g. we set the task cycle time and save the solution through it.</aside>
+</section>
+
+<!-- ============================== 13 GATEWAY ============================== -->
+<section class="slide" data-section="How LLMs work" data-title="LLM gateways / BiFrost" data-plan="25">
+  <h2>LLM gateway: the company's AI switchboard</h2>
+  <div class="gw">
+    <div class="col">
+      <div class="ent">Claude Code</div><div class="ent">Internal apps</div><div class="ent">Scripts &amp; automations</div><div class="ent">Other AI tools</div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="core">
+      <h3>BiFrost gateway</h3>
+      <div class="small">Open-source AI gateway (Maxim AI). One endpoint for every model provider. Click a feature:</div>
+      <div class="feat" id="gwFeat"></div>
+    </div>
+    <div class="arrow">→</div>
+    <div class="col">
+      <div class="ent">Anthropic API</div><div class="ent">Amazon Bedrock</div><div class="ent">Google Vertex AI</div><div class="ent">Microsoft Foundry · others</div>
+    </div>
+  </div>
+  <div class="gw-detail" id="gwDetail"></div>
+  <aside class="notes">Our company is setting up a BiFrost instance. A gateway sits between every AI user and every model provider.
+Click through the features. Main messages for sales: one controlled entry point, cost per team or person, budgets that stop runaway spend, and provider choice and failover.
+For Claude Code, using the gateway means pointing ANTHROPIC_BASE_URL at it. Usage then becomes API billing (pay per token), which leads into the next section.</aside>
+</section>
+
+<!-- ============================== 14 DIVIDER BILLING ============================== -->
+<section class="slide divider" data-section="What it costs" data-title="Section: What it costs" data-plan="30">
+  <div class="num">PART 2</div>
+  <h1>What it costs</h1>
+  <p>Subscriptions vs API · price per token · why agents are token-hungry</p>
+  <div class="time">≈ 10 min</div>
+  <aside class="notes">Customers will ask about cost. After this section everyone can explain the two billing models and estimate an order of magnitude.</aside>
+</section>
+
+<!-- ============================== 15 TWO WAYS TO PAY ============================== -->
+<section class="slide" data-section="What it costs" data-title="Subscription vs API" data-plan="31">
+  <h2>Two ways to pay for Claude</h2>
+  <div class="plans">
+    <div class="card blue">
+      <h3>Subscription <span class="pill blue">flat monthly price</span></h3>
+      <div class="plan-list">
+        <span>Pro</span><span>$20 / month</span>
+        <span>Max 5×</span><span>$100 / month</span>
+        <span>Max 20×</span><span>$200 / month</span>
+        <span>Team Standard · Premium</span><span>$25 · $125 / seat</span>
+      </div>
+      <ul><li>Claude Code included</li>
+      <li><b>Usage limits</b> per 5-hour window and per week</li>
+      <li>Hit the limit → wait, or buy extra usage</li>
+      <li>Best for: individuals with steady daily use</li></ul>
+    </div>
+    <div class="card">
+      <h3>API <span class="pill red">pay per token</span></h3>
+      <div class="plan-list">
+        <span>Billing</span><span>per million tokens</span>
+        <span>Input vs output</span><span>output ≈ 5× input</span>
+        <span>Limits</span><span>rate limits, spend caps</span>
+        <span>Enterprise plan</span><span>$20 / seat + API rates</span>
+      </div>
+      <ul><li>No usage ceiling: you pay for what you use</li>
+      <li>What a <b>company gateway</b> (BiFrost) uses</li>
+      <li>Cost per person, team or project is visible</li>
+      <li>Best for: companies, automation, variable use</li></ul>
+    </div>
+  </div>
+  <p class="small" style="margin-top:22px">Max and Team plans include monthly API credits ($100 / $200 / up to $500 pooled). They cover API use, <b>not</b> Claude Code. Team prices monthly; $20 / $100 per seat billed annually.</p>
+  <div class="src">Sources: claude.com/pricing · platform.claude.com/docs (Pricing; API credits for Max and Team plans) · as of October 2026</div>
+  <aside class="notes">Subscription is like a flat-rate phone plan with a fair-use cap; the API is the electricity meter.
+Today's demo runs on my Max subscription. Through the company gateway it would be API billing, metered per token.
+Watch out for the common confusion: the API credits included in Max/Team are not usable for Claude Code.</aside>
+</section>
+
+<!-- ============================== 16 PRICE LIST ============================== -->
+<section class="slide" data-section="What it costs" data-title="API price list" data-plan="33">
+  <h2>API prices per million tokens</h2>
+  <table class="ptable">
+    <tr><th>Model</th><th>Input</th><th>Output</th><th>Cache write (5 min)</th><th>Cache read</th><th>Good for</th></tr>
+    <tr><td><b>Fable 5.1</b></td><td>$10.00</td><td>$50.00</td><td>$12.50</td><td>$0.25</td><td class="small">hardest reasoning, long autonomous work</td></tr>
+    <tr class="hl"><td><b>Opus 5.5</b></td><td>$4.00</td><td>$20.00</td><td>$5.00</td><td>$0.20</td><td class="small">complex coding &amp; agents (today's demo)</td></tr>
+    <tr><td><b>Sonnet 5.5</b></td><td>$2.00</td><td>$10.00</td><td>$2.50</td><td>$0.10</td><td class="small">everyday coding, fast</td></tr>
+    <tr><td><b>Haiku 5.5</b><small>prompts ≤ 100k tokens</small></td><td>$0.10</td><td>$0.50</td><td>$0.125</td><td>$0.01</td><td class="small">high volume, simple tasks</td></tr>
+  </table>
+  <div class="cols3" style="margin-top:34px">
+    <div class="card"><h3>Output costs 5× input</h3><p>Writing is the expensive part; reading is cheap.</p></div>
+    <div class="card blue"><h3>Caching</h3><p>Re-reading cached context costs <b>5%</b> of normal input on Opus 5.5. Claude Code caches automatically.</p></div>
+    <div class="card plain"><h3>Batch: −50%</h3><p>Non-urgent jobs (overnight analysis, bulk documentation) run at half price.</p></div>
+  </div>
+  <div class="src">Source: platform.claude.com/docs/en/about-claude/pricing (October 2026). 1M-token context at standard price; Haiku 5.5 costs more above 100k-token prompts.</div>
+  <aside class="notes">$4 per million input tokens: about 1,500 pages read for four dollars.
+The interesting thing for agents is the cache-read column. That's the next slide.</aside>
+</section>
+
+<!-- ============================== 17 CONTEXT GROWTH ============================== -->
+<section class="slide" data-section="What it costs" data-title="Why agents use many tokens" data-plan="35">
+  <h2>Why agent sessions use so many tokens</h2>
+  <div class="cols" style="grid-template-columns:1fr 430px;gap:36px">
+    <div>
+      <div class="ctl"><button class="btn solid" id="cgNext">Next turn ▶</button><button class="btn" id="cgTen">+10 turns</button><button class="btn ghost" id="cgReset">Reset</button></div>
+      <div class="legend" style="margin:10px 0 6px"><span style="--c:var(--blue)">re-sent, read from cache</span><span style="--c:var(--red)">new this turn</span></div>
+      <div class="chartbox" id="cgChart"></div>
+      <div class="small">Input tokens sent per turn · simulated Opus 5.5 session, 22k base context, ≈ 3.5k new tokens per turn</div>
+    </div>
+    <div style="display:grid;gap:14px;align-content:start">
+      <div class="stat"><div class="v" id="cgTurns">0</div><div class="k">turns</div></div>
+      <div class="stat"><div class="v" id="cgTotal">0</div><div class="k">input tokens processed</div></div>
+      <div class="stat hl"><div class="v" id="cgNoCache">$0.00</div><div class="k">cost without caching</div></div>
+      <div class="stat hb"><div class="v" id="cgCache">$0.00</div><div class="k">cost with caching</div></div>
+      <p style="font-size:20px;margin-top:6px">Each turn re-sends the <b>whole conversation</b>. Caching turns most of it into cheap re-reads.</p>
+    </div>
+  </div>
+  <aside class="notes">Click "+10 turns" a few times to about 40 to 60 turns: a realistic Phase 1.
+The bars grow because every turn re-sends everything. Without caching the cost climbs steeply; with caching most of each bar is a cheap cache read.
+Hover a bar for details. This is why long sessions cost more than short focused ones, and why starting fresh sessions for new tasks is good practice.</aside>
+</section>
+
+<!-- ============================== 18 CALCULATOR ============================== -->
+<section class="slide" data-section="What it costs" data-title="Cost calculator" data-plan="37">
+  <h2>What would a month cost?</h2>
+  <div class="cols" style="grid-template-columns:600px 1fr;gap:50px">
+    <div>
+      <div class="sl"><label>Model</label><select id="ccModel"></select><output></output></div>
+      <div class="sl"><label>Agent sessions per day</label><input type="range" id="ccSess" min="1" max="15" value="4"><output id="ccSessO"></output></div>
+      <div class="sl"><label>Turns per session</label><input type="range" id="ccTurns" min="10" max="150" step="5" value="40"><output id="ccTurnsO"></output></div>
+      <div class="sl"><label>New tokens per turn</label><input type="range" id="ccNew" min="1000" max="10000" step="500" value="3500"><output id="ccNewO"></output></div>
+      <div class="sl"><label>Output tokens per turn</label><input type="range" id="ccOut" min="200" max="3000" step="100" value="700"><output id="ccOutO"></output></div>
+      <div class="stats" style="grid-template-columns:1fr 1fr;margin-top:22px">
+        <div class="stat"><div class="v" id="ccPerSess">$0</div><div class="k">per session (API)</div></div>
+        <div class="stat hl"><div class="v" id="ccMonth">$0</div><div class="k">per month (21 days)</div></div>
+      </div>
+    </div>
+    <div>
+      <div class="legend" style="margin-bottom:8px"><span style="--c:var(--red)">your API estimate</span><span style="--c:var(--blue)">subscription price</span></div>
+      <div class="chartbox" id="ccChart"></div>
+      <p style="font-size:20px;margin-top:14px" id="ccVerdict"></p>
+      <p class="hint">Estimate with prompt caching and a 22k-token base context. Subscriptions are only cheaper if your usage fits within their limits.</p>
+    </div>
+  </div>
+  <aside class="notes">Defaults are a moderately heavy developer: 4 agent sessions a day, 40 turns each.
+Switch the model to Sonnet and Haiku to show how model choice changes cost.
+Message: for a full-time AI-assisted developer, the API cost lands in the same range as the Max plans. For occasional users the subscription or the API is cheap either way.</aside>
+</section>
+
+<!-- ============================== 19 DIVIDER BEST PRACTICES ============================== -->
+<section class="slide divider" data-section="Working well with AI" data-title="Section: Working well with AI" data-plan="40">
+  <div class="num">PART 3</div>
+  <h1>Working well with AI</h1>
+  <p>Spec → plan → build · CLAUDE.md · prompts · tooling &amp; guardrails</p>
+  <div class="time">≈ 15 min</div>
+  <aside class="notes">This is what separates "AI wrote some code" from "AI delivered a working project".</aside>
+</section>
+
+<!-- ============================== 20 WORKFLOW ============================== -->
+<section class="slide" data-section="Working well with AI" data-title="The workflow" data-plan="41">
+  <h2>The workflow: think first, then build in phases</h2>
+  <div class="flow">
+    <div class="fs"><div class="i">1</div><h4>Explore</h4><p>Let the agent inspect the environment</p></div>
+    <div class="fs"><div class="i">2</div><h4>Interview</h4><p>Ask it to question you about gaps</p></div>
+    <div class="fs"><div class="i">3</div><h4>Spec</h4><p>What to build and how we'll know it's done</p></div>
+    <div class="fs"><div class="i">4</div><h4>Plan</h4><p>How: phases, checkpoints, prompts</p></div>
+    <div class="fs now"><div class="i">5</div><h4>Build</h4><p>One phase at a time</p></div>
+    <div class="fs now"><div class="i">6</div><h4>Verify</h4><p>Build, measure, test, not "looks right"</p></div>
+    <div class="fs now"><div class="i">7</div><h4>Commit</h4><p>Checkpoint you can return to</p></div>
+  </div>
+  <h3>For today's project, before a single line of PLC code:</h3>
+  <div class="stats" style="grid-template-columns:repeat(4,1fr)">
+    <div class="stat hl"><div class="v">27</div><div class="k">questions the AI asked me</div></div>
+    <div class="stat"><div class="v">5</div><div class="k">environment risks it found</div></div>
+    <div class="stat"><div class="v">3</div><div class="k">documents: spec, plan, CLAUDE.md</div></div>
+    <div class="stat hb"><div class="v">0</div><div class="k">lines of PLC code</div></div>
+  </div>
+  <p style="margin-top:22px">Risks it found by checking itself: a VM with only 2 CPU cores, core isolation needing a reboot, MCP servers needing an open project, changing HMI ports, and code edits that live only in memory until saved.</p>
+  <aside class="notes">Steps 1-4 happened before today, in a conversation with Claude. I asked it to grill me before writing code; it asked 21 questions, then 6 more after inspecting the machine.
+It found real problems by itself: it queried the TwinCAT version and licenses over ADS, found the PC is a VMware VM with 2 cores, discovered the HMI MCP ports, and noticed that sysman writes code in memory only.
+Steps 5-7 are what you will watch live.</aside>
+</section>
+
+<!-- ============================== 21 CLAUDE.MD BEST PRACTICES ============================== -->
+<section class="slide" data-section="Working well with AI" data-title="CLAUDE.md best practices" data-plan="43">
+  <h2>CLAUDE.md: the project's standing instructions</h2>
+  <p class="lead" style="margin-bottom:24px">A Markdown file in the project root that Claude Code reads at the start of <b>every</b> session.</p>
+  <div class="cols">
+    <div class="card blue"><h3>Put in</h3><ul>
+      <li>What the project is, and pointers to spec &amp; plan</li>
+      <li>Environment facts it can't discover (versions, targets, what's open)</li>
+      <li>Which tool to use for what</li>
+      <li>Conventions that differ from defaults</li>
+      <li>Definition of done and how to verify</li>
+      <li>Boundaries: what needs approval, what is off-limits</li></ul></div>
+    <div class="card"><h3>Leave out</h3><ul>
+      <li>Generic advice ("write clean code")</li>
+      <li>Anything obvious from reading the code</li>
+      <li>Long reference material (link to it instead)</li>
+      <li>One-off task instructions (they belong in the prompt or plan)</li>
+      <li>Secrets and credentials</li>
+      <li>SHOUTING: "CRITICAL", "MUST", "NEVER EVER"</li></ul></div>
+  </div>
+  <div class="cols3" style="margin-top:24px">
+    <p style="font-size:21px"><b>Short beats complete.</b> It's loaded into every request: every line costs tokens and attention.</p>
+    <p style="font-size:21px"><b>Explain why.</b> Current models follow instructions closely; a reason works better than capital letters.</p>
+    <p style="font-size:21px"><b>Keep it alive.</b> Same mistake twice? Add one line. Outdated line? Delete it.</p>
+  </div>
+  <aside class="notes">Older models needed emphasis to follow instructions; current ones follow them literally, so shouting causes over-application. Explain the reason instead.
+CLAUDE.md can exist at several levels: user-wide, project, and subfolders. Ours is project-level and about 50 lines.</aside>
+</section>
+
+<!-- ============================== 22 OUR CLAUDE.MD ============================== -->
+<section class="slide" data-section="Working well with AI" data-title="Our CLAUDE.md" data-plan="45">
+  <h2>Today's CLAUDE.md, annotated</h2>
+  <div class="cols" style="grid-template-columns:860px 1fr;gap:36px">
+<div class="mdview"><mark style="--c:#ED1C24"><span class="h"># Signal Generator (TwinCAT 3 demo)</span>
+8-channel signal generator, PLC + TwinCAT HMI, built live in front of an audience.
+What to build: `docs/SPEC.md`. How and in which order: `docs/PLAN.md`. Work one phase at a time and stop at each checkpoint.</mark>
+<mark style="--c:#3B6EA5"><span class="h">## Environment</span>
+- TwinCAT 3.1.4026, local runtime in a VM, one isolated real-time core, PlcTask 250 µs. No I/O hardware; outputs are simulated.
+- TcXaeShell is open with `SignalGenerator\SignalGenerator.sln` (TwinCAT project `SignalGenerator`, HMI project `SignalGeneratorHmi`). The audience is watching it, so work through the open IDE, not by editing project files on disk.
+- Shell is PowerShell. Git is local only.</mark>
+<mark style="--c:#7B4FA0"><span class="h">## Tools and when to use them</span>
+| Need | Use |
+| PLC code, POUs, build, error list, activate, PLC start/stop | `sysman-mcp` |
+| Read/write PLC variables, sample signals for verification | `ads-mcp` |
+| HMI pages, controls, bindings, variable mapping | `hmi-designer` (`hmi-server` for server config) |
+| Beckhoff documentation | `infosys-search` — check here before guessing an API |
+| Task cycle time, saving the solution, anything the MCP tools lack | `scripts/TcAutomation.psm1` |
+- `plc_write_code` changes code in memory only. Run `Save-TcSolution` before every commit, otherwise git sees nothing.</mark>
+<mark style="--c:#2E7D32"><span class="h">## PLC conventions</span>
+- Structured Text, Beckhoff naming: `FB_`, `I_`, `ST_`, `E_`, `GVL_`, `F_` …
+- GVLs and enums get {attribute 'qualified_only'}; enums also get {attribute 'strict'}.
+- No `__NEW` or dynamic memory in the real-time task. …
+- Check every interface reference `&lt;&gt; 0` before calling it.</mark>
+<mark style="--c:#C77700"><span class="h">## Definition of done (every phase)</span>
+1. `plc_build` reports 0 errors and no warnings in project code.
+2. Behaviour is verified on the running target over ADS … Report measured numbers, not assumptions.
+3. `Save-TcSolution`, then commit `Phase N: &lt;summary&gt;` and tag `phase-N`.</mark>
+<mark style="--c:#5A6470"><span class="h">## Boundaries</span>
+- Activation, PLC start/stop/reset and ADS writes need the presenter's approval. Ask, and say why.
+- If something fails twice the same way, stop and explain rather than trying variations.
+- Keep to the current phase. Note ideas for later in the summary.</mark></div>
+    <div class="anno">
+      <div class="an" style="--c:#ED1C24"><span class="mk"></span><div><h4>Purpose &amp; pointers</h4><p>Three lines. Details live in SPEC and PLAN, not here.</p></div></div>
+      <div class="an" style="--c:#3B6EA5"><span class="mk"></span><div><h4>Facts it can't discover</h4><p>Version, VM, cycle time, what's open, and <i>why</i> to use the IDE.</p></div></div>
+      <div class="an" style="--c:#7B4FA0"><span class="mk"></span><div><h4>Tool map</h4><p>Which of 121 tools to use for what, plus the one trap we found.</p></div></div>
+      <div class="an" style="--c:#2E7D32"><span class="mk"></span><div><h4>Conventions</h4><p>Only the ones that differ from what the model would do anyway.</p></div></div>
+      <div class="an" style="--c:#C77700"><span class="mk"></span><div><h4>Definition of done</h4><p>Measurable: 0 errors, measured numbers, a commit.</p></div></div>
+      <div class="an" style="--c:#5A6470"><span class="mk"></span><div><h4>Boundaries</h4><p>Human approval for the runtime. Stop instead of flailing.</p></div></div>
+    </div>
+  </div>
+  <aside class="notes">About 50 lines, abbreviated here. Open the real file in the editor if people want to see all of it.
+Note what is NOT in it: no explanation of SOLID, no generic coding advice, no waveform list. Those are in the spec or the model already knows them.</aside>
+</section>
+
+<!-- ============================== 23 PROMPT COMPARE ============================== -->
+<section class="slide" data-section="Working well with AI" data-title="Poor vs good prompt" data-plan="47">
+  <h2>Same request, two prompts</h2>
+  <div class="seg-toggle"><button id="pPoor" class="on">Poor prompt</button><button id="pGood">Good prompt</button></div>
+  <div id="pPoorBox">
+    <div class="pbox" style="font-size:34px">Make me a signal generator in TwinCAT.</div>
+    <div class="result"><h3>What the model has to guess</h3><ul>
+      <li>Which waveforms, how many channels, which parameters, which cycle time?</li>
+      <li>Code as text in the chat, or written into the open project?</li>
+      <li>Design style, naming, error handling?</li>
+      <li>When is it done? How would anyone know it works?</li></ul>
+      <p style="margin-top:10px"><b>Result:</b> plausible-looking code that is probably not what you needed, and several rounds of corrections.</p></div>
+  </div>
+  <div id="pGoodBox" style="display:none">
+    <div class="pbox">
+      <div class="pline"><span class="ptag" style="background:var(--red)">Goal</span><span>Build an 8-channel signal generator for TwinCAT Scope demos. No hardware; outputs are simulated.</span></div>
+      <div class="pline"><span class="ptag" style="background:var(--blue)">Context</span><span>Read CLAUDE.md and docs/SPEC.md. TcXaeShell is open; use sysman-mcp for PLC work.</span></div>
+      <div class="pline"><span class="ptag" style="background:#7B4FA0">Requirements</span><span>Sine, square (duty), triangle, sawtooth, noise; amplitude, offset, frequency, phase; 250 µs task.</span></div>
+      <div class="pline"><span class="ptag" style="background:#2E7D32">Constraints</span><span>Interfaces and SOLID; no dynamic memory in the real-time task; Beckhoff naming.</span></div>
+      <div class="pline"><span class="ptag" style="background:#C77700">Done when</span><span>0 build errors; a 10 Hz sine measured over ADS has a 100 ms period ±2%; committed.</span></div>
+      <div class="pline"><span class="ptag" style="background:#5A6470">Process</span><span>Before writing code, ask me about anything unclear, then propose a plan.</span></div>
+    </div>
+  </div>
+  <aside class="notes">Toggle between the two. The good prompt isn't long; it's specific: goal, context (point to files rather than pasting), requirements, constraints, a measurable definition of done, and the process ("ask me first").
+The "ask me first" line is how today's spec came about. My original prompt asked Claude to quiz me before writing code.</aside>
+</section>
+
+<!-- ============================== 24 PROMPT HABITS ============================== -->
+<section class="slide" data-section="Working well with AI" data-title="Prompting habits" data-plan="49">
+  <h2>Prompting habits that pay off</h2>
+  <div class="habits">
+    <div class="card plain"><h3>1 · Say what <i>and why</i></h3><p>"Use 250 µs because we sample in Scope" beats "use 250 µs".</p></div>
+    <div class="card plain"><h3>2 · Point to files, don't paste</h3><p>"Read docs/SPEC.md" keeps prompts short and the source of truth in one place.</p></div>
+    <div class="card plain"><h3>3 · Define done, measurably</h3><p>Build clean, a value measured, a test passing. Not "make it work".</p></div>
+    <div class="card plain"><h3>4 · Ask for questions first</h3><p>"Quiz me before writing code." The cheapest bug fix is a question.</p></div>
+    <div class="card plain"><h3>5 · One phase at a time</h3><p>Small steps with checkpoints. Review, then continue.</p></div>
+    <div class="card plain"><h3>6 · Let it check its own work</h3><p>Give it tools to build, run and measure, then require it to report numbers.</p></div>
+    <div class="card plain"><h3>7 · Correct precisely</h3><p>"Wrong: the duty cycle is inverted" beats "that's not right".</p></div>
+    <div class="card plain"><h3>8 · Fresh session for new tasks</h3><p>Less noise, fewer tokens. The files carry the memory.</p></div>
+  </div>
+  <aside class="notes">Pick two or three to emphasize, depending on time. Numbers 4 and 6 matter most for PLC work.</aside>
+</section>
+
+<!-- ============================== 25 ENVIRONMENT ============================== -->
+<section class="slide" data-section="Working well with AI" data-title="Our environment" data-plan="51">
+  <h2>How Claude Code plugs into the Beckhoff toolchain</h2>
+  <div class="arch" style="margin-top:20px">
+    <div class="node"><h4>You</h4><p>Prompts, reviews, approvals</p></div>
+    <div class="arrow">⇄</div>
+    <div class="node cc"><h4>Claude Code</h4><p>Terminal next to TcXaeShell. Reads CLAUDE.md, runs the agent loop, enforces permissions.</p></div>
+    <div class="arrow">⇄</div>
+    <div class="rt">
+      <div class="rr"><div class="a">sysman-mcp</div><div class="ar">→</div><div class="b">TcXaeShell: PLC code, build, activate</div></div>
+      <div class="rr"><div class="a">ads-mcp</div><div class="ar">→</div><div class="b">Runtime: variables, signal sampling</div></div>
+      <div class="rr"><div class="a">hmi-designer / -server</div><div class="ar">→</div><div class="b">HMI engineering server (WebSocket)</div></div>
+      <div class="rr"><div class="a">infosys-search</div><div class="ar">→</div><div class="b">Beckhoff documentation</div></div>
+      <div class="rr"><div class="a ps">PowerShell + AI</div><div class="ar">→</div><div class="b">Automation Interface: cycle time, save</div></div>
+      <div class="rr"><div class="a git">git</div><div class="ar">→</div><div class="b">Checkpoint after every phase</div></div>
+    </div>
+  </div>
+  <div class="cols3" style="margin-top:40px">
+    <div class="card"><h3>Edits in the IDE</h3><p>Code is written <b>through</b> TcXaeShell, so you see every POU appear, exactly as if a colleague were typing.</p></div>
+    <div class="card"><h3>Closed loop</h3><p>Build errors, the task's real cycle timing and sampled signals all flow back to the model.</p></div>
+    <div class="card blue"><h3>Two paths in</h3><p>MCP for the common jobs, the Automation Interface for everything else.</p></div>
+  </div>
+  <aside class="notes">This is the integration we will use. The important point vs. a chat window: the agent can act (build, activate, measure) and see the result, so it can verify its own work.
+The PowerShell module (TcAutomation.psm1) was written by Claude during preparation, when it found that the MCP tools don't save to disk.</aside>
+</section>
+
+<!-- ============================== 26 GUARDRAILS ============================== -->
+<section class="slide" data-section="Working well with AI" data-title="Guardrails" data-plan="53">
+  <h2>Guardrails: autonomy where it's safe, a human where it matters</h2>
+  <div class="cols3">
+    <div class="card blue"><h3>Allowed automatically</h3><ul>
+      <li>Read the project &amp; docs</li><li>Create and edit POUs</li><li>Build, read the error list</li><li>Read variables, sample signals</li><li>Build HMI pages</li></ul></div>
+    <div class="card" style="border-left-color:#C77700"><h3>Asks first</h3><ul>
+      <li>Activate configuration</li><li>Start / stop / reset PLC</li><li>Write PLC variables</li><li>Delete POUs or tree items</li></ul></div>
+    <div class="card"><h3>Never</h3><ul>
+      <li>Restart the target</li><li>Change ADS routes</li><li>Clear the HMI project</li><li>Run arbitrary code in the HMI server</li></ul></div>
+  </div>
+  <div class="cols" style="margin-top:30px">
+    <p><b>Checkpoints:</b> every phase ends with a git commit and tag. Any step can be undone; a rehearsal run gives a fallback for every phase.</p>
+    <p><b>Rule of thumb:</b> nothing that can move a machine happens without a person clicking "yes".</p>
+  </div>
+  <aside class="notes">These rules are in .claude/settings.json in the project: allow, ask and deny lists. The model can't override them.
+During the live build you'll see approval prompts when it wants to activate. That's by design.</aside>
+</section>
+
+<!-- ============================== 27 SPEC & PLAN ============================== -->
+<section class="slide" data-section="Working well with AI" data-title="Spec & plan" data-plan="54">
+  <h2>The spec and the plan we'll build from</h2>
+  <div class="cols">
+    <div class="card"><h3>docs/SPEC.md: <i>what</i></h3><ul>
+      <li>8 channels, 250 µs, phase-continuous</li>
+      <li>11 waveforms incl. sweep, damped sine, table</li>
+      <li>Fault injection: noise, spikes, drift, dropout, quantization</li>
+      <li>SOLID design with interfaces, no dynamic memory</li>
+      <li>HMI: overview, channel detail, self-test, help</li>
+      <li>Measurable acceptance criteria</li></ul></div>
+    <div class="card blue"><h3>docs/PLAN.md: <i>how</i></h3><ul>
+      <li>6 phases, each with a one-line prompt</li>
+      <li>Interfaces and types defined up front</li>
+      <li>Time budget per phase</li>
+      <li>Checkpoint: build → save → commit → tag</li>
+      <li>Fallback tag for every phase</li>
+      <li>Phase 6: extend it with one prompt</li></ul></div>
+  </div>
+  <p style="margin-top:28px;font-size:28px">→ Switch to the editor and open <code>docs/SPEC.md</code> and <code>docs/PLAN.md</code>.</p>
+  <aside class="notes">Show the real files briefly (2-3 minutes). Scroll SPEC to the SOLID table and the acceptance criteria; scroll PLAN to the phase table and the Phase 1 interfaces.
+Then go back to the slides and on to the live build.</aside>
+</section>
+
+<!-- ============================== 28 DIVIDER LIVE ============================== -->
+<section class="slide divider" data-section="Live build" data-title="Section: Live build" data-plan="55">
+  <div class="num">PART 4</div>
+  <h1>Live build</h1>
+  <p>Phase 1 has been running while we talked. Let's see what it did.</p>
+  <div class="time">≈ 50 min</div>
+  <aside class="notes">Switch to TcXaeShell + Claude Code. Phase 1 should be at its checkpoint by now.</aside>
+</section>
+
+<!-- ============================== 29 PHASE OVERVIEW ============================== -->
+<section class="slide" data-section="Live build" data-title="Phase overview" data-plan="56">
+  <h2>Six phases, one prompt each</h2>
+  <table class="phtable">
+    <tr><th>Phase</th><th>What</th><th>Prompt</th><th>Budget</th></tr>
+    <tr><td><b>1</b></td><td>PLC scaffold, interfaces, Tier 1 waveforms, channels</td><td class="m">Read docs/PLAN.md and execute Phase 1.</td><td>done during slides</td></tr>
+    <tr><td><b>2</b></td><td>Activate, run, measure signals over ADS, Scope</td><td class="m">Execute Phase 2.</td><td>8 min</td></tr>
+    <tr><td><b>3</b></td><td>Fault injection, more waveforms, presets, self-test</td><td class="m">Execute Phase 3.</td><td>12 min</td></tr>
+    <tr><td><b>4</b></td><td>HMI: overview, channel detail, self-test pages</td><td class="m">Execute Phase 4.</td><td>15 min</td></tr>
+    <tr><td><b>5</b></td><td>User guide + HMI help page</td><td class="m">Execute Phase 5.</td><td>6 min</td></tr>
+    <tr><td><b>6</b></td><td>Add a new waveform with one prompt</td><td class="m">(improvised)</td><td>5 min</td></tr>
+  </table>
+  <aside class="notes">Quick orientation. The short prompts work because the plan holds the details. If any phase overruns, restore the rehearsal checkpoint and move on.</aside>
+</section>
+
+<!-- ============================== 30 PHASE 1 REVIEW ============================== -->
+<section class="slide" data-section="Live build" data-title="Phase 1: review" data-plan="57">
+  <div class="phase-top"><h2 style="margin:0">Phase 1: what happened while we talked</h2>
+    <div class="ptimer" data-budget="5"><span class="pt">00:00</span><span class="small">/ 5:00</span><button class="btn ghost">Start</button></div></div>
+  <div class="cols">
+    <div><h3>Show</h3><ul class="watch">
+      <li>The PLC tree in TcXaeShell: folders, interfaces, waveforms</li>
+      <li><code>I_Waveform</code> and <code>FB_SignalChannel.M_SelectWaveform</code>: SOLID in practice</li>
+      <li>Claude's checkpoint summary in the terminal</li>
+      <li><code>git log --oneline</code>: the commit and tag</li>
+      <li><code>/usage</code>: what the session consumed so far</li></ul></div>
+    <div class="card blue"><h3>Ask the room</h3><ul>
+      <li>How long would this take by hand?</li>
+      <li>Did it follow our naming conventions?</li>
+      <li>How many build errors did it fix by itself? (scroll the terminal)</li></ul></div>
+  </div>
+  <div class="fallback">If Phase 1 didn't finish: <code>./scripts/Restore-Checkpoint.ps1 -Tag rehearsal/phase-1</code>, then continue with Phase 2.</div>
+  <aside class="notes">Don't spend more than 5 minutes here. The interesting part is that it found and fixed its own build errors.</aside>
+</section>
+
+<!-- ============================== 31 PHASE 2 ============================== -->
+<section class="slide" data-section="Live build" data-title="Phase 2: run & measure" data-plan="62">
+  <div class="phase-top"><h2 style="margin:0">Phase 2: activate, run, measure</h2>
+    <div class="ptimer" data-budget="8"><span class="pt">00:00</span><span class="small">/ 8:00</span><button class="btn ghost">Start</button></div></div>
+  <div class="term small-term" style="margin-bottom:26px"><button class="cp" data-copy="Execute Phase 2.">Copy</button><span class="pr">&gt;</span> Execute Phase 2.</div>
+  <div class="cols">
+    <div><h3>Watch for</h3><ul class="watch">
+      <li><b>Approval prompt</b> before activation: a human decides</li>
+      <li>It reads the task's real execution time</li>
+      <li>It writes test signals and <b>samples them over ADS</b></li>
+      <li>A table of measured period, peak, mean, duty</li></ul></div>
+    <div class="card blue"><h3>Then: TwinCAT Scope</h3><p>Open <code>scope/SignalGenerator.tcscopex</code> and start recording. Six waveforms live on screen.</p></div>
+  </div>
+  <div class="fallback">Fallback: <code>./scripts/Restore-Checkpoint.ps1 -Tag rehearsal/phase-2</code></div>
+  <aside class="notes">The measurement table is the proof the agent checked its own work with real numbers, not just "it compiles".
+Opening Scope is the big visual moment. Take your time there.</aside>
+</section>
+
+<!-- ============================== 32 PHASE 3 ============================== -->
+<section class="slide" data-section="Live build" data-title="Phase 3: fault injection" data-plan="70">
+  <div class="phase-top"><h2 style="margin:0">Phase 3: fault injection, more waveforms, self-test</h2>
+    <div class="ptimer" data-budget="12"><span class="pt">00:00</span><span class="small">/ 12:00</span><button class="btn ghost">Start</button></div></div>
+  <div class="term small-term" style="margin-bottom:26px"><button class="cp" data-copy="Execute Phase 3.">Copy</button><span class="pr">&gt;</span> Execute Phase 3.</div>
+  <div class="cols">
+    <div><h3>Watch for</h3><ul class="watch">
+      <li>New waveforms added <b>without touching existing ones</b> (open/closed)</li>
+      <li>Modifiers: noise, spikes, drift, dropout, quantization</li>
+      <li>Presets: 3-phase 50 Hz, noisy sensor, sweep</li>
+      <li>A self-test written by the AI, run on the target</li></ul></div>
+    <div class="card blue"><h3>In Scope</h3><p>Apply the <b>Noisy sensor</b> preset: a realistic sensor signal for testing filters or Analytics, generated on demand.</p></div>
+  </div>
+  <div class="fallback">Fallback: <code>./scripts/Restore-Checkpoint.ps1 -Tag rehearsal/phase-3</code></div>
+  <aside class="notes">Sales angle: fault injection makes the generator a test tool. Customers can test filters, limit monitoring or Analytics against realistic bad signals.
+While it works, explain the self-test: no test framework installed, so the AI wrote its own test function block.</aside>
+</section>
+
+<!-- ============================== 33 PHASE 4 ============================== -->
+<section class="slide" data-section="Live build" data-title="Phase 4: HMI" data-plan="82">
+  <div class="phase-top"><h2 style="margin:0">Phase 4: the HMI</h2>
+    <div class="ptimer" data-budget="15"><span class="pt">00:00</span><span class="small">/ 15:00</span><button class="btn ghost">Start</button></div></div>
+  <div class="term small-term" style="margin-bottom:26px"><button class="cp" data-copy="Execute Phase 4.">Copy</button><span class="pr">&gt;</span> Execute Phase 4.</div>
+  <div class="cols">
+    <div><h3>Watch for</h3><ul class="watch">
+      <li>A <b>layout preview screenshot</b> before anything is built</li>
+      <li>Variables mapped automatically from the PLC</li>
+      <li>Pages and controls appearing in the HMI designer</li>
+      <li>It changes a value in the HMI and checks the PLC over ADS</li></ul></div>
+    <div class="card blue"><h3>Different MCP server, same agent</h3><p>The hmi-designer server runs inside the HMI engineering server. The agent switches tools as needed.</p></div>
+  </div>
+  <div class="fallback">Fallback: <code>./scripts/Restore-Checkpoint.ps1 -Tag rehearsal/phase-4</code></div>
+  <aside class="notes">Longest phase. If it runs long, narrate the binding approach: one edit structure in the PLC keeps the channel page simple.
+Open LiveView at the end and change a channel's frequency. It shows in Scope at the same time.</aside>
+</section>
+
+<!-- ============================== 34 PHASE 5 ============================== -->
+<section class="slide" data-section="Live build" data-title="Phase 5: documentation" data-plan="97">
+  <div class="phase-top"><h2 style="margin:0">Phase 5: documentation</h2>
+    <div class="ptimer" data-budget="6"><span class="pt">00:00</span><span class="small">/ 6:00</span><button class="btn ghost">Start</button></div></div>
+  <div class="term small-term" style="margin-bottom:26px"><button class="cp" data-copy="Execute Phase 5.">Copy</button><span class="pr">&gt;</span> Execute Phase 5.</div>
+  <div class="cols">
+    <div><h3>Watch for</h3><ul class="watch">
+      <li>It reads <b>the delivered code</b>, not just the spec</li>
+      <li>docs/USER_GUIDE.md: quick start, every parameter, troubleshooting</li>
+      <li>The same content as a <b>Help page in the HMI</b></li></ul></div>
+    <div class="card blue"><h3>Why this matters</h3><p>Documentation is usually what's missing. Here it costs a minute and matches the code.</p></div>
+  </div>
+  <div class="fallback">Fallback: <code>./scripts/Restore-Checkpoint.ps1 -Tag rehearsal/phase-5</code></div>
+  <aside class="notes">Open the generated USER_GUIDE.md in the editor (Markdown preview) and the Help page in LiveView.</aside>
+</section>
+
+<!-- ============================== 35 PHASE 6 ============================== -->
+<section class="slide" data-section="Live build" data-title="Phase 6: one-prompt extension" data-plan="103">
+  <div class="phase-top"><h2 style="margin:0">Phase 6: extend it with one prompt</h2>
+    <div class="ptimer" data-budget="5"><span class="pt">00:00</span><span class="small">/ 5:00</span><button class="btn ghost">Start</button></div></div>
+  <div class="term small-term" style="margin-bottom:26px;font-size:22px"><button class="cp" data-copy="Add a Trapezoid waveform with adjustable rise, hold and fall time. Follow the existing patterns, build, activate and show it on CH7.">Copy</button><span class="pr">&gt;</span> Add a Trapezoid waveform with adjustable rise, hold and fall time. Follow the existing patterns, build, activate and show it on CH7.</div>
+  <div class="cols">
+    <div><h3>Expected footprint</h3><ul class="watch">
+      <li>1 new function block</li><li>1 enum value, 1 factory line</li><li>Shape parameters, HMI option, guide entry</li><li><b>0 changes</b> to existing waveforms</li></ul></div>
+    <div class="card"><h3>The point</h3><p>Good structure (SOLID) and good instructions make the next change small, for a person <i>and</i> for an AI.</p></div>
+  </div>
+  <aside class="notes">Optionally let the audience pick the waveform (exponential, staircase, heartbeat…). Show git diff --stat afterwards to prove the footprint.</aside>
+</section>
+
+<!-- ============================== 36 RECAP ============================== -->
+<section class="slide" data-section="Wrap-up" data-title="Recap: what it took" data-plan="108">
+  <h2>What did it take?</h2>
+  <p class="small" style="margin-top:-14px">Click a value to fill in today's numbers.</p>
+  <div class="recap">
+    <div class="stat"><div class="v" contenteditable="true">—</div><div class="k">wall-clock time</div></div>
+    <div class="stat hl"><div class="v" contenteditable="true">—</div><div class="k">tokens processed (/usage)</div></div>
+    <div class="stat hb"><div class="v" contenteditable="true">—</div><div class="k">API-equivalent cost</div></div>
+    <div class="stat"><div class="v" contenteditable="true">—</div><div class="k">POUs written</div></div>
+    <div class="stat"><div class="v" contenteditable="true">—</div><div class="k">build errors fixed by itself</div></div>
+    <div class="stat"><div class="v" contenteditable="true">—</div><div class="k">human approvals</div></div>
+  </div>
+  <p style="margin-top:30px">Preparation (spec, plan, CLAUDE.md, rehearsal) took longer than the build itself, <b>and that's the point</b>.</p>
+  <aside class="notes">Fill in numbers from the session: /usage (or /cost) in Claude Code, git log, and the terminal history.
+Compare with what a human would bill for the same scope.</aside>
+</section>
+
+<!-- ============================== 37 TAKEAWAYS ============================== -->
+<section class="slide" data-section="Wrap-up" data-title="Takeaways & Q&A" data-plan="112">
+  <h2>Takeaways</h2>
+  <div class="cols" style="gap:24px 50px">
+    <div class="card"><h3>Tokens are the currency</h3><p>What the model reads, writes, remembers and costs, all measured in tokens.</p></div>
+    <div class="card"><h3>Agents loop</h3><p>Predict → act through tools → observe → repeat. MCP gives them hands in TwinCAT.</p></div>
+    <div class="card blue"><h3>Cost scales with context</h3><p>Subscription for steady individual use; API through the gateway for company-wide use.</p></div>
+    <div class="card blue"><h3>Think first</h3><p>Spec, plan and CLAUDE.md before code. Short, specific prompts with a measurable "done".</p></div>
+    <div class="card plain" style="grid-column:span 2;text-align:center"><h3 style="font-size:40px;margin:6px 0">Questions?</h3></div>
+  </div>
+  <aside class="notes">Leave at least 5 minutes for Q&amp;A. Likely questions: data privacy (what is sent to the provider; the gateway helps here), licensing of AI-generated code, accuracy and liability, which TwinCAT versions the MCP servers support.</aside>
+</section>
+
+<div id="progress"></div>
+<div id="hud"><span id="hudClock"></span><span id="hudCount"></span></div>
+<div id="overlay"></div>
+<div id="blank"></div>
+</div>
+
+<div id="pv"></div>
+
+<script>
+(function(){
+"use strict";
+const LOGO = '<svg viewBox="0 0 219.4 65.854" xmlns="http://www.w3.org/2000/svg"><g transform="matrix(1.3333 0 0 -1.3333 14.967 51.067)" fill="#ed1c24"><path d="m6.0617 11.723c2.5723-0.1023 4.2871-0.0339 4.2871-3.0105 0-3.4555-1.2687-3.25-4.2871-3.3184zm0 10.093c2.1266 0 3.8758 0.1024 3.8758-2.4289 0-3.0449-1.2348-2.8738-3.8758-3.0449zm2.4695-21.04c4.9046 0 7.8542 2.2238 7.8542 7.4238 0 3.1821-0.5832 4.5504-3.3269 6.1242v0.0684c2.0922 1.1289 2.9152 3.1473 2.9152 5.4051 0 5.166-3.5668 6.6371-8.1285 6.6371h-7.8203v-25.659h8.5062" fill-rule="evenodd"/><path d="m33.109 0.77539v5.132h-8.1977v5.5422h7.5461v5.1317h-7.5461v4.721h7.786v5.1317h-13.822v-25.659h14.234"/><path d="m51.847 17.471v2.1555c0 5.234-3.0867 7.4238-8.2317 7.4238-5.5222 0-8.0945-2.6004-8.0945-8.1766v-10.537c0-5.2344 2.1609-8.1766 7.7172-8.1766 6.1738 0 8.7121 3.0789 8.7121 7.4926v3.1469h-6.0367v-2.3262c0-1.5734-0.1715-3.6945-2.2293-3.6945-1.5781 0-2.161 0.85507-2.161 2.2918l0.0344 12.693c0 1.6766 0.4457 2.7023 2.3321 2.6684 1.132 0 1.921-1.129 1.921-3.3184v-1.6422h6.0364"/><path d="m60.51 0.77539v6.3293l1.3375 2.6 3.3269-8.9293h6.3797l-5.8309 14.335 5.4879 11.324h-6.1738l-4.459-10.264h-0.0683v10.264h-6.0368v-25.659h6.0368"/><path d="m79.188 0.77539v10.674h4.1844v-10.674h6.0367v25.659h-6.0367v-9.8527h-4.1844v9.8527h-6.0363v-25.659h6.0363"/><path d="m102.22 8.4387c0-1.4707-0.137-3.6602-2.093-3.6602-1.9546 0-2.1948 2.1894-2.1948 3.6602v10.537c0 1.5738 0.2402 3.4555 2.1608 3.4555 1.99 0 2.127-1.8817 2.127-3.4555zm6.036 10.948c0 4.9262-2.846 7.6633-8.129 7.6633-5.2816 0-8.2312-2.7371-8.2312-7.6633v-10.435c0-5.7816 2.1266-8.7922 8.2312-8.7922 6.106 0 8.129 3.0105 8.129 8.7922v10.435" fill-rule="evenodd"/><path d="m117.02 0.77539v10.845h7.512v5.1316h-7.512v4.55h8.163v5.1317h-14.199v-25.659h6.036"/><path d="m133.91 0.77539v10.845h7.512v5.1316h-7.512v4.55h8.163v5.1317h-14.199v-25.659h6.036"/></g></svg>';
+
+const isPresenter = new URLSearchParams(location.search).has("presenter");
+const revealAll = new URLSearchParams(location.search).has("reveal"); // ?reveal shows all steps (for checking layouts)
+if (revealAll) document.body.classList.add("reveal");
+const stage = document.getElementById("stage");
+const slides = Array.from(document.querySelectorAll(".slide"));
+let idx = 0, timerStart = null, presenterWin = null;
+
+/* ---------- chrome ---------- */
+slides.forEach(s => {
+  if (s.classList.contains("no-chrome")) return;
+  const h = document.createElement("div");
+  h.className = "slide-head";
+  h.innerHTML = '<span class="sec">' + (s.dataset.section || "") + "</span>" + LOGO;
+  s.prepend(h);
+});
+const titleLogo = document.createElement("div");
+titleLogo.style.cssText = "position:absolute;right:70px;top:56px;width:230px;z-index:2";
+titleLogo.innerHTML = LOGO;
+slides[0].appendChild(titleLogo);
+
+function fit(){
+  const s = Math.min(window.innerWidth / 1600, window.innerHeight / 900);
+  stage.style.transform = "translate(-50%,-50%) scale(" + s + ")";
+}
+window.addEventListener("resize", fit); fit();
+
+/* ---------- navigation & steps ---------- */
+function stepEls(s){ return Array.from(s.querySelectorAll("[data-step]")); }
+function maxStep(s){ return stepEls(s).reduce((m, e) => Math.max(m, +e.dataset.step), 0); }
+function setStep(n){
+  const s = slides[idx]; s._step = n;
+  stepEls(s).forEach(e => e.classList.toggle("shown", +e.dataset.step <= n));
+  sync();
+}
+function go(n, toEnd){
+  if (n < 0 || n >= slides.length) return;
+  slides[idx].classList.remove("active");
+  idx = n;
+  const s = slides[idx];
+  s.classList.add("active");
+  setStep(toEnd || revealAll ? maxStep(s) : 0);
+  history.replaceState(null, "", "#" + (idx + 1));
+  hud();
+  s.dispatchEvent(new CustomEvent("enter"));
+}
+function next(){ const s = slides[idx]; if ((s._step || 0) < maxStep(s)) setStep((s._step || 0) + 1); else go(idx + 1); }
+function prev(){ const s = slides[idx]; if ((s._step || 0) > 0) setStep(s._step - 1); else go(idx - 1, true); }
+
+function fmt(ms){
+  const t = Math.max(0, Math.floor(ms / 1000));
+  const h = Math.floor(t / 3600), m = Math.floor((t % 3600) / 60), sec = t % 60;
+  return (h ? h + ":" + String(m).padStart(2, "0") : String(m).padStart(2, "0")) + ":" + String(sec).padStart(2, "0");
+}
+function hud(){
+  document.getElementById("progress").style.width = ((idx + 1) / slides.length * 100) + "%";
+  document.getElementById("hudCount").textContent = (idx + 1) + " / " + slides.length;
+  const plan = +(slides[idx].dataset.plan || 0);
+  const c = document.getElementById("hudClock");
+  if (timerStart){
+    const el = Date.now() - timerStart, late = el / 60000 - plan > 5;
+    c.innerHTML = "⏱ " + fmt(el) + " · plan " + fmt(plan * 60000);
+    c.className = late ? "late" : "";
+  } else c.textContent = "T = start timer · plan " + fmt(plan * 60000);
+  const isDiv = slides[idx].classList.contains("divider");
+  document.getElementById("hud").style.color = isDiv ? "#fff" : "";
+}
+setInterval(hud, 1000);
+
+function typing(e){ const t = e.target; return t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName); }
+document.addEventListener("keydown", e => {
+  if (typing(e)) { if (e.key === "Escape") e.target.blur(); return; }
+  const k = e.key;
+  if (["ArrowRight","PageDown"," "].includes(k)) { e.preventDefault(); next(); }
+  else if (["ArrowLeft","PageUp"].includes(k)) { e.preventDefault(); prev(); }
+  else if (k === "Home") go(0);
+  else if (k === "End") go(slides.length - 1);
+  else if (k === "f" || k === "F") { if (!document.fullscreenElement) document.documentElement.requestFullscreen(); else document.exitFullscreen(); }
+  else if (k === "t") { if (!timerStart) timerStart = Date.now(); hud(); sync(); }
+  else if (k === "T") { timerStart = null; hud(); sync(); }
+  else if (k === "b" || k === "B" || k === ".") { const b = document.getElementById("blank"); b.style.display = b.style.display === "block" ? "none" : "block"; }
+  else if (k === "m" || k === "M" || k === "?") toggleOverlay();
+  else if (k === "p" || k === "P") openPresenter();
+  else if (k === "Escape") document.getElementById("overlay").style.display = "none";
+});
+stage.addEventListener("click", e => {
+  if (e.target.closest("button,a,input,select,textarea,[contenteditable],.chartbox,.tok-out,#overlay")) return;
+  if (e.clientX > window.innerWidth * 0.8) next();
+});
+
+/* ---------- overlay: slide menu + keys ---------- */
+function toggleOverlay(){
+  const o = document.getElementById("overlay");
+  if (o.style.display === "block") { o.style.display = "none"; return; }
+  let html = "<h2>Slides</h2>", sec = null;
+  slides.forEach((s, i) => {
+    if (s.dataset.section !== sec) { if (sec !== null) html += "</div>"; sec = s.dataset.section; html += '<div class="grp"><b>' + sec + "</b>"; }
+    html += '<a data-go="' + i + '">' + (i + 1) + ". " + s.dataset.title + "</a>";
+  });
+  html += "</div><h2 style='margin-top:30px'>Keys</h2><div class='keys'>" +
+    "<div><kbd>→</kbd>next / reveal step</div><div><kbd>←</kbd>back</div><div><kbd>T</kbd>start timer (Shift+T resets)</div>" +
+    "<div><kbd>P</kbd>presenter window with notes</div><div><kbd>F</kbd>fullscreen</div><div><kbd>B</kbd>blank screen</div>" +
+    "<div><kbd>M</kbd>this menu</div><div><kbd>Esc</kbd>close</div></div>";
+  o.innerHTML = html; o.style.display = "block";
+  o.querySelectorAll("[data-go]").forEach(a => a.onclick = () => { o.style.display = "none"; go(+a.dataset.go); });
+}
+
+/* ---------- presenter window ---------- */
+function openPresenter(){
+  presenterWin = window.open(location.href.split("#")[0].split("?")[0] + "?presenter", "llm-presenter", "width=1150,height=760");
+  setTimeout(sync, 800);
+}
+function sync(){
+  if (presenterWin && !presenterWin.closed) presenterWin.postMessage({ type: "state", idx: idx, step: slides[idx]._step || 0, timerStart: timerStart }, "*");
+}
+window.addEventListener("message", e => {
+  const d = e.data || {};
+  if (d.type === "nav") { if (d.action === "next") next(); else if (d.action === "prev") prev(); else if (d.action === "timer") { if (!timerStart) timerStart = Date.now(); hud(); sync(); } }
+  else if (d.type === "hello") { presenterWin = e.source; sync(); }
+});
+
+if (isPresenter){
+  document.body.classList.add("presenter");
+  const pv = document.getElementById("pv");
+  let pState = { idx: 0, timerStart: null };
+  const send = a => window.opener && window.opener.postMessage({ type: "nav", action: a }, "*");
+  function renderPv(){
+    const s = slides[pState.idx], n = slides[pState.idx + 1];
+    const notes = (s.querySelector(".notes") || {}).textContent || "";
+    const el = pState.timerStart ? Date.now() - pState.timerStart : 0;
+    pv.innerHTML = '<div><div class="pv-sec">' + s.dataset.section + " · slide " + (pState.idx + 1) + " / " + slides.length + "</div><h1>" + s.dataset.title +
+      '</h1><div class="pv-notes"></div></div><div class="pv-side"><div class="pv-clock">' + (pState.timerStart ? fmt(el) : "--:--") +
+      '</div><div class="pv-plan">planned: ' + fmt((+s.dataset.plan || 0) * 60000) + '</div><button data-a="prev">◀ Back</button><button data-a="next">Next ▶</button><button data-a="timer">Start timer</button>' +
+      '<div class="pv-next"><b>Next:</b> ' + (n ? n.dataset.title : "end") + "</div></div>";
+    pv.querySelector(".pv-notes").textContent = notes.trim();
+    pv.querySelectorAll("button").forEach(b => b.onclick = () => send(b.dataset.a));
+  }
+  window.addEventListener("message", e => { if (e.data && e.data.type === "state") { pState = e.data; renderPv(); } });
+  document.addEventListener("keydown", e => {
+    if (["ArrowRight","PageDown"," "].includes(e.key)) { e.preventDefault(); send("next"); }
+    else if (["ArrowLeft","PageUp"].includes(e.key)) { e.preventDefault(); send("prev"); }
+  }, true);
+  setInterval(() => { if (pState.timerStart) { const c = pv.querySelector(".pv-clock"); if (c) c.textContent = fmt(Date.now() - pState.timerStart); } }, 1000);
+  renderPv();
+  if (window.opener) window.opener.postMessage({ type: "hello" }, "*");
+}
+
+/* ---------- copy buttons ---------- */
+document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click", () => {
+  const text = b.dataset.copy;
+  const done = () => { b.textContent = "Copied ✓"; setTimeout(() => b.textContent = "Copy", 1500); };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+  function fallback(){ const t = document.createElement("textarea"); t.value = text; document.body.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); done(); }
+}));
+
+/* ---------- hero waves ---------- */
+(function(){
+  const c = document.getElementById("hero"), ctx = c.getContext("2d");
+  const noise = Array.from({ length: 2000 }, () => Math.random() * 2 - 1);
+  const W = [
+    { y: 720, a: 55, s: 1.0, k: 150, f: x => Math.sin(x), col: "rgba(237,28,36,.95)", w: 4 },
+    { y: 720, a: 55, s: 1.0, k: 150, f: x => Math.sin(x + 2.094), col: "rgba(237,28,36,.35)", w: 3 },
+    { y: 720, a: 55, s: 1.0, k: 150, f: x => Math.sin(x + 4.189), col: "rgba(237,28,36,.18)", w: 3 },
+    { y: 830, a: 20, s: 0.7, k: 90, f: x => Math.sign(Math.sin(x)), col: "rgba(59,110,165,.45)", w: 2.5 },
+    { y: 830, a: 20, s: 0.7, k: 90, f: x => 2 / Math.PI * Math.asin(Math.sin(x)), col: "rgba(90,100,112,.35)", w: 2.5 },
+    { y: 830, a: 20, s: 0.7, k: 90, f: x => (((x / Math.PI) % 2) + 2) % 2 - 1, col: "rgba(90,100,112,.22)", w: 2 }
+  ];
+  let t = 0;
+  function frame(){
+    if (slides[idx] === slides[0]) {
+      ctx.clearRect(0, 0, 1600, 900);
+      W.forEach(w => {
+        ctx.beginPath(); ctx.strokeStyle = w.col; ctx.lineWidth = w.w;
+        for (let x = 0; x <= 1600; x += 2) { const y = w.y - w.a * w.f(x / w.k * Math.PI - t * w.s); x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+        ctx.stroke();
+      });
+      ctx.beginPath(); ctx.strokeStyle = "rgba(90,100,112,.25)"; ctx.lineWidth = 1.5;
+      const off = Math.floor(t * 40);
+      for (let x = 0; x <= 1600; x += 4) { const y = 878 + 8 * noise[(x / 4 + off) % noise.length]; x ? ctx.lineTo(x, y) : ctx.moveTo(x, y); }
+      ctx.stroke();
+      t += 0.012;
+    }
+    requestAnimationFrame(frame);
+  }
+  frame();
+})();
+
+/* ---------- next-token demo ---------- */
+(function(){
+  const START = "TwinCAT 3 turns any";
+  const STEPS = [
+    [[" PC", .71], [" Windows", .12], [" industrial", .09], [" computer", .05]],
+    [[" into", .83], [" in", .06], ["-based", .05], [" with", .03]],
+    [[" a", .88], [" an", .05], [" the", .03], [" your", .02]],
+    [[" real", .64], [" PLC", .17], [" powerful", .08], [" control", .06]],
+    [["-time", .97], [" time", .02], ["istic", .005], [" world", .003]],
+    [[" control", .58], [" controller", .21], [" system", .12], [" PLC", .05]],
+    [[" system", .74], [" platform", .14], ["ler", .06], [".", .03]],
+    [[".", .81], [",", .09], [" with", .05], [" for", .03]]
+  ];
+  const txt = document.getElementById("ntText"), cands = document.getElementById("ntCands");
+  let i = 0, chosen = [];
+  function esc(s){ return s.replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+  function render(){
+    txt.innerHTML = esc(START) + chosen.map((t, k) => '<span class="tok"' + (k < chosen.length - 1 ? ' style="animation:none"' : "") + ">" + esc(t) + "</span>").join("");
+    if (i >= STEPS.length) { cands.innerHTML = '<div class="small" style="font-size:22px">End of sentence. Every word above was one prediction.</div>'; return; }
+    cands.innerHTML = STEPS[i].map((c, k) =>
+      '<div class="nt-row' + (k === 0 ? " top" : "") + '"><span class="lbl">' + esc(c[0].replace(/ /g, "·")) + '</span><div class="bar"><i style="width:0"></i></div><span class="pct">' + (c[1] * 100).toFixed(c[1] < .01 ? 1 : 0) + "%</span></div>").join("");
+    requestAnimationFrame(() => cands.querySelectorAll(".bar i").forEach((b, k) => b.style.width = (STEPS[i][k][1] * 100) + "%"));
+  }
+  document.getElementById("ntNext").onclick = () => { if (i < STEPS.length) { chosen.push(STEPS[i][0][0]); i++; render(); } };
+  document.getElementById("ntReset").onclick = () => { i = 0; chosen = []; render(); };
+  render();
+})();
+
+/* ---------- illustrative tokenizer ---------- */
+const COMMON = new Set(("the a an and or of to in is it for on with as at by from this that be are was were not can will you your we our they their has have had do does if then else when while than more most use used code task cycle time signal output input data control system project function block program variable real true false end var type value values build run test file read write make like into each every all one two new set get add only also just about over under after before here there what which who how why where any some other such these those make made model token tokens prompt agent tool tools phase plan spec channel channels wave frequency amplitude offset phase noise sine square start stop error errors please write help").split(" "));
+function splitWord(w){
+  const parts = []; let i = 0;
+  while (i < w.length){
+    const rest = w.length - i;
+    if (rest <= 5) { parts.push(w.slice(i)); break; }
+    let cut = i + 4;
+    for (let j = i + 3; j <= i + 5; j++) { if (/[aeiouäöü]/i.test(w[j - 1]) && !/[aeiouäöü]/i.test(w[j])) { cut = j + 1; break; } }
+    cut = Math.min(cut, i + 6);
+    parts.push(w.slice(i, cut)); i = cut;
+  }
+  return parts;
+}
+function tokenize(text){
+  const out = []; let pend = "";
+  const re = /(\n|[ \t]+|[A-Za-zÄÖÜäöüß]+|[0-9]+|[^\sA-Za-z0-9ÄÖÜäöüß])/g; let m;
+  while ((m = re.exec(text))){
+    const t = m[0];
+    if (t === "\n") { if (pend) { out.push(pend); pend = ""; } out.push(t); continue; }
+    if (/^[ \t]+$/.test(t)) { if (t === " ") { if (pend) out.push(pend); pend = " "; } else { if (pend) out.push(pend); pend = ""; out.push(t); } continue; }
+    if (/^[A-Za-zÄÖÜäöüß]+$/.test(t)) {
+      const pieces = t.split(/(?<=[a-zäöüß])(?=[A-ZÄÖÜ])/);
+      pieces.forEach((p, k) => {
+        const lead = k === 0 ? pend : "";
+        if (p.length <= 4 || COMMON.has(p.toLowerCase())) out.push(lead + p);
+        else { const sp = splitWord(p); sp[0] = lead + sp[0]; out.push(...sp); }
+      });
+      pend = ""; continue;
+    }
+    if (/^[0-9]+$/.test(t)) { for (let i = 0; i < t.length; i += 3) out.push((i === 0 ? pend : "") + t.slice(i, i + 3)); pend = ""; continue; }
+    out.push(pend + t); pend = "";
+  }
+  if (pend) out.push(pend);
+  return out;
+}
+function chipsHtml(toks){
+  return toks.map((t, k) => {
+    let shown = t.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    if (t === "\n") shown = '<span class="sp">↵</span>';
+    else shown = shown.replace(/^ /, '<span class="sp">·</span>').replace(/\t/g, '<span class="sp">⇥</span>').replace(/^ +$/, s => '<span class="sp">' + "·".repeat(s.length) + "</span>");
+    return '<span class="chip c' + (k % 5) + '">' + shown + "</span>" + (t === "\n" ? '<span style="flex-basis:100%;height:0"></span>' : "");
+  }).join("");
+}
+document.querySelectorAll("[data-tok]").forEach(el => { el.innerHTML = chipsHtml(tokenize(el.dataset.tok)); });
+document.querySelectorAll("[data-cnt]").forEach(el => { el.textContent = tokenize(el.dataset.cnt).length; });
+
+(function(){
+  const EX = {
+    en: "The signal generator produces eight independent channels. Each channel can output a sine, square, triangle or sawtooth wave with adjustable amplitude, offset and frequency.",
+    de: "Der Signalgenerator erzeugt acht unabhängige Kanäle. Jeder Kanal kann Sinus-, Rechteck-, Dreieck- oder Sägezahnsignale mit einstellbarer Amplitude ausgeben.",
+    st: "METHOD Sample : LREAL\nVAR_IN_OUT CONSTANT\n    stCtx : ST_SampleContext;\nEND_VAR\n\nSample := SIN(2.0 * PI * stCtx.fPhase);",
+    json: '{ "name": "plc_write_code",\n  "input": { "pid": 1, "tid": 2741,\n    "implementation": "fbChannel(bRun := TRUE);" } }'
+  };
+  const inp = document.getElementById("tokIn");
+  function upd(){
+    const t = inp.value, toks = tokenize(t);
+    document.getElementById("tokOut").innerHTML = chipsHtml(toks);
+    document.getElementById("tsChars").textContent = t.length;
+    document.getElementById("tsWords").textContent = (t.match(/\S+/g) || []).length;
+    document.getElementById("tsToks").textContent = toks.length;
+    document.getElementById("tsRatio").textContent = toks.length ? (t.length / toks.length).toFixed(1) : "0";
+    const cost = toks.length * 20 / 1e6;
+    document.getElementById("tsCost").textContent = "$" + (cost < 0.01 ? cost.toFixed(5) : cost.toFixed(3));
+  }
+  inp.addEventListener("input", upd);
+  document.querySelectorAll(".tok-ex").forEach(b => b.onclick = () => {
+    inp.value = EX[b.dataset.ex]; upd();
+    document.querySelectorAll(".tok-ex").forEach(x => x.classList.toggle("on", x === b));
+  });
+  inp.value = EX.en; upd(); document.querySelector('.tok-ex[data-ex="en"]').classList.add("on");
+})();
+
+/* ---------- gateway ---------- */
+(function(){
+  const F = [
+    ["Virtual keys", "One gateway key per person, team or app. The real provider keys stay inside the gateway, so no one handles them, and a leaked key can be revoked in one place."],
+    ["Budgets & rate limits", "Spending limits per company, team, person or key. When a budget is used up, requests are blocked: no surprise invoices."],
+    ["Routing & failover", "One endpoint for many providers and models. If a provider is slow or down, traffic can move to another (e.g. Anthropic API → Amazon Bedrock)."],
+    ["Usage & cost tracking", "Who used which model, how many tokens, at what cost. The basis for charging AI usage back to projects or customers."],
+    ["Policies & guardrails", "Central rules: which models are allowed, what gets logged, what data may leave the company."],
+    ["MCP gateway", "Central, governed access to MCP tool servers, with per-key control of which tools each user may call."]
+  ];
+  const box = document.getElementById("gwFeat"), det = document.getElementById("gwDetail");
+  function sel(i){
+    box.querySelectorAll("button").forEach((b, k) => b.classList.toggle("on", k === i));
+    det.innerHTML = "<h4>" + F[i][0] + "</h4><p>" + F[i][1] + "</p>";
+  }
+  F.forEach((f, i) => { const b = document.createElement("button"); b.textContent = f[0]; b.onclick = () => sel(i); box.appendChild(b); });
+  sel(0);
+})();
+
+/* ---------- shared cost model ---------- */
+const PRICES = {
+  opus:   { name: "Opus 5.5",   inp: 4,    out: 20,  w5: 5,     rd: 0.20 },
+  sonnet: { name: "Sonnet 5.5", inp: 2,    out: 10,  w5: 2.5,   rd: 0.10 },
+  haiku:  { name: "Haiku 5.5",  inp: 0.10, out: 0.5, w5: 0.125, rd: 0.01, big: { inp: 0.5, out: 2.5, w5: 0.625, rd: 0.05 } },
+  fable:  { name: "Fable 5.1",  inp: 10,   out: 50,  w5: 12.5,  rd: 0.25 }
+};
+const BASE_CTX = 22000;
+// Simulates one agent session: every turn re-sends the whole context; the previous context is a cache read, the delta a cache write.
+function sessionCost(p, turns, newPerTurn, outPerTurn, pattern){
+  let ctx = BASE_CTX, prev = 0, cached = 0, uncached = 0, total = 0;
+  const per = [];
+  for (let t = 0; t < turns; t++){
+    const add = pattern ? pattern(t) : newPerTurn;
+    ctx += add;
+    const pr = (p.big && ctx > 100000) ? p.big : p;
+    const hit = prev, miss = ctx - prev;
+    uncached += (ctx * pr.inp + outPerTurn * pr.out) / 1e6;
+    cached += (hit * pr.rd + miss * pr.w5 + outPerTurn * pr.out) / 1e6;
+    total += ctx;
+    per.push({ ctx: ctx, hit: hit, miss: miss });
+    prev = ctx + outPerTurn;
+    ctx += outPerTurn;
+  }
+  return { cached: cached, uncached: uncached, total: total, per: per };
+}
+function kfmt(n){ return n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 0 : 1) + "M" : n >= 1e3 ? Math.round(n / 1e3) + "k" : String(Math.round(n)); }
+function money(v){ return v >= 100 ? "$" + Math.round(v).toLocaleString("en-US") : "$" + v.toFixed(2); }
+
+/* ---------- context growth chart ---------- */
+(function(){
+  const host = document.getElementById("cgChart");
+  const W = 960, H = 470, PL = 70, PR = 10, PT = 14, PB = 40, MAXT = 60;
+  const pat = t => [3200, 5200, 1800, 6400, 2600, 4100, 1500, 3800, 2900, 3500][t % 10];
+  let turns = Math.min(MAXT, +(new URLSearchParams(location.search).get("turns") || 0)); // ?turns=N preloads the chart
+  const tip = document.createElement("div"); tip.className = "tip"; host.appendChild(tip);
+  function draw(){
+    const r = sessionCost(PRICES.opus, turns, 0, 700, pat);
+    const ymax = Math.max(100000, Math.ceil((r.per.length ? r.per[r.per.length - 1].ctx : 0) / 50000) * 50000);
+    const bw = (W - PL - PR) / MAXT;
+    let s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '">';
+    for (let v = 0; v <= ymax; v += ymax / 5){
+      const y = PT + (H - PT - PB) * (1 - v / ymax);
+      s += '<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + y + '" y2="' + y + '" stroke="#E6E8EB"/><text x="' + (PL - 10) + '" y="' + (y + 5) + '" text-anchor="end" font-size="15" fill="#7A818A">' + kfmt(v) + "</text>";
+    }
+    r.per.forEach((p, i) => {
+      const x = PL + i * bw + 1, w = Math.max(2, bw - 3), sc = (H - PT - PB) / ymax;
+      const hHit = p.hit * sc, hMiss = p.miss * sc, yb = H - PB;
+      s += '<g data-i="' + i + '"><rect x="' + x + '" y="' + (yb - hHit) + '" width="' + w + '" height="' + Math.max(0, hHit - 1) + '" fill="#3B6EA5"/>' +
+           '<rect x="' + x + '" y="' + (yb - hHit - hMiss) + '" width="' + w + '" height="' + Math.max(1, hMiss - 1) + '" rx="2" fill="#ED1C24"/>' +
+           '<rect x="' + (x - 1) + '" y="' + PT + '" width="' + (bw) + '" height="' + (H - PT - PB) + '" fill="transparent"/></g>';
+    });
+    for (let t = 0; t <= MAXT; t += 10){ const x = PL + t * bw; s += '<text x="' + x + '" y="' + (H - 14) + '" font-size="15" fill="#7A818A" text-anchor="middle">' + t + "</text>"; }
+    s += '<line x1="' + PL + '" x2="' + (W - PR) + '" y1="' + (H - PB) + '" y2="' + (H - PB) + '" stroke="#9AA0A6"/>';
+    s += '<text x="' + (W - PR) + '" y="' + (H - 14) + '" font-size="15" fill="#7A818A" text-anchor="end">turn</text></svg>';
+    host.innerHTML = s; host.appendChild(tip);
+    host.querySelectorAll("g[data-i]").forEach(g => {
+      g.addEventListener("mousemove", e => {
+        const p = r.per[+g.dataset.i], rc = host.getBoundingClientRect(), sc = rc.width / W;
+        tip.innerHTML = "Turn " + (+g.dataset.i + 1) + ": " + kfmt(p.ctx) + " tokens sent<br>" + kfmt(p.hit) + " from cache · " + kfmt(p.miss) + " new";
+        tip.style.left = ((e.clientX - rc.left) / sc + 14) + "px"; tip.style.top = ((e.clientY - rc.top) / sc - 50) + "px"; tip.style.opacity = 1;
+      });
+      g.addEventListener("mouseleave", () => tip.style.opacity = 0);
+    });
+    document.getElementById("cgTurns").textContent = turns;
+    document.getElementById("cgTotal").textContent = kfmt(r.total);
+    document.getElementById("cgNoCache").textContent = money(r.uncached);
+    document.getElementById("cgCache").textContent = money(r.cached);
+  }
+  document.getElementById("cgNext").onclick = () => { if (turns < MAXT) { turns++; draw(); } };
+  document.getElementById("cgTen").onclick = () => { turns = Math.min(MAXT, turns + 10); draw(); };
+  document.getElementById("cgReset").onclick = () => { turns = 0; draw(); };
+  draw();
+})();
+
+/* ---------- monthly calculator ---------- */
+(function(){
+  const sel = document.getElementById("ccModel");
+  Object.keys(PRICES).forEach(k => { const o = document.createElement("option"); o.value = k; o.textContent = PRICES[k].name; sel.appendChild(o); });
+  const ids = ["ccSess", "ccTurns", "ccNew", "ccOut"];
+  const host = document.getElementById("ccChart");
+  const tip = document.createElement("div"); tip.className = "tip";
+  const PLANS = [["Pro", 20], ["Max 5×", 100], ["Team Premium seat", 125], ["Max 20×", 200]];
+  function upd(){
+    const p = PRICES[sel.value], sess = +ccSess.value, turns = +ccTurns.value, nw = +ccNew.value, out = +ccOut.value;
+    document.getElementById("ccSessO").textContent = sess;
+    document.getElementById("ccTurnsO").textContent = turns;
+    document.getElementById("ccNewO").textContent = kfmt(nw);
+    document.getElementById("ccOutO").textContent = out;
+    const r = sessionCost(p, turns, nw, out);
+    const month = r.cached * sess * 21;
+    document.getElementById("ccPerSess").textContent = money(r.cached);
+    document.getElementById("ccMonth").textContent = money(month);
+    const rows = [["API estimate: " + p.name, month, "#ED1C24"]].concat(PLANS.map(x => [x[0], x[1], "#3B6EA5"]));
+    const W = 760, rowH = 62, LW = 230, H = rows.length * rowH + 10, max = Math.max(...rows.map(x => x[1])) * 1.18;
+    let s = '<svg width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + " " + H + '">';
+    rows.forEach((row, i) => {
+      const y = i * rowH + 8, w = Math.max(3, (W - LW - 10) * row[1] / max);
+      s += '<text x="' + (LW - 14) + '" y="' + (y + 31) + '" text-anchor="end" font-size="19" fill="#1F2328"' + (i === 0 ? ' font-weight="700"' : "") + ">" + row[0] + "</text>" +
+           '<rect x="' + LW + '" y="' + (y + 8) + '" width="' + w + '" height="34" rx="4" fill="' + row[2] + '" data-r="' + i + '"/>' +
+           '<text x="' + (LW + w + 10) + '" y="' + (y + 32) + '" font-size="19" font-weight="700" fill="#1F2328">' + money(row[1]) + "</text>";
+    });
+    s += '<line x1="' + LW + '" x2="' + LW + '" y1="0" y2="' + H + '" stroke="#9AA0A6"/></svg>';
+    host.innerHTML = s; host.appendChild(tip);
+    host.querySelectorAll("rect[data-r]").forEach(rc => {
+      rc.addEventListener("mousemove", e => {
+        const row = rows[+rc.dataset.r], b = host.getBoundingClientRect(), sc = b.width / W;
+        tip.innerHTML = +rc.dataset.r === 0 ? "≈ " + kfmt(r.total * sess * 21) + " input tokens / month<br>" + money(r.cached) + " per session × " + sess + " × 21 days" : row[0] + ": " + money(row[1]) + " / month, with usage limits";
+        tip.style.left = ((e.clientX - b.left) / sc + 14) + "px"; tip.style.top = ((e.clientY - b.top) / sc - 50) + "px"; tip.style.opacity = 1;
+      });
+      rc.addEventListener("mouseleave", () => tip.style.opacity = 0);
+    });
+    const cheaper = PLANS.filter(x => x[1] < month).map(x => x[0]);
+    document.getElementById("ccVerdict").innerHTML = month < 20
+      ? "Light use: pay-per-token via the API costs less than any subscription."
+      : cheaper.length === PLANS.length
+        ? "Heavy use: at <b>" + money(month) + "</b> a month on the API, even Max 20× costs less, if its usage limits are enough."
+        : "At <b>" + money(month) + "</b> a month on the API, " + cheaper.join(", ") + " would cost less, if its usage limits are enough.";
+  }
+  const ccSess = document.getElementById("ccSess"), ccTurns = document.getElementById("ccTurns"), ccNew = document.getElementById("ccNew"), ccOut = document.getElementById("ccOut");
+  ids.forEach(id => document.getElementById(id).addEventListener("input", upd));
+  sel.addEventListener("change", upd);
+  upd();
+})();
+
+/* ---------- prompt toggle ---------- */
+(function(){
+  const a = document.getElementById("pPoor"), b = document.getElementById("pGood");
+  a.onclick = () => { a.classList.add("on"); b.classList.remove("on"); pPoorBox.style.display = ""; pGoodBox.style.display = "none"; };
+  b.onclick = () => { b.classList.add("on"); a.classList.remove("on"); pPoorBox.style.display = "none"; pGoodBox.style.display = ""; };
+  const pPoorBox = document.getElementById("pPoorBox"), pGoodBox = document.getElementById("pGoodBox");
+})();
+
+/* ---------- phase timers ---------- */
+document.querySelectorAll(".ptimer").forEach(pt => {
+  const btn = pt.querySelector("button"), lbl = pt.querySelector(".pt"), budget = +pt.dataset.budget * 60000;
+  let start = null, iv = null;
+  btn.onclick = () => {
+    if (!start) { start = Date.now(); btn.textContent = "Reset"; iv = setInterval(() => { const el = Date.now() - start; lbl.textContent = fmt(el); lbl.classList.toggle("over", el > budget); }, 500); }
+    else { clearInterval(iv); start = null; lbl.textContent = "00:00"; lbl.classList.remove("over"); btn.textContent = "Start"; }
+  };
+});
+
+/* ---------- start ---------- */
+const startAt = Math.min(slides.length - 1, Math.max(0, (parseInt(location.hash.slice(1), 10) || 1) - 1));
+slides[0].classList.add("active");
+go(startAt);
+})();
+</script>
+</body>
+</html>
