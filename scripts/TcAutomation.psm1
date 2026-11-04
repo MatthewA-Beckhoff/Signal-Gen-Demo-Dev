@@ -241,4 +241,47 @@ function Build-TcSolution {
     Write-Host "Build finished: $failed failed project(s), $(@($list).Count) error list item(s)."
     $list
 }
-Export-ModuleMember -Function Build-TcSolution, Get-TcDte, Get-TcSysManager, Save-TcSolution, Get-TcTaskConfig, Set-TcTaskCycleTime, Set-TcRealtime, Add-TcPlcMember, Get-TcRealtimeConfig
+
+function Invoke-TcIdeCommand {
+    # Runs the first available IDE command whose name matches $Pattern; retries while the IDE is busy (RPC_E_CALL_REJECTED).
+    param($Dte, [string]$Pattern)
+
+    $cmd = foreach ($c in $Dte.Commands) { try { if ($c.Name -match $Pattern -and $c.IsAvailable) { $c; break } } catch {} }
+    if (-not $cmd) { throw "No available IDE command matches '$Pattern'." }
+    for ($try = 1; ; $try++) {
+        try { $Dte.ExecuteCommand($cmd.Name); return $cmd.Name }
+        catch [Runtime.InteropServices.COMException] { if ($_.Exception.HResult -ne -2147418111 -or $try -ge 5) { throw }; Start-Sleep -Seconds 2 }
+    }
+}
+
+function Enter-TcPlcOnline {
+    <#
+    .SYNOPSIS  Logs the IDE in to the active PLC (the toolbar's Login button) and opens PLC objects, which then show live values.
+    .DESCRIPTION
+      sysman-mcp has no login. Log in right after an activation, when the running code matches the IDE; otherwise the IDE
+      shows a download/online-change dialog that the presenter has to answer. Log out (Exit-TcPlcOnline) before the next activation.
+    .EXAMPLE   Enter-TcPlcOnline -Open GVL_SigGen, MAIN
+    #>
+    [CmdletBinding()]
+    param([string[]]$Open = @('GVL_SigGen', 'MAIN'), $Dte = (Get-TcDte))
+
+    Write-Host "Ran $(Invoke-TcIdeCommand $Dte '^PLC\.Loginto')"
+    $slnDir = Split-Path -Parent $Dte.Solution.FullName
+    foreach ($name in $Open) {
+        $file = Get-ChildItem $slnDir -Recurse -File -Filter "$name.Tc*" | Select-Object -First 1
+        if (-not $file) { Write-Warning "No PLC object named $name."; continue }
+        $null = $Dte.ItemOperations.OpenFile($file.FullName)
+        Write-Host "Opened $name"
+    }
+}
+
+function Exit-TcPlcOnline {
+    <#
+    .SYNOPSIS  Logs the IDE out of the active PLC. Do this before activating the configuration again.
+    #>
+    [CmdletBinding()]
+    param($Dte = (Get-TcDte))
+
+    Write-Host "Ran $(Invoke-TcIdeCommand $Dte '^PLC\.Logoutfrom')"
+}
+Export-ModuleMember -Function Enter-TcPlcOnline, Exit-TcPlcOnline, Build-TcSolution, Get-TcDte, Get-TcSysManager, Save-TcSolution, Get-TcTaskConfig, Set-TcTaskCycleTime, Set-TcRealtime, Add-TcPlcMember, Get-TcRealtimeConfig
