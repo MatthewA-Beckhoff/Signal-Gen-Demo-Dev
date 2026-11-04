@@ -50,7 +50,7 @@ Make the terminal font large (at least 16 pt).
 | 0:05–0:55 | 3–27 | Concepts, cost, best practice. Glance at the terminal at the section breaks. | |
 | 0:55 | 28–29 | Live build overview | |
 | 0:57 | 30 | Review Phase 1: PLC tree, `I_Waveform`, `M_SelectWaveform`, `git log --oneline`, `/usage` | |
-| 1:02 | 31 | `Execute Phase 2.` When it asks, approve activation and the writes. When the table appears, open Scope and start recording. | activate, HMI write (preset), ADS writes |
+| 1:02 | 31 | `Execute Phase 2.` When it asks, approve activation and the writes. After activation it logs the IDE in: switch to TcXaeShell, expand `aStatus[1]` in `GVL_SigGen` and let the room watch the values change as the writes land. When the table appears, open Scope and start recording. | activate, HMI write (preset), ADS writes |
 | 1:10 | 32 | `Execute Phase 3.` In Scope, apply *Noisy sensor* when it is done. | activate, ADS writes |
 | 1:22 | 33 | `Execute Phase 4.` At the end, show LiveView: change a frequency on the Overview, pick channel 3 on the Channel page. | activate, symbol mapping request, HMI writes |
 | 1:30 | 34 | `Execute Phase 5.` Show `docs/USER_GUIDE.md` (Markdown preview) and the Help page in LiveView. | none expected |

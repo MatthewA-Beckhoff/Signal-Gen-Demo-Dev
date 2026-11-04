@@ -27,6 +27,7 @@ Order of preference, for every change to the TwinCAT or HMI project:
 
 - `plc_write_code` changes code in memory only. Run `Save-TcSolution` before every commit, otherwise git sees nothing.
 - sysman-mcp can't create interface members or properties; use `Add-TcPlcMember`, then write the code with `plc_write_code`.
+- Logging the IDE in to the PLC: `Enter-TcPlcOnline` (sysman has no login). Before every activation, log out with `Exit-TcPlcOnline` if the IDE is logged in.
 - Before every activation, check that `<CycleTime>` in `SignalGenerator/SignalGenPlc/PlcTask.TcTTO` (µs) matches the task (250). A stale value fails activation while `plc_build` still reports success. If the MCP route can't fix it, editing that file by hand is approved (preference 3).
 - Look up tree item ids with `find_treeitems`/`plc_structure`; don't guess them.
 - ads-mcp can't write enum values; write those through the HMI (`ReadWrite` on a mapped symbol). After an activation, open a new ADS session (the old one caches symbols).
