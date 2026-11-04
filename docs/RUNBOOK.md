@@ -26,8 +26,11 @@ Slides: `presentation/LLM_Development_with_Claude.html` (keys: **P** presenter w
    ```powershell
    git switch -C live demo-start
    git clean -fd -- SignalGenerator SignalGeneratorHMI
+   Remove-Item -Recurse -Force SignalGenerator\SignalGenPlc -ErrorAction SilentlyContinue
    git status        # must be clean
    ```
+   The PLC folder isn't in `demo-start`, but `git clean` leaves it behind because it only holds ignored files
+   (compile cache, library copies, a stray `.claude` folder). Phase 1 creates it again.
 5. Open `SignalGenerator\SignalGenerator.sln`. Wait until the HMI project has loaded (its engineering server starts).
 6. `./scripts/Update-HmiMcpConfig.ps1` (the HMI MCP ports change on every solution open).
 
