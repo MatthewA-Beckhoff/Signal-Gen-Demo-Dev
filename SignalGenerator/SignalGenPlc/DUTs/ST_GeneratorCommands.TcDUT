@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_GeneratorCommands" Id="{58698880-fce7-46cb-ab0d-afe7f1e4fa7a}">
+    <Declaration><![CDATA[TYPE ST_GeneratorCommands :
+STRUCT
+	bRun			: BOOL;						// level: run all enabled channels
+	bSync			: BOOL;						// pulse: reset all phases in the same cycle
+	bApplyPreset	: BOOL;						// pulse: apply ePreset to all channels
+	ePreset			: E_Preset := E_Preset.AllOff;
+	bRunSelfTest	: BOOL;						// pulse: run the self-test
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

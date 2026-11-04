@@ -1,0 +1,45 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Triangle" Id="{4fcc3cf6-8b0b-499b-8b87-3b9ffe49932a}" SpecialFunc="None">
+    <Declaration><![CDATA[// Triangle: rises from -1 to +1 over the symmetry part of the period, then falls back.
+FUNCTION_BLOCK FB_Triangle EXTENDS FB_WaveformBase
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Property Name="Name" Id="{f1078422-50f3-424a-95c7-f87a53b361b4}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Name : STRING(20)]]></Declaration>
+      <Get Name="Get" Id="{15894101-0427-4d43-b20f-7f0a9c0e6811}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Name := 'Triangle';
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Sample" Id="{1e7b0a06-40cc-48bd-8adc-75c181d7b4ff}">
+      <Declaration><![CDATA[// -1 at phase 0, +1 at phase = symmetry, -1 again at the end of the period.
+METHOD Sample : LREAL
+VAR_IN_OUT CONSTANT
+	stCtx	: ST_SampleContext;
+	stShape	: ST_ShapeParams;
+END_VAR
+VAR
+	fRise	: LREAL;		// rising part of the period, 0...1
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fRise := LIMIT(0.0, stShape.fSymmetry, GVL_Param.fPERCENT) / GVL_Param.fPERCENT;
+// fPhase is always < 1, so neither branch divides by zero at 0 % or 100 %
+IF stCtx.fPhase < fRise THEN
+	Sample := -1.0 + 2.0 * stCtx.fPhase / fRise;
+ELSE
+	Sample := 1.0 - 2.0 * (stCtx.fPhase - fRise) / (1.0 - fRise);
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

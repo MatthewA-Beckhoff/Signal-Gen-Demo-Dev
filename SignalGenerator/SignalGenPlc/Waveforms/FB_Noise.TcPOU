@@ -1,0 +1,64 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Noise" Id="{2cf92642-d7e9-4171-bb6b-c101d1df8816}" SpecialFunc="None">
+    <Declaration><![CDATA[// Noise: uniform or Gaussian, from its own seedable random source.
+FUNCTION_BLOCK FB_Noise EXTENDS FB_WaveformBase
+VAR
+	fbRandom		: FB_Random;
+	nActiveSeed		: UDINT;
+	bReseed			: BOOL := TRUE;		// seed on the first sample and after Reset
+END_VAR
+VAR CONSTANT
+	fGAUSS_SCALE	: LREAL := 1.0 / 3.0;	// 3 sigma = peak, then clipped to -1...+1
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Property Name="Name" Id="{b30f5699-931f-4b65-9e09-1352b91c0089}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Name : STRING(20)]]></Declaration>
+      <Get Name="Get" Id="{545bbf8f-4ddc-4467-a9d5-9051ffbca884}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Name := 'Noise';
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Reset" Id="{0c63ef75-84fe-4835-b082-c8f93ae8106e}">
+      <Declaration><![CDATA[// Restarts the random sequence from the configured seed on the next sample.
+METHOD Reset
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[SUPER^.Reset();
+bReseed := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Sample" Id="{03d28009-3c2c-499f-a8e4-cb512c717945}">
+      <Declaration><![CDATA[// Next random value, -1...+1. Reseeds when the seed setting changes.
+METHOD Sample : LREAL
+VAR_IN_OUT CONSTANT
+	stCtx	: ST_SampleContext;
+	stShape	: ST_ShapeParams;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF bReseed OR stShape.nSeed <> nActiveSeed THEN
+	nActiveSeed := stShape.nSeed;
+	fbRandom.Seed(nActiveSeed);
+	bReseed := FALSE;
+END_IF
+
+IF stShape.eNoiseType = E_NoiseType.Gaussian THEN
+	Sample := LIMIT(-1.0, fbRandom.NextGaussian() * fGAUSS_SCALE, 1.0);
+ELSE
+	Sample := fbRandom.NextBipolar();
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

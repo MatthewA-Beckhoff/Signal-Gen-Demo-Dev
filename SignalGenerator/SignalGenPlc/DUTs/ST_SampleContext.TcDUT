@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_SampleContext" Id="{f4f30ed8-052d-4877-94c6-db7e64f4ceaf}">
+    <Declaration><![CDATA[TYPE ST_SampleContext :
+STRUCT
+	fPhase			: LREAL;		// 0...1 within the period, phase offset included
+	fDt				: LREAL;		// s, task cycle time
+	fElapsed		: LREAL;		// s since start or sync
+	fFrequency		: LREAL;		// Hz, clamped setting
+	nCycles			: UDINT;		// completed periods since start
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

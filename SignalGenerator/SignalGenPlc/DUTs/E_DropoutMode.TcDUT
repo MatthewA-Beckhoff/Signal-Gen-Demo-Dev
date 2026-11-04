@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="E_DropoutMode" Id="{5fbda80f-e559-4b35-a37b-fc892dc008f6}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+TYPE E_DropoutMode :
+(
+	HoldLast := 0,
+	Zero := 1
+);
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

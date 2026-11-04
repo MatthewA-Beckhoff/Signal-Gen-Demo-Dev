@@ -2,7 +2,36 @@
 <TcSmProject xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.beckhoff.com/schemas/2012/07/TcSmProject" TcSmVersion="1.0" TcVersion="3.1.4026.27">
 	<Project ProjectGUID="{6826EC19-C555-4DE3-BDA7-66BB442237E2}" Target64Bit="true" ShowHideConfigurations="#x6">
 		<System>
-			<Settings MaxCpus="4" NonWinCpus="2"/>
+			<Settings MaxCpus="4" NonWinCpus="2">
+				<Cpu CpuId="2" BaseTime="2500"/>
+			</Settings>
+			<Tasks>
+				<Task Id="3" Priority="20" CycleTime="2500" AmsPort="350" Affinity="#x00000004" AdtTasks="true">
+					<Name>PlcTask</Name>
+				</Task>
+			</Tasks>
 		</System>
+		<Plc>
+			<Project GUID="{8D1CC627-D726-4D36-BBA6-4EAD5F6448C6}" Name="SignalGenPlc" PrjFilePath="SignalGenPlc\SignalGenPlc.plcproj" TmcFilePath="SignalGenPlc\SignalGenPlc.tmc" ReloadTmc="true" AmsPort="851" FileArchiveSettings="#x000e" SymbolicMapping="true">
+				<Instance Id="#x08502000" TcSmClass="TComPlcObjDef" KeepUnrestoredLinks="2" TmcHash="{16B2DE58-6BB0-F8E2-4CDC-CB7AF419B8E6}">
+					<Name>SignalGenPlc Instance</Name>
+					<CLSID ClassFactory="TcPlc30">{08500001-0000-0000-F000-000000000064}</CLSID>
+					<Contexts>
+						<Context>
+							<Id>0</Id>
+							<Name>PlcTask</Name>
+							<ManualConfig>
+								<OTCID>#x02010030</OTCID>
+							</ManualConfig>
+							<Priority>20</Priority>
+							<CycleTime>250000</CycleTime>
+						</Context>
+					</Contexts>
+					<TaskPouOids>
+						<TaskPouOid Prio="20" OTCID="#x08502001"/>
+					</TaskPouOids>
+				</Instance>
+			</Project>
+		</Plc>
 	</Project>
 </TcSmProject>

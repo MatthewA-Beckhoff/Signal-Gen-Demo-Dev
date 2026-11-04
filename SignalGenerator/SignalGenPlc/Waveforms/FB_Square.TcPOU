@@ -1,0 +1,40 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Square" Id="{66e41df0-7d2c-4797-b382-010f369e771b}" SpecialFunc="None">
+    <Declaration><![CDATA[// Square / pulse train: +1 for the duty-cycle part of the period, -1 for the rest.
+FUNCTION_BLOCK FB_Square EXTENDS FB_WaveformBase
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Property Name="Name" Id="{bc7f3c26-1f2a-4d10-86df-f39b1ce458f3}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Name : STRING(20)]]></Declaration>
+      <Get Name="Get" Id="{e5c367fe-a90b-4c13-a4c2-e8cfdfd0ebdd}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Name := 'Square';
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Sample" Id="{62b94853-576b-4f44-9d42-08ffb70e4ee8}">
+      <Declaration><![CDATA[// +1 while phase < duty cycle, else -1.
+METHOD Sample : LREAL
+VAR_IN_OUT CONSTANT
+	stCtx	: ST_SampleContext;
+	stShape	: ST_ShapeParams;
+END_VAR
+VAR
+	fDuty	: LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fDuty := LIMIT(0.0, stShape.fDutyCycle, GVL_Param.fPERCENT) / GVL_Param.fPERCENT;
+Sample := SEL(stCtx.fPhase < fDuty, -1.0, 1.0);
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

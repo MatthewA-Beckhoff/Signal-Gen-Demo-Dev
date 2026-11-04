@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_Param" Id="{3748ad54-095e-4f7a-beb6-6c4bf1a1f341}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL CONSTANT
+	nCHANNELS			: INT := 8;				// number of signal channels
+	nMODIFIERS			: INT := 5;				// stages in the modifier chain (SPEC 5.1)
+	fMAX_FREQ_FACTOR	: LREAL := 0.1;			// max frequency = factor / dt (10 samples per period)
+	fMIN_FREQUENCY		: LREAL := 0.001;		// Hz
+	fTASK_TIME_UNIT		: LREAL := 1.0E-7;		// s per unit of _TaskInfo.CycleTime (100 ns)
+	nRAW_MAX			: INT := 32767;			// raw value at +full scale (EL4xxx style)
+	fDEG_PER_PERIOD		: LREAL := 360.0;
+	fPERCENT			: LREAL := 100.0;
+	fTWO_PI				: LREAL := 6.283185307179586;
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>

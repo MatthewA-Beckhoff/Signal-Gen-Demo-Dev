@@ -1,0 +1,33 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_ModifierConfig" Id="{be606c90-49f1-4322-a6a6-c8b6a6e79ab2}">
+    <Declaration><![CDATA[TYPE ST_ModifierConfig :
+STRUCT
+	// 1 Added noise
+	bNoise				: BOOL;
+	eNoiseType			: E_NoiseType := E_NoiseType.Gaussian;
+	fNoiseAmplitude		: LREAL := 0.1;			// EU
+	// 2 Spikes
+	bSpikes				: BOOL;
+	fSpikeRate			: LREAL := 1.0;			// average spikes per s
+	fSpikeMagnitude		: LREAL := 2.0;			// EU
+	nSpikeWidth			: UINT := 4;			// samples
+	// 3 Drift
+	bDrift				: BOOL;
+	fDriftRate			: LREAL := 0.1;			// EU/s
+	fDriftLimit			: LREAL := 1.0;			// EU, reverses direction at the limit
+	// 4 Dropout
+	bDropout			: BOOL;
+	fDropoutRate		: LREAL := 0.5;			// average dropouts per s
+	fDropoutDuration	: LREAL := 0.05;		// s
+	eDropoutMode		: E_DropoutMode := E_DropoutMode.HoldLast;
+	// 5 Quantization
+	bQuantize			: BOOL;
+	fQuantizeStep		: LREAL := 0.1;			// EU
+	// Random source for noise, spikes and dropouts
+	nSeed				: UDINT := 4711;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

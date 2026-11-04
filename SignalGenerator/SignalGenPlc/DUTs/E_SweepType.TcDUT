@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="E_SweepType" Id="{aa95534c-5151-434b-8ddb-09f4e0cf5759}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+TYPE E_SweepType :
+(
+	Linear := 0,
+	Logarithmic := 1
+);
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

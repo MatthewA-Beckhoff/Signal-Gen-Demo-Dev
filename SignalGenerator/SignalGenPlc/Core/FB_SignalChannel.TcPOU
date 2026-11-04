@@ -1,0 +1,234 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SignalChannel" Id="{0011916d-e3be-4cab-8f2f-d68fdaac0029}" SpecialFunc="None">
+    <Declaration><![CDATA[// One signal channel: waveform -> amplitude/offset -> soft-start envelope -> modifier chain -> limit -> output.
+// Depends only on interfaces; the output is injected through the Output property.
+FUNCTION_BLOCK FB_SignalChannel
+VAR_INPUT
+	bRun				: BOOL;					// global run command
+	fDt					: LREAL;				// s, task cycle time
+	nIndex				: INT;					// channel number 1...8
+END_VAR
+VAR_IN_OUT CONSTANT
+	stConfig			: ST_ChannelConfig;
+END_VAR
+VAR_OUTPUT
+	stStatus			: ST_ChannelStatus;
+END_VAR
+VAR
+	// One static instance per waveform, selected by M_SelectWaveform (no dynamic memory)
+	fbSine				: FB_Sine;
+	fbSquare			: FB_Square;
+	fbTriangle			: FB_Triangle;
+	fbSawtooth			: FB_Sawtooth;
+	fbNoise				: FB_Noise;
+	fbDC				: FB_DC;
+
+	itfWaveform			: I_Waveform;
+	itfFrequencySource	: I_FrequencySource;	// only set if the waveform implements it
+	itfOutput			: I_AnalogOutput;
+	aModifiers			: ARRAY[1..GVL_Param.nMODIFIERS] OF I_SignalModifier;	// fixed order, SPEC 5.1
+
+	eActiveWaveform		: E_Waveform;
+	bWaveformSelected	: BOOL;
+	eState				: E_ChannelState := E_ChannelState.Stopped;
+	stCtx				: ST_SampleContext;
+	fPhaseAcc			: LREAL;				// 0...<1
+	nCycles				: UDINT;
+	fEnvelope			: LREAL;				// soft start/stop, 0...1
+	fFrequency			: LREAL;
+	fValue				: LREAL;
+	fLimited			: LREAL;
+	fLimitLow			: LREAL;
+	fLimitHigh			: LREAL;
+	bActive				: BOOL;
+	bBurstDone			: BOOL;
+	nMod				: INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF fDt <= 0.0 THEN
+	RETURN;
+END_IF
+
+// Waveform selection; a newly selected waveform starts from its reset state
+IF NOT bWaveformSelected OR stConfig.eWaveform <> eActiveWaveform THEN
+	eActiveWaveform := stConfig.eWaveform;
+	bWaveformSelected := TRUE;
+	itfWaveform := M_SelectWaveform(eActiveWaveform);
+	itfFrequencySource := 0;
+	IF itfWaveform <> 0 THEN
+		itfWaveform.Reset();
+		IF NOT __QUERYINTERFACE(itfWaveform, itfFrequencySource) THEN
+			itfFrequencySource := 0;
+		END_IF
+	END_IF
+END_IF
+
+fFrequency := LIMIT(GVL_Param.fMIN_FREQUENCY, stConfig.fFrequency, GVL_Param.fMAX_FREQ_FACTOR / fDt);
+bActive := bRun AND stConfig.bEnable;
+
+// State machine with soft start/stop envelope
+CASE eState OF
+	E_ChannelState.Stopped:
+		fEnvelope := 0.0;
+		IF bActive THEN
+			Sync();
+			nCycles := 0;
+			FOR nMod := 1 TO GVL_Param.nMODIFIERS DO
+				IF aModifiers[nMod] <> 0 THEN
+					aModifiers[nMod].Reset();
+				END_IF
+			END_FOR
+			eState := E_ChannelState.Starting;
+		END_IF
+
+	E_ChannelState.Starting:
+		IF NOT bActive THEN
+			eState := E_ChannelState.Stopping;
+		ELSIF stConfig.fRampTime <= 0.0 THEN
+			fEnvelope := 1.0;
+		ELSE
+			fEnvelope := fEnvelope + fDt / stConfig.fRampTime;
+		END_IF
+		IF fEnvelope >= 1.0 THEN
+			fEnvelope := 1.0;
+			IF bActive THEN
+				eState := E_ChannelState.Running;
+			END_IF
+		END_IF
+
+	E_ChannelState.Running:
+		fEnvelope := 1.0;
+		IF NOT bActive THEN
+			eState := E_ChannelState.Stopping;
+		END_IF
+
+	E_ChannelState.Stopping:
+		IF bActive THEN
+			eState := E_ChannelState.Starting;	// ramp up again from the current level
+		ELSIF stConfig.fRampTime <= 0.0 THEN
+			fEnvelope := 0.0;
+		ELSE
+			fEnvelope := fEnvelope - fDt / stConfig.fRampTime;
+		END_IF
+		IF fEnvelope <= 0.0 THEN
+			fEnvelope := 0.0;
+			eState := E_ChannelState.Stopped;
+		END_IF
+
+	E_ChannelState.BurstComplete:
+		fEnvelope := 0.0;
+		IF NOT bActive THEN
+			eState := E_ChannelState.Stopped;
+		END_IF
+END_CASE
+
+// Sample at the current phase, then advance the phase accumulator
+fValue := 0.0;
+IF eState = E_ChannelState.Starting OR eState = E_ChannelState.Running OR eState = E_ChannelState.Stopping THEN
+	stCtx.fDt := fDt;
+	stCtx.fFrequency := fFrequency;
+	stCtx.nCycles := nCycles;
+	stCtx.fPhase := F_Frac(fPhaseAcc + stConfig.fPhase / GVL_Param.fDEG_PER_PERIOD);
+	IF itfWaveform <> 0 THEN
+		fValue := fEnvelope * (stConfig.fOffset + stConfig.fAmplitude * itfWaveform.Sample(stCtx, stConfig.stShape));
+	END_IF
+
+	stCtx.fElapsed := stCtx.fElapsed + fDt;
+	fPhaseAcc := fPhaseAcc + fFrequency * fDt;		// at most 0.1 per cycle (frequency clamp)
+	IF fPhaseAcc >= 1.0 THEN
+		fPhaseAcc := F_Frac(fPhaseAcc);
+		nCycles := nCycles + 1;
+	END_IF
+
+	bBurstDone := stConfig.eRunMode = E_RunMode.Burst AND nCycles >= MAX(stConfig.nBurstCycles, 1);
+	IF bBurstDone AND eState <> E_ChannelState.Stopping THEN
+		eState := E_ChannelState.BurstComplete;
+	END_IF
+END_IF
+
+// Fault injection, only while not stopped
+IF eState <> E_ChannelState.Stopped THEN
+	FOR nMod := 1 TO GVL_Param.nMODIFIERS DO
+		IF aModifiers[nMod] <> 0 THEN
+			fValue := aModifiers[nMod].Apply(fValue, fDt, stConfig.stModifiers);
+		END_IF
+	END_FOR
+END_IF
+
+// Limit, always last
+fLimitLow := MIN(stConfig.fLimitMin, stConfig.fLimitMax);
+fLimitHigh := MAX(stConfig.fLimitMin, stConfig.fLimitMax);
+fLimited := LIMIT(fLimitLow, fValue, fLimitHigh);
+
+IF itfOutput <> 0 THEN
+	itfOutput.Write(fLimited, stConfig.fFullScale);
+	stStatus.fValue := itfOutput.Value;
+	stStatus.nRaw := itfOutput.Raw;
+ELSE
+	stStatus.fValue := fLimited;
+	stStatus.nRaw := 0;
+END_IF
+
+stStatus.eState := eState;
+stStatus.bRunning := eState = E_ChannelState.Starting OR eState = E_ChannelState.Running OR eState = E_ChannelState.Stopping;
+stStatus.bLimitActive := fLimited <> fValue;
+stStatus.nCycleCount := nCycles;
+IF itfFrequencySource <> 0 THEN
+	stStatus.fInstantFrequency := itfFrequencySource.InstantFrequency;
+ELSE
+	stStatus.fInstantFrequency := fFrequency;
+END_IF
+]]></ST>
+    </Implementation>
+    <Method Name="M_SelectWaveform" Id="{efe5325d-10b7-4168-816e-08a78b63b3c8}">
+      <Declaration><![CDATA[// Waveform factory: the only CASE over E_Waveform. A new waveform adds one line here.
+METHOD PRIVATE M_SelectWaveform : I_Waveform
+VAR_INPUT
+	eWaveform	: E_Waveform;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE eWaveform OF
+	E_Waveform.Sine:		M_SelectWaveform := fbSine;
+	E_Waveform.Square:		M_SelectWaveform := fbSquare;
+	E_Waveform.Triangle:	M_SelectWaveform := fbTriangle;
+	E_Waveform.Sawtooth:	M_SelectWaveform := fbSawtooth;
+	E_Waveform.Noise:		M_SelectWaveform := fbNoise;
+	E_Waveform.DC:			M_SelectWaveform := fbDC;
+ELSE
+	M_SelectWaveform := 0;		// not implemented yet: the channel outputs 0
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="Output" Id="{90183db4-b53b-4026-a03e-db609babe98f}">
+      <Declaration><![CDATA[// Injects the analog output this channel writes to.
+PROPERTY Output : I_AnalogOutput
+]]></Declaration>
+      <Set Name="Set" Id="{4e1d291c-1802-4fb9-ab12-350e392f1ba0}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[itfOutput := Output;
+]]></ST>
+        </Implementation>
+      </Set>
+    </Property>
+    <Method Name="Sync" Id="{a1ef0105-30f0-4366-ad00-43b836ab8fb7}">
+      <Declaration><![CDATA[// Restarts the period: phase accumulator, elapsed time and waveform state back to 0.
+METHOD Sync
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fPhaseAcc := 0.0;
+stCtx.fElapsed := 0.0;
+IF itfWaveform <> 0 THEN
+	itfWaveform.Reset();
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

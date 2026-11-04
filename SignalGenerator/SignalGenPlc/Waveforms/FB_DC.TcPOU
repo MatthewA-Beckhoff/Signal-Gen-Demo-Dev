@@ -1,0 +1,36 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_DC" Id="{c36413fa-e055-465f-a125-3f848c60300a}" SpecialFunc="None">
+    <Declaration><![CDATA[// DC: constant 1.0, so the output is offset + amplitude.
+FUNCTION_BLOCK FB_DC EXTENDS FB_WaveformBase
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Property Name="Name" Id="{2a42d550-b0f2-452d-b2e9-10bcd405b357}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Name : STRING(20)]]></Declaration>
+      <Get Name="Get" Id="{f343b721-ba97-432d-93e7-d734b51758f8}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Name := 'DC';
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Sample" Id="{71f5f633-3d80-4114-97b4-f71319c58d1a}">
+      <Declaration><![CDATA[// Always 1.0.
+METHOD Sample : LREAL
+VAR_IN_OUT CONSTANT
+	stCtx	: ST_SampleContext;
+	stShape	: ST_ShapeParams;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[Sample := 1.0;
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

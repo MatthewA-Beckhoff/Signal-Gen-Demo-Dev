@@ -1,0 +1,57 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SignalGenerator" Id="{68579fc2-d22a-41ac-b222-7533af6dbe22}" SpecialFunc="None">
+    <Declaration><![CDATA[// Owns the 8 channels and their outputs, reads dt from the task and handles the global commands.
+FUNCTION_BLOCK FB_SignalGenerator
+VAR_IN_OUT
+	stCmd		: ST_GeneratorCommands;		// pulses are reset here
+	aConfig		: ARRAY[1..GVL_Param.nCHANNELS] OF ST_ChannelConfig;
+	aStatus		: ARRAY[1..GVL_Param.nCHANNELS] OF ST_ChannelStatus;
+END_VAR
+VAR
+	aChannels	: ARRAY[1..GVL_Param.nCHANNELS] OF FB_SignalChannel;
+	aOutputs	: ARRAY[1..GVL_Param.nCHANNELS] OF FB_SimulatedAnalogOutput;
+	bInitDone	: BOOL;
+	fDt			: LREAL;		// s
+	nChannel	: INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// First cycle: inject each channel's output
+IF NOT bInitDone THEN
+	FOR nChannel := 1 TO GVL_Param.nCHANNELS DO
+		aChannels[nChannel].Output := aOutputs[nChannel];
+	END_FOR
+	bInitDone := TRUE;
+END_IF
+
+fDt := UDINT_TO_LREAL(TwinCAT_SystemInfoVarList._TaskInfo[GETCURTASKINDEXEX()].CycleTime) * GVL_Param.fTASK_TIME_UNIT;
+
+// Sync: all channels in the same cycle, so phase offsets between channels are exact
+IF stCmd.bSync THEN
+	FOR nChannel := 1 TO GVL_Param.nCHANNELS DO
+		aChannels[nChannel].Sync();
+	END_FOR
+	stCmd.bSync := FALSE;
+END_IF
+
+// Presets and self-test are added in Phase 3; the pulses are already acknowledged
+IF stCmd.bApplyPreset THEN
+	stCmd.bApplyPreset := FALSE;
+END_IF
+IF stCmd.bRunSelfTest THEN
+	stCmd.bRunSelfTest := FALSE;
+END_IF
+
+FOR nChannel := 1 TO GVL_Param.nCHANNELS DO
+	aChannels[nChannel](
+		bRun := stCmd.bRun,
+		fDt := fDt,
+		nIndex := nChannel,
+		stConfig := aConfig[nChannel]);
+	aStatus[nChannel] := aChannels[nChannel].stStatus;
+END_FOR
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

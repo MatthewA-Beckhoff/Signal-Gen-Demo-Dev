@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_Waveform" Id="{e096331c-3273-4b10-91ac-7a6e30e65240}">
+    <Declaration><![CDATA[// A normalized waveform shape (-1...+1, or 0...1 for level types). Amplitude and offset are applied by the channel.
+INTERFACE I_Waveform EXTENDS __SYSTEM.IQueryInterface
+]]></Declaration>
+    <Property Name="Name" Id="{9c2c05b9-8fa7-40e3-974c-62e8a93e9be5}">
+      <Declaration><![CDATA[// Display name of the waveform.
+PROPERTY Name : STRING(20)
+]]></Declaration>
+      <Get Name="Get" Id="{9b96d649-2ec3-44ab-a2c2-993858e9824f}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Method Name="Reset" Id="{192a934d-d8cb-4735-ab07-7bea29e35b5e}">
+      <Declaration><![CDATA[// Returns the waveform to its start state (called on start, sync and waveform change).
+METHOD Reset
+]]></Declaration>
+    </Method>
+    <Method Name="Sample" Id="{8a7d2802-f4c8-4e0c-b663-afdde2563db0}">
+      <Declaration><![CDATA[// Returns the normalized output value for the current sample.
+METHOD Sample : LREAL
+VAR_IN_OUT CONSTANT
+	stCtx	: ST_SampleContext;
+	stShape	: ST_ShapeParams;
+END_VAR
+]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

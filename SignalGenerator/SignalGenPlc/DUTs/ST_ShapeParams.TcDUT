@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_ShapeParams" Id="{d8793557-4904-4d86-98ce-327bc77892ac}">
+    <Declaration><![CDATA[TYPE ST_ShapeParams :
+STRUCT
+	fDutyCycle		: LREAL := 50.0;				// Square: high time in % of the period
+	fSymmetry		: LREAL := 50.0;				// Triangle: rising part in % of the period
+	eSawDirection	: E_SawDirection := E_SawDirection.Rising;
+	eNoiseType		: E_NoiseType := E_NoiseType.Uniform;
+	nSeed			: UDINT := 12345;				// Noise: PRNG seed, same seed = same signal
+	fSweepStartHz	: LREAL := 1.0;
+	fSweepStopHz	: LREAL := 100.0;
+	fSweepTime		: LREAL := 10.0;				// s
+	eSweepType		: E_SweepType := E_SweepType.Linear;
+	bSweepRepeat	: BOOL := TRUE;
+	fDecayTime		: LREAL := 0.5;					// Damped sine: time constant in s
+	fStepDelay		: LREAL := 0.5;					// Step: delay before the step in s
+	fRampDuration	: LREAL := 1.0;					// Ramp: rise time in s, then hold
+	aPoints			: ARRAY[0..31] OF LREAL := [0.0, 1.0, 0.0, -1.0];	// Arbitrary: table over one period
+	nPointCount		: INT := 4;						// Arbitrary: used points 2...32
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

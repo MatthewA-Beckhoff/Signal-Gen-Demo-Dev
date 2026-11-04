@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="E_SawDirection" Id="{6f553730-0a80-4891-a382-18b39e91256f}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+TYPE E_SawDirection :
+(
+	Rising := 0,
+	Falling := 1
+);
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

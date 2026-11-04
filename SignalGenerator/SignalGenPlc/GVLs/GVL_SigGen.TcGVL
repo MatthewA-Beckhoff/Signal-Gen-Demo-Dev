@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_SigGen" Id="{59a00ef8-cdc4-4e3d-a983-194b5eb42295}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL PERSISTENT
+	aConfig		: ARRAY[1..GVL_Param.nCHANNELS] OF ST_ChannelConfig := [
+					(sName := 'CH1'), (sName := 'CH2'), (sName := 'CH3'), (sName := 'CH4'),
+					(sName := 'CH5'), (sName := 'CH6'), (sName := 'CH7'), (sName := 'CH8')];
+END_VAR
+VAR_GLOBAL
+	aStatus		: ARRAY[1..GVL_Param.nCHANNELS] OF ST_ChannelStatus;
+	stCmd		: ST_GeneratorCommands;
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>

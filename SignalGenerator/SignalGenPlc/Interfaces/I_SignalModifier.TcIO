@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_SignalModifier" Id="{ab0885db-8e7d-4af9-ab35-5a863d370606}">
+    <Declaration><![CDATA[// One fault-injection stage in the channel's modifier chain.
+INTERFACE I_SignalModifier
+]]></Declaration>
+    <Method Name="Apply" Id="{75911f39-931d-4272-bdb3-029a5875a20d}">
+      <Declaration><![CDATA[// Returns fValue with this fault applied; passes fValue through when the fault is disabled.
+METHOD Apply : LREAL
+VAR_INPUT
+	fValue	: LREAL;
+	fDt		: LREAL;
+END_VAR
+VAR_IN_OUT CONSTANT
+	stCfg	: ST_ModifierConfig;
+END_VAR
+]]></Declaration>
+    </Method>
+    <Method Name="Reset" Id="{e3b64fea-052f-4326-8c68-c27241cecbea}">
+      <Declaration><![CDATA[// Clears internal state (drift, active spikes or dropouts) and reseeds the random source.
+METHOD Reset
+]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

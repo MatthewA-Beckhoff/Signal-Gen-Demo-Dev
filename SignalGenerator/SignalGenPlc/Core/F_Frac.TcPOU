@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_Frac" Id="{ac310484-4327-4298-be9b-aa199e11993f}" SpecialFunc="None">
+    <Declaration><![CDATA[// Fractional part of fX in 0...<1, also for negative values (e.g. a negative phase offset).
+FUNCTION F_Frac : LREAL
+VAR_INPUT
+	fX		: LREAL;
+END_VAR
+VAR
+	fFloor	: LREAL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[fFloor := LINT_TO_LREAL(LREAL_TO_LINT(fX));		// rounds to nearest
+IF fFloor > fX THEN
+	fFloor := fFloor - 1.0;
+END_IF
+F_Frac := fX - fFloor;
+IF F_Frac >= 1.0 THEN								// rounding of tiny negative values
+	F_Frac := 0.0;
+END_IF
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

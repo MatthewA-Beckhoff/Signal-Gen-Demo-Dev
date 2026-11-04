@@ -1,0 +1,36 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Sine" Id="{562d27ae-a4d4-4d90-a52a-035216212904}" SpecialFunc="None">
+    <Declaration><![CDATA[// Sine: SIN(2·pi·phase).
+FUNCTION_BLOCK FB_Sine EXTENDS FB_WaveformBase
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Property Name="Name" Id="{9b484682-c002-44b7-bef6-586049d50709}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Name : STRING(20)]]></Declaration>
+      <Get Name="Get" Id="{2c51b0c0-ca82-482b-a5b7-9ed6ec48f2fd}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Name := 'Sine';
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Sample" Id="{5d42fd88-3506-4a5a-96d4-d585868b3a79}">
+      <Declaration><![CDATA[// Sine value at the current phase, -1...+1.
+METHOD Sample : LREAL
+VAR_IN_OUT CONSTANT
+	stCtx	: ST_SampleContext;
+	stShape	: ST_ShapeParams;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[Sample := SIN(GVL_Param.fTWO_PI * stCtx.fPhase);
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

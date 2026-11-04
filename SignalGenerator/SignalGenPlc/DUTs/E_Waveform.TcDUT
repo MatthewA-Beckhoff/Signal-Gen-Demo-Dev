@@ -1,0 +1,23 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="E_Waveform" Id="{67f3eaa6-8415-411e-bc85-d1f563114958}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+TYPE E_Waveform :
+(
+	Sine := 0,
+	Square := 1,
+	Triangle := 2,
+	Sawtooth := 3,
+	Noise := 4,
+	DC := 5,
+	Step := 6,
+	Ramp := 7,
+	Sweep := 8,
+	DampedSine := 9,
+	Arbitrary := 10		// shown as "Table" in the HMI
+);
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

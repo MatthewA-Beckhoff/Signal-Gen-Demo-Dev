@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_FrequencySource" Id="{0ffb34ff-c8bd-41a5-98af-a0c7b08fd83d}">
+    <Declaration><![CDATA[// Optional: implemented by waveforms that change their own frequency (e.g. Sweep).
+INTERFACE I_FrequencySource EXTENDS __SYSTEM.IQueryInterface
+]]></Declaration>
+    <Property Name="InstantFrequency" Id="{4644f933-ca87-4581-a83a-60c22cd18e29}">
+      <Declaration><![CDATA[// Frequency the waveform is producing right now in Hz.
+PROPERTY InstantFrequency : LREAL
+]]></Declaration>
+      <Get Name="Get" Id="{8d1faef3-6b1d-4c7b-a597-7e56e4793706}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+  </Itf>
+</TcPlcObject>

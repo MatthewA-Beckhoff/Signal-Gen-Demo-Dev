@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_ChannelStatus" Id="{e7f36d99-a3c0-4751-998f-cf5ef482d601}">
+    <Declaration><![CDATA[TYPE ST_ChannelStatus :
+STRUCT
+	fValue				: LREAL;				// output in EU
+	nRaw				: INT;					// output as raw INT, ±32767 = ±full scale
+	eState				: E_ChannelState;
+	bRunning			: BOOL;
+	bLimitActive		: BOOL;
+	nCycleCount			: UDINT;				// completed periods since start
+	fInstantFrequency	: LREAL;				// Hz, differs from the setting only for Sweep
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

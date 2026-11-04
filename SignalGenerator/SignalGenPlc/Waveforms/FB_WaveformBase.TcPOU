@@ -1,0 +1,45 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_WaveformBase" Id="{e7f026ed-a2cc-48da-96a0-00bce122dc74}" SpecialFunc="None">
+    <Declaration><![CDATA[// Common base of all waveforms: default Reset, abstract Sample and Name.
+FUNCTION_BLOCK ABSTRACT FB_WaveformBase IMPLEMENTS I_Waveform
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Property Name="Name" Id="{1f4b2037-a309-4210-8ed4-2d638b99a3e8}">
+      <Declaration><![CDATA[// Implemented by each waveform: display name.
+PROPERTY ABSTRACT Name : STRING(20)
+]]></Declaration>
+      <Get Name="Get" Id="{e6859126-dafb-46a8-a153-93ff85755562}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Reset" Id="{b1d19a08-8551-488c-8f58-d6ceddef4439}">
+      <Declaration><![CDATA[// Default: stateless waveforms have nothing to reset.
+METHOD Reset
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Sample" Id="{dc1090e1-871b-4fce-afda-e4025409c682}">
+      <Declaration><![CDATA[// Implemented by each waveform: normalized value at stCtx.fPhase.
+METHOD ABSTRACT Sample : LREAL
+VAR_IN_OUT CONSTANT
+	stCtx	: ST_SampleContext;
+	stShape	: ST_ShapeParams;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,37 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_AnalogOutput" Id="{84929760-b1d4-493e-8b83-61307a950e3f}">
+    <Declaration><![CDATA[// An analog output channel: simulated today, an EL4xxx terminal later.
+INTERFACE I_AnalogOutput
+]]></Declaration>
+    <Property Name="Raw" Id="{4c4a312e-f668-4595-a3c5-1271891a4ee0}">
+      <Declaration><![CDATA[// Last written value as raw INT (±32767 = ±full scale).
+PROPERTY Raw : INT
+]]></Declaration>
+      <Get Name="Get" Id="{4b63448a-d790-4a54-b0e9-e1ff675d12ec}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Property Name="Value" Id="{62192a07-6cc1-4616-ba1e-c6f40401f469}">
+      <Declaration><![CDATA[// Last written value in EU.
+PROPERTY Value : LREAL
+]]></Declaration>
+      <Get Name="Get" Id="{0356f3c5-ec61-4159-aa50-7c130da04ad6}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Method Name="Write" Id="{3c94f6d5-c6b0-4eaf-90df-cb775eb31581}">
+      <Declaration><![CDATA[// Writes a value in EU; fFullScale is the EU value that maps to the maximum raw value.
+METHOD Write
+VAR_INPUT
+	fValue		: LREAL;
+	fFullScale	: LREAL;
+END_VAR
+]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

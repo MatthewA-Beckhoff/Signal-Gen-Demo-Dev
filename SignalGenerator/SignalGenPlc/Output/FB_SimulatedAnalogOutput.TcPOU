@@ -1,0 +1,63 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SimulatedAnalogOutput" Id="{43ac42fa-4496-408b-b9c9-627176502d4a}" SpecialFunc="None">
+    <Declaration><![CDATA[// Simulated analog output (no hardware): keeps the value and its EL4xxx-style raw INT.
+FUNCTION_BLOCK FB_SimulatedAnalogOutput IMPLEMENTS I_AnalogOutput
+VAR
+	fOutValue	: LREAL;
+	nOutRaw		: INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Property Name="Raw" Id="{d82bd9d4-8359-48dc-8ac3-4b021d4b2dc7}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Raw : INT]]></Declaration>
+      <Get Name="Get" Id="{24993e69-71ce-4469-9618-8597fb38a6f0}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Raw := nOutRaw;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="Value" Id="{e09fcb9c-ed95-422b-9865-78d21cf9a171}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Value : LREAL]]></Declaration>
+      <Get Name="Get" Id="{e3d0991f-74aa-42a4-b56b-5e3f4f793c15}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Value := fOutValue;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Write" Id="{f861d312-7b77-46a1-bdb1-30a4563ced99}">
+      <Declaration><![CDATA[// Stores the value and converts it to raw: value / full scale · 32767, limited to ±32767.
+METHOD Write
+VAR_INPUT
+	fValue		: LREAL;
+	fFullScale	: LREAL;
+END_VAR
+VAR
+	fRawMax		: LREAL;
+	fRaw		: LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fOutValue := fValue;
+fRawMax := INT_TO_LREAL(GVL_Param.nRAW_MAX);
+IF fFullScale > 0.0 THEN
+	fRaw := fValue / fFullScale * fRawMax;
+ELSE
+	fRaw := 0.0;
+END_IF
+nOutRaw := LREAL_TO_INT(LIMIT(-fRawMax, fRaw, fRawMax));
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>
