@@ -107,7 +107,10 @@ code,.mono{font-family:var(--mono)}
 /* Next-token demo */
 .nt-text{font-size:44px;font-weight:600;min-height:120px;line-height:1.35;margin-bottom:26px}
 .nt-text .tok{background:var(--red-tint);color:var(--red-dark);border-radius:6px;padding:0 4px;animation:pop .4s}
+.nt-text .tok.alt{background:var(--blue-tint);color:var(--blue)}
 @keyframes pop{from{background:var(--red);color:#fff}}
+.nt-row{cursor:pointer}
+.nt-row:hover .lbl{background:var(--red-tint)}
 .nt-cands{display:grid;gap:12px;max-width:900px}
 .nt-row{display:grid;grid-template-columns:200px 1fr 90px;align-items:center;gap:16px;font-size:24px}
 .nt-row .lbl{font-family:var(--mono);background:var(--panel);padding:6px 12px;border-radius:6px;white-space:pre;text-align:right}
@@ -151,6 +154,72 @@ code,.mono{font-family:var(--mono)}
 .ctxcol{border:2px solid var(--line);border-radius:10px;padding:10px;display:flex;flex-direction:column-reverse;gap:4px;height:640px;position:relative}
 .ctxcol .seg{border-radius:5px;color:#fff;font-size:16px;font-weight:600;padding:6px 10px;display:flex;align-items:center}
 .ctxcol .cap{position:absolute;top:-16px;left:14px;background:#fff;padding:0 8px;font-size:16px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+.ctxcol.send{animation:send .8s}
+@keyframes send{0%{box-shadow:0 0 0 0 rgba(237,28,36,0);border-color:var(--line)}30%{box-shadow:0 0 0 12px rgba(237,28,36,.28);border-color:var(--red)}100%{box-shadow:0 0 0 0 rgba(237,28,36,0);border-color:var(--line)}}
+.cnt2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.cnt2 div{background:var(--panel);border-radius:8px;padding:8px 12px}
+.cnt2 .v{font-size:24px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.cnt2 .k{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.cnt2.one{grid-template-columns:1fr}
+
+/* Meaning space */
+.space{display:grid;grid-template-columns:1fr 430px;gap:40px;align-items:start}
+.space svg{display:block;width:100%;height:auto;background:var(--panel);border-radius:12px}
+.space .pt{cursor:pointer}
+.space .pt circle.dot{transition:r .15s}
+.space .pt:hover circle.dot,.space .pt.sel circle.dot{r:11}
+.space .pt text{font-size:16px;font-weight:600;fill:var(--ink);pointer-events:none}
+.space .ctl .btn{white-space:nowrap}
+.space .nn{stroke:var(--ink2);stroke-width:2;stroke-dasharray:6 4;opacity:0;transition:opacity .25s}
+.space .nn.on{opacity:1}
+.space .dir{opacity:0;transition:opacity .4s}
+.space .dir.on{opacity:1}
+.space .lg text{font-size:14px;fill:var(--muted);font-weight:400}
+.space .vec{font-family:var(--mono);font-size:16px;background:#1E1F22;color:#E6E6E6;border-radius:8px;padding:12px 14px;min-height:92px;white-space:pre-wrap;line-height:1.45}
+.space .vec b{color:#FF8A8F}
+.space .cards{display:grid;gap:12px;margin-top:14px}
+.space .cards .card{padding:12px 20px}
+.space .cards .card h3{font-size:21px;margin-bottom:2px}
+.space .cards .card p{font-size:17.5px;margin:0}
+
+/* Chat, turn by turn */
+.chatwrap{display:grid;grid-template-columns:1fr 380px;gap:44px;align-items:start}
+.chat{background:var(--panel);border-radius:12px;padding:14px 18px;height:580px;display:flex;flex-direction:column;gap:8px;overflow:hidden}
+.msg{max-width:92%;padding:9px 14px;border-radius:14px;font-size:18px;line-height:1.36;color:var(--ink)}
+.msg.you{align-self:flex-end;background:var(--red);color:#fff;border-bottom-right-radius:4px}
+.msg.ai{align-self:flex-start;background:#fff;border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg .tag{display:block;font-size:12px;letter-spacing:.08em;text-transform:uppercase;opacity:.75;margin-bottom:2px}
+.msg code{background:#1E1F22;color:#E6E6E6;border-radius:5px;padding:1px 6px;font-size:16px}
+.msg pre{margin:5px 0 0;background:#1E1F22;color:#E6E6E6;border-radius:6px;padding:7px 10px;font-family:var(--mono);font-size:14.5px;line-height:1.3;white-space:pre}
+
+/* What is an agent */
+.agdef{display:grid;grid-template-columns:1fr 1fr;gap:36px;margin-top:6px}
+.agcard{background:var(--panel);border-radius:12px;padding:20px 26px}
+.agcard.agent{border:2px solid var(--red);background:#fff}
+.agcard h3{font-size:26px;margin-bottom:6px}
+.agcard svg{display:block;width:100%;height:170px}
+.agcard p{font-size:20px;margin:8px 0 0}
+.nouns{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin-top:22px}
+.nouns .card{padding:14px 22px}
+.nouns .card h3{font-size:23px;margin-bottom:4px}
+.nouns .card p{font-size:18px;margin:0}
+
+/* Usage limits */
+.limits{display:grid;grid-template-columns:700px 1fr;gap:44px;align-items:start}
+.gauge{margin:16px 0 4px}
+.gauge .gl{display:flex;justify-content:space-between;font-size:19px;color:var(--ink2);margin-bottom:6px}
+.gauge .gl b{color:var(--ink)}
+.gauge .bar{height:40px;background:var(--panel2);border-radius:8px;overflow:hidden;position:relative}
+.gauge .bar i{display:block;height:100%;background:var(--blue);border-radius:8px;transition:width .5s,background .3s}
+.gauge .bar i.low{background:#C77700}.gauge .bar i.out{background:var(--red)}
+.gauge .bar span{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:17px;font-weight:600;color:var(--ink)}
+.limits .acts{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}
+.limits .msgbox{margin-top:16px;min-height:70px;background:var(--panel);border-left:6px solid var(--blue);border-radius:8px;padding:12px 16px;font-size:19px;color:var(--ink2)}
+.limits .msgbox.warn{border-left-color:var(--red)}
+.limits .facts{display:grid;gap:12px}
+.limits .facts .card{padding:12px 20px}
+.limits .facts .card h3{font-size:21px;margin-bottom:2px}
+.limits .facts .card p{font-size:17.5px;margin:0}
 
 /* MCP */
 .mcp-diagram{display:grid;grid-template-columns:260px 70px 300px 70px 1fr;align-items:center;margin-top:10px}
@@ -259,6 +328,16 @@ select{font:inherit;font-size:19px;padding:6px 10px;border-radius:6px;border:2px
 .arch .rr .a.git{background:var(--panel2);color:var(--ink2)}
 .arch .rr .b{background:var(--panel);border-radius:8px;padding:9px 12px;font-size:17px;color:var(--ink2)}
 .arch .rr .ar{text-align:center;color:var(--muted);font-size:22px}
+/* Claude Code vs CoAgent toggle */
+.arch .rr{transition:opacity .5s,filter .5s}
+.arch .rr .b{position:relative}
+.arch .node.cc{transition:border-color .4s}
+.slide[data-mode=coagent] .arch .node.cc{border-color:var(--ink)}
+.slide[data-mode=coagent] .arch .rr.opt{opacity:.3;filter:grayscale(1)}
+.slide[data-mode=coagent] .arch .rr.opt .b{text-decoration:line-through;padding-right:100px}
+.slide[data-mode=coagent] .arch .rr.opt .b::after{content:"not used";position:absolute;right:10px;top:10px;font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--red)}
+.slide[data-mode=coagent] .only-cc{display:none!important}
+.slide:not([data-mode=coagent]) .only-co{display:none!important}
 
 /* Phases */
 .phtable{width:100%;border-collapse:collapse}
@@ -302,14 +381,14 @@ body.presenter #pv{display:grid;grid-template-columns:1fr 360px;gap:28px;height:
     <div class="sub">How LLMs work, what they cost, how to use them well, and a live build of an 8-channel signal generator.</div>
     <div class="who">Matthew Adams · Regional Sales Team</div>
   </div>
-  <aside class="notes">Welcome. Two hours: about 50 minutes of concepts, then we build a real TwinCAT project live, using an AI agent.
+  <aside class="notes">Welcome. Two hours: about an hour of concepts, then we build a real TwinCAT project live, using an AI agent.
 Don't explain anything yet. Go straight to the next slide and start the build.</aside>
 </section>
 
 <!-- ============================== 2 KICK-OFF ============================== -->
 <section class="slide" data-section="Welcome" data-title="Let's start building" data-plan="1">
   <h2>Let's start with the end</h2>
-  <p class="lead">Before I explain anything, I'm asking an AI agent to start building a real TwinCAT project. It keeps working while we talk; we come back to it in about 50 minutes.</p>
+  <p class="lead">Before I explain anything, I'm asking an AI agent to start building a real TwinCAT project. It keeps working while we talk; we come back to it in about an hour.</p>
   <div class="term" style="margin:34px 0 34px">
     <button class="cp" data-copy="Read docs/PLAN.md and execute Phase 1.">Copy</button>
     <span class="pr">&gt;</span> Read docs/PLAN.md and execute Phase 1.
@@ -333,11 +412,11 @@ Then come back to the slides. Phase 1 stops on its own at its checkpoint; no app
 <section class="slide" data-section="Welcome" data-title="Agenda" data-plan="4">
   <h2>Today</h2>
   <div class="agenda">
-    <div class="a"><div class="t">0:05</div><h3>How LLMs work</h3><ul><li>Tokens</li><li>Next-token prediction</li><li>Context &amp; the agent loop</li><li>MCP servers</li><li>Gateways (BiFrost)</li></ul></div>
-    <div class="a"><div class="t">0:30</div><h3>What it costs</h3><ul><li>Subscription vs API</li><li>Price per token</li><li>Why agents use many tokens</li><li>Cost calculator</li></ul></div>
-    <div class="a"><div class="t">0:40</div><h3>Working well with AI</h3><ul><li>Spec → plan → build</li><li>CLAUDE.md</li><li>Good prompts</li><li>Tooling &amp; guardrails</li></ul></div>
-    <div class="a live"><div class="t">0:55</div><h3>Live build</h3><ul><li>Review phase 1</li><li>Run &amp; measure</li><li>Fault injection</li><li>HMI</li><li>Documentation</li></ul></div>
-    <div class="a live"><div class="t">1:45</div><h3>Wrap-up</h3><ul><li>What it cost</li><li>Takeaways</li><li>Q&amp;A</li></ul></div>
+    <div class="a"><div class="t">0:05</div><h3>How LLMs work</h3><ul><li>Tokens, prediction, meaning space</li><li>A chat, turn by turn</li><li>The context window</li><li>Agents &amp; the agent loop</li><li>MCP servers</li><li>Gateways (BiFrost)</li></ul></div>
+    <div class="a"><div class="t">0:35</div><h3>What it costs</h3><ul><li>Subscription vs API</li><li>Usage limits</li><li>Price per token</li><li>Why agents use many tokens</li><li>Cost calculator</li></ul></div>
+    <div class="a"><div class="t">0:47</div><h3>Working well with AI</h3><ul><li>Spec → plan → build</li><li>CLAUDE.md</li><li>Good prompts</li><li>Tooling &amp; guardrails</li></ul></div>
+    <div class="a live"><div class="t">1:02</div><h3>Live build</h3><ul><li>Review phase 1</li><li>Run &amp; measure</li><li>Fault injection</li><li>HMI</li><li>Documentation</li></ul></div>
+    <div class="a live"><div class="t">1:52</div><h3>Wrap-up</h3><ul><li>What it cost</li><li>Takeaways</li><li>Q&amp;A</li></ul></div>
   </div>
   <aside class="notes">Quick overview. Press T now to start the timer if you haven't (the clock bottom right shows elapsed vs planned time).</aside>
 </section>
@@ -346,9 +425,9 @@ Then come back to the slides. Phase 1 stops on its own at its checkpoint; no app
 <section class="slide divider" data-section="How LLMs work" data-title="Section: How LLMs work" data-plan="5">
   <div class="num">PART 1</div>
   <h1>How LLMs work</h1>
-  <p>Tokens · prediction · context · agents · MCP · gateways</p>
-  <div class="time">≈ 25 min</div>
-  <aside class="notes">Goal of this part: everyone can explain tokens, the agent loop, MCP and a gateway in one sentence each.</aside>
+  <p>Tokens · prediction · meaning · context · agents · MCP · gateways</p>
+  <div class="time">≈ 30 min</div>
+  <aside class="notes">Goal of this part: everyone can explain tokens, the context window, what an agent is, MCP and a gateway in one sentence each.</aside>
 </section>
 
 <!-- ============================== 5 NEXT TOKEN ============================== -->
@@ -358,13 +437,16 @@ Then come back to the slides. Phase 1 stops on its own at its checkpoint; no app
   <div class="nt-cands" id="ntCands"></div>
   <div class="ctl" style="margin-top:26px">
     <button class="btn solid" id="ntNext">Next token ▶</button>
+    <button class="btn" id="ntPlay">Play</button>
+    <button class="btn" id="ntAlt">Take the 2nd choice</button>
     <button class="btn ghost" id="ntReset">Reset</button>
-    <span class="small" style="margin-left:16px">Probabilities are illustrative.</span>
+    <span class="small" style="margin-left:16px">Probabilities are illustrative. Click any candidate to pick it.</span>
   </div>
   <p style="margin-top:22px;max-width:1300px">Chat, code and tool calls all come from this one step, repeated thousands of times. The model doesn't look facts up; it predicts what fits. <b>That's why the context we give it, and checking its work, matter so much.</b></p>
-  <aside class="notes">Click "Next token" a few times. Each click: the model scores every possible next token, picks one (usually a likely one, with a little randomness), appends it, and repeats.
+  <aside class="notes">Click "Next token" a few times, or press Play and talk over it. Each step: the model scores every possible next token, picks one (usually a likely one, with a little randomness), appends it, and repeats.
 Point: there is no database lookup. Good context gives good predictions. That's the bridge to tokens and context windows.
-The randomness is why the same prompt can give different answers, and why our live build won't match the rehearsal exactly.</aside>
+Then Reset and press "Take the 2nd choice" once or twice (or click a blue-shaded candidate): the sentence branches and still ends up grammatical. That randomness is why the same prompt can give different answers, and why our live build won't match the rehearsal exactly.
+Wording matters here: TwinCAT turns any Beckhoff PC into a real-time controller.</aside>
 </section>
 
 <!-- ============================== 6 TOKENS ============================== -->
@@ -427,8 +509,72 @@ Show the Structured Text example: whitespace, symbols and identifiers all cost t
 The cost tile shows how cheap a single message is. Costs come from the volume: agents read and write millions of tokens.</aside>
 </section>
 
-<!-- ============================== 8 CONTEXT WINDOW ============================== -->
-<section class="slide" data-section="How LLMs work" data-title="The context window" data-plan="13">
+<!-- ============================== 8 MEANING SPACE ============================== -->
+<section class="slide" id="spaceSlide" data-section="How LLMs work" data-title="Tokens in meaning space" data-plan="13">
+  <h2>What the model sees: every token is a point in a meaning space</h2>
+  <div class="space">
+    <div>
+      <svg id="spaceSvg" viewBox="0 0 1000 520" aria-hidden="true"></svg>
+      <div class="ctl" style="margin-top:12px">
+        <button class="btn solid" id="spDir">Show a direction ▶</button>
+        <button class="btn ghost" id="spReset">Reset</button>
+        <span class="small" style="margin-left:10px">Hover a token: its numbers and nearest neighbours. Illustrative; 2 of a few thousand dimensions.</span>
+      </div>
+      <span class="step" data-step="1" hidden></span>
+    </div>
+    <div>
+      <div class="vec" id="spVec">hover a token…</div>
+      <div class="cards">
+        <div class="card"><h3>Letters in, numbers out</h3><p>Each token becomes a long list of numbers (a vector). The model computes with those, never with the letters.</p></div>
+        <div class="card"><h3>Close means related</h3><p>Tokens that appear in similar places end up close together: sine next to square, EL3004 next to EL1008.</p></div>
+        <div class="card blue"><h3>Directions mean relationships</h3><p>sine → FB_Sine is the same arrow as square → FB_Square. That is how it follows <i>your</i> naming pattern for a waveform it has never seen.</p></div>
+      </div>
+    </div>
+  </div>
+  <aside class="notes">Hover sine, then EL3004, then Monday: the numbers change, the dashed lines show the three nearest neighbours. Point out that the everyday words sit far away from the PLC words.
+Press → (or "Show a direction"): four parallel arrows, waveform to its function block. In this space a relationship is a direction, and the same direction holds for a waveform the model has never seen in our project. That is what "follow the existing patterns" in the Phase 6 prompt relies on.
+Keep it to two minutes; the positions and numbers are made up, the idea is real (embeddings). Then on to the chat slide: how these tokens travel back and forth.</aside>
+</section>
+
+<!-- ============================== 9 A CHAT, TURN BY TURN ============================== -->
+<section class="slide" id="chatSlide" data-section="How LLMs work" data-title="A chat, turn by turn" data-plan="15">
+  <h2>A chat, turn by turn</h2>
+  <div class="chatwrap">
+    <div class="chat">
+      <div class="msg you step" data-step="1"><span class="tag">You</span>What does the attribute 'qualified_only' do on a GVL?</div>
+      <div class="msg ai step" data-step="2"><span class="tag">Claude</span>Variables in that list must be written with the list name in front, e.g. <code>GVL_Param.fMaxFreq</code>. No name clashes, and every read shows where the value comes from.</div>
+      <div class="msg you step" data-step="3"><span class="tag">You</span>Should I use it on enums too?</div>
+      <div class="msg ai step" data-step="4"><span class="tag">Claude</span>Yes: values are then written <code>E_Waveform.Sine</code> instead of <code>Sine</code>. Add 'strict' as well, so only declared values can be assigned.</div>
+      <div class="msg you step" data-step="5"><span class="tag">You</span>Write the declaration for a waveform enum with both.</div>
+      <div class="msg ai step" data-step="6"><span class="tag">Claude</span>Here it is:<pre>{attribute 'qualified_only'} {attribute 'strict'}
+TYPE E_Waveform : (Sine, Square, Triangle);
+END_TYPE</pre></div>
+    </div>
+    <div>
+      <div class="ctxcol" id="chatCol" style="height:470px"><span class="cap">sent to the model</span>
+        <div class="seg step" data-step="1" style="background:#5A6470;height:64px">System prompt (hidden)</div>
+        <div class="seg step" data-step="1" style="background:#8A929B;height:30px">Prompt 1</div>
+        <div class="seg step" data-step="2" style="background:var(--red);height:50px">Answer 1</div>
+        <div class="seg step" data-step="3" style="background:#8A929B;height:30px">Prompt 2</div>
+        <div class="seg step" data-step="4" style="background:var(--red);height:50px">Answer 2</div>
+        <div class="seg step" data-step="5" style="background:#8A929B;height:30px">Prompt 3</div>
+        <div class="seg step" data-step="6" style="background:var(--red);height:62px">Answer 3</div>
+      </div>
+      <div class="cnt2">
+        <div><div class="v" id="chatReq">0</div><div class="k">in this request</div></div>
+        <div><div class="v" id="chatTot">0</div><div class="k">read so far</div></div>
+      </div>
+    </div>
+  </div>
+  <p style="margin-top:16px;font-size:23px"><b>The model has no memory.</b> With every prompt, the app re-sends everything said so far, Claude's own answers included: the column flashes each time. <b>That pile is the context window.</b></p>
+  <aside class="notes">Press → six times. Each prompt (steps 1, 3, 5) makes the column flash: that whole stack is what goes to the model, not just the new line. The answers (red) are output when written, and input from the next turn on.
+Three things to say: the model remembers nothing between requests; it is the app (claude.ai or Claude Code) that re-sends the history, not you and not the model; a hidden system prompt rides along every time, which is why the first request is not "20 tokens".
+The counters are illustrative. Watch "tokens read so far" grow faster than the conversation: that is the seed for the cost chart later. Keep caching out of it here.
+Q&amp;A only: very long chats are eventually trimmed or summarized by the app, which is also why a fresh session is cheaper and sharper.</aside>
+</section>
+
+<!-- ============================== 9 CONTEXT WINDOW ============================== -->
+<section class="slide" data-section="How LLMs work" data-title="The context window" data-plan="17">
   <h2>The context window is the model's working memory</h2>
   <p class="lead">Current Claude models read up to <b>1 million tokens</b> per request. Anything not in the context doesn't exist for the model.</p>
   <h3 style="margin-top:30px">What one request from our live build contains (illustrative)</h3>
@@ -446,7 +592,7 @@ The cost tile shows how cheap a single message is. Costs come from the volume: a
     <span style="--c:var(--red)">everything said and done so far</span>
   </div>
   <div class="cols3">
-    <div class="card"><h3>No memory</h3><p>The model remembers nothing between requests. The <b>whole conversation is sent again</b> every turn.</p></div>
+    <div class="card"><h3>You just watched it</h3><p>The model remembers nothing between requests. Every request carries the <b>whole conversation so far</b>; the app re-sends it.</p></div>
     <div class="card"><h3>Focus beats volume</h3><p>Irrelevant context dilutes attention. Clear, relevant context gives better results than "everything".</p></div>
     <div class="card blue"><h3>Write it down</h3><p>A new session starts blank. That's why <b>CLAUDE.md</b>, the spec and the plan live in files.</p></div>
   </div>
@@ -454,8 +600,55 @@ The cost tile shows how cheap a single message is. Costs come from the volume: a
 Key idea for best practices: the model only knows what is in the context, so we put knowledge in files (CLAUDE.md, SPEC, PLAN) it can read every time.</aside>
 </section>
 
-<!-- ============================== 9 AGENT LOOP ============================== -->
-<section class="slide" data-section="How LLMs work" data-title="From prompt to result" data-plan="15">
+<!-- ============================== 10 WHAT IS AN AGENT ============================== -->
+<section class="slide" data-section="How LLMs work" data-title="What is an agent?" data-plan="19">
+  <h2>What is an agent? A model with tools, in a loop</h2>
+  <div class="agdef">
+    <div class="agcard"><h3>Chat</h3>
+      <svg viewBox="0 0 600 170" aria-hidden="true">
+        <defs><marker id="ah1" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#9AA0A6"/></marker></defs>
+        <rect x="10" y="50" width="130" height="60" rx="10" fill="#5A6470"/><text x="75" y="87" fill="#fff" font-size="20" font-weight="700" text-anchor="middle">You</text>
+        <rect x="235" y="50" width="130" height="60" rx="10" fill="#7B4FA0"/><text x="300" y="87" fill="#fff" font-size="20" font-weight="700" text-anchor="middle">Model</text>
+        <rect x="460" y="50" width="130" height="60" rx="10" fill="#ED1C24"/><text x="525" y="87" fill="#fff" font-size="20" font-weight="700" text-anchor="middle">Answer</text>
+        <path d="M142 80 H228" stroke="#9AA0A6" stroke-width="3" fill="none" marker-end="url(#ah1)"/>
+        <path d="M367 80 H453" stroke="#9AA0A6" stroke-width="3" fill="none" marker-end="url(#ah1)"/>
+        <text x="185" y="40" font-size="15" fill="#7A818A" text-anchor="middle">question</text>
+        <text x="410" y="40" font-size="15" fill="#7A818A" text-anchor="middle">text</text>
+        <text x="300" y="150" font-size="17" fill="#7A818A" text-anchor="middle">one round trip, then you do the work</text>
+        <circle r="7" fill="#ED1C24"><animateMotion dur="3s" repeatCount="indefinite" path="M142 80 H453"/></circle>
+      </svg>
+      <p>You ask, the model answers, <b>you</b> act: paste the code, run the build, read the errors, ask again.</p></div>
+    <div class="agcard agent"><h3>Agent</h3>
+      <svg viewBox="0 0 600 170" aria-hidden="true">
+        <defs><marker id="ah2" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#9AA0A6"/></marker></defs>
+        <rect x="10" y="50" width="130" height="60" rx="10" fill="#5A6470"/><text x="75" y="87" fill="#fff" font-size="20" font-weight="700" text-anchor="middle">You</text>
+        <rect x="215" y="50" width="130" height="60" rx="10" fill="#7B4FA0"/><text x="280" y="87" fill="#fff" font-size="20" font-weight="700" text-anchor="middle">Model</text>
+        <rect x="460" y="50" width="130" height="60" rx="10" fill="#3B6EA5"/><text x="525" y="87" fill="#fff" font-size="20" font-weight="700" text-anchor="middle">Tools</text>
+        <path d="M142 70 H208" stroke="#9AA0A6" stroke-width="3" fill="none" marker-end="url(#ah2)"/>
+        <path d="M208 92 H142" stroke="#9AA0A6" stroke-width="3" fill="none" stroke-dasharray="6 5" marker-end="url(#ah2)"/>
+        <text x="175" y="40" font-size="15" fill="#7A818A" text-anchor="middle">goal</text>
+        <text x="175" y="128" font-size="15" fill="#7A818A" text-anchor="middle">asks · reports</text>
+        <path d="M347 66 C380 30 425 30 453 66" stroke="#9AA0A6" stroke-width="3" fill="none" marker-end="url(#ah2)"/>
+        <path d="M453 96 C425 132 380 132 353 96" stroke="#9AA0A6" stroke-width="3" fill="none" marker-end="url(#ah2)"/>
+        <text x="402" y="26" font-size="15" fill="#7A818A" text-anchor="middle">tool call</text>
+        <text x="402" y="150" font-size="15" fill="#7A818A" text-anchor="middle">result · repeat until done</text>
+        <circle r="7" fill="#ED1C24"><animateMotion dur="1.8s" repeatCount="indefinite" path="M347 66 C380 30 425 30 453 66 L453 96 C425 132 380 132 347 96 Z"/></circle>
+      </svg>
+      <p>You give a goal. The model picks a tool, Claude Code runs it, the result comes back, and it goes again <b>until the job is done or it needs you</b>.</p></div>
+  </div>
+  <div class="nouns">
+    <div class="card plain"><h3>Model</h3><p><b>Claude</b> (today: Opus 5.5). Predicts tokens. No hands, no memory.</p></div>
+    <div class="card plain"><h3>Agent</h3><p><b>Claude Code.</b> The loop, the tool list, the permission checks, the files it reads at the start.</p></div>
+    <div class="card plain"><h3>Tools</h3><p><b>MCP servers</b>, PowerShell, git. What the agent acts through, and what makes it an agent.</p></div>
+  </div>
+  <p class="small" style="margin-top:16px;font-size:18px"><b>Sub-agents:</b> an agent can hand a side task (search the docs, review a diff) to a helper agent with its own context window and gets back only the summary, so the main context stays small.</p>
+  <aside class="notes">One minute. The word "agent" gets used for everything; here it means exactly: a model, given tools, run in a loop by a program (Claude Code) that also enforces the rules.
+Keep the three nouns apart for the rest of the day: Claude is the model, Claude Code is the agent, the MCP servers are its hands. When I say "the AI" today, I mean Claude Code running Claude Opus 5.5.
+Sub-agents: one line. I use them for research and reviews; each one has a fresh context window and only its summary comes back. The next slide shows the loop in detail.</aside>
+</section>
+
+<!-- ============================== 11 AGENT LOOP ============================== -->
+<section class="slide" id="loopSlide" data-section="How LLMs work" data-title="From prompt to result" data-plan="20">
   <h2>From prompt to result: the agent loop</h2>
   <div class="loop">
     <div>
@@ -467,26 +660,29 @@ Key idea for best practices: the model only knows what is in the context, so we 
       <div class="lrow step" data-step="6"><div class="n">6</div><div><h4>The result goes back into the context</h4><p>"3 errors in FB_Sine, line 12…" Back to step 3, <b>dozens to hundreds of times</b> per task.</p></div></div>
       <div class="lrow alt step" data-step="7"><div class="n">7</div><div><h4>Done: a final answer</h4><p>When no more tools are needed, the model writes a summary.</p></div></div>
     </div>
-    <div class="ctxcol"><span class="cap">context window</span>
-      <div class="seg step" data-step="2" style="background:#5A6470;height:70px">System + tools</div>
-      <div class="seg step" data-step="2" style="background:#7B4FA0;height:26px">CLAUDE.md</div>
-      <div class="seg step" data-step="1" style="background:#8A929B;height:30px">Your prompt</div>
-      <div class="seg step" data-step="4" style="background:#7B4FA0;height:30px">Tool call</div>
-      <div class="seg step" data-step="6" style="background:var(--blue);height:70px">Tool result</div>
-      <div class="seg step" data-step="6" style="background:#7B4FA0;height:30px">Tool call</div>
-      <div class="seg step" data-step="6" style="background:var(--blue);height:90px">Tool result</div>
-      <div class="seg step" data-step="6" style="background:#7B4FA0;height:30px">Tool call</div>
-      <div class="seg step" data-step="6" style="background:var(--blue);height:60px">Tool result</div>
-      <div class="seg step" data-step="7" style="background:var(--red);height:40px">Final answer</div>
+    <div>
+      <div class="ctxcol" id="loopCol" style="height:560px"><span class="cap">sent to the model</span>
+        <div class="seg step" data-step="2" style="background:#5A6470;height:64px">System prompt + tool list</div>
+        <div class="seg step" data-step="2" style="background:#7B4FA0;height:26px">CLAUDE.md</div>
+        <div class="seg step" data-step="1" style="background:#8A929B;height:30px">Prompt</div>
+        <div class="seg step" data-step="4" style="background:#C77700;height:30px">Tool call</div>
+        <div class="seg step" data-step="6" style="background:var(--blue);height:70px">Tool result</div>
+        <div class="seg step" data-step="6" style="background:#C77700;height:30px">Tool call</div>
+        <div class="seg step" data-step="6" style="background:var(--blue);height:90px">Tool result</div>
+        <div class="seg step" data-step="6" style="background:#C77700;height:30px">Tool call</div>
+        <div class="seg step" data-step="6" style="background:var(--blue);height:60px">Tool result</div>
+        <div class="seg step" data-step="7" style="background:var(--red);height:40px">Final answer</div>
+      </div>
+      <div class="cnt2 one"><div><div class="v" id="loopReq">0</div><div class="k">tokens in this request</div></div></div>
     </div>
   </div>
-  <aside class="notes">Press → to reveal each step. Watch the context column grow on the right.
+  <aside class="notes">Press → to reveal each step. Same column as the chat slide, two slides back: the same pile, now with tool calls (orange) and tool results (blue) landing in it. It flashes at steps 3 and 6, each time the model reads it.
 Three roles: the MODEL thinks and writes; the HARNESS (Claude Code) acts and enforces permissions; the TOOLS (MCP servers, PowerShell) are its hands.
 Step 6 is the important one: the model sees its build errors and fixes them. That's what makes agents useful, and also why they use many tokens.</aside>
 </section>
 
 <!-- ============================== 10 MCP WHAT ============================== -->
-<section class="slide" data-section="How LLMs work" data-title="MCP: what it is" data-plan="18">
+<section class="slide" data-section="How LLMs work" data-title="MCP: what it is" data-plan="23">
   <h2>MCP: a standard plug between AI and tools</h2>
   <p class="lead"><b>Model Context Protocol</b>: an open standard (introduced by Anthropic in 2024) so any AI application can use any tool server. Think <b>EtherCAT for AI tools</b>: one protocol, many devices.</p>
   <div class="mcp-diagram" style="margin-top:30px">
@@ -511,7 +707,7 @@ Important: the model never connects to TwinCAT directly. It writes a structured 
 </section>
 
 <!-- ============================== 11 MCP IN ACTION ============================== -->
-<section class="slide" data-section="How LLMs work" data-title="MCP in action" data-plan="20">
+<section class="slide" data-section="How LLMs work" data-title="MCP in action" data-plan="25">
   <h2>One tool call, step by step</h2>
   <div class="seq">
     <div class="r step" data-step="1"><div class="who you">You</div><div class="t">Asks for a build</div><code>"Build the PLC project and fix any errors."</code></div>
@@ -531,7 +727,7 @@ This is exactly what the audience will see scroll by in the terminal during the 
 </section>
 
 <!-- ============================== 12 TOOLBOX ============================== -->
-<section class="slide" data-section="How LLMs work" data-title="Our toolbox" data-plan="23">
+<section class="slide" data-section="How LLMs work" data-title="Our toolbox" data-plan="28">
   <h2>Today's toolbox: Beckhoff MCP servers</h2>
   <div class="toolcards">
     <div class="tc"><div class="cnt">37</div><h4>sysman-mcp</h4><div class="to">→ TcXaeShell</div><p>Create PLC project, write POUs, build, error list, activate, start/stop PLC, read/write tree items</p></div>
@@ -548,7 +744,7 @@ PowerShell + Automation Interface is the escape hatch: e.g. we save the solution
 </section>
 
 <!-- ============================== 13 GATEWAY ============================== -->
-<section class="slide" data-section="How LLMs work" data-title="LLM gateways / BiFrost" data-plan="25">
+<section class="slide" data-section="How LLMs work" data-title="LLM gateways / BiFrost" data-plan="30">
   <h2>LLM gateway: the company's AI switchboard</h2>
   <div class="gw">
     <div class="col">
@@ -572,28 +768,28 @@ For Claude Code, using the gateway means pointing ANTHROPIC_BASE_URL at it. Usag
 </section>
 
 <!-- ============================== 14 DIVIDER BILLING ============================== -->
-<section class="slide divider" data-section="What it costs" data-title="Section: What it costs" data-plan="30">
+<section class="slide divider" data-section="What it costs" data-title="Section: What it costs" data-plan="35">
   <div class="num">PART 2</div>
   <h1>What it costs</h1>
-  <p>Subscriptions vs API · price per token · why agents are token-hungry</p>
-  <div class="time">≈ 10 min</div>
+  <p>Subscriptions vs API · usage limits · price per token · why agents are token-hungry</p>
+  <div class="time">≈ 12 min</div>
   <aside class="notes">Customers will ask about cost. After this section everyone can explain the two billing models and estimate an order of magnitude.</aside>
 </section>
 
 <!-- ============================== 15 TWO WAYS TO PAY ============================== -->
-<section class="slide" data-section="What it costs" data-title="Subscription vs API" data-plan="31">
+<section class="slide" data-section="What it costs" data-title="Subscription vs API" data-plan="36">
   <h2>Two ways to pay for Claude</h2>
   <div class="plans">
     <div class="card blue">
       <h3>Subscription <span class="pill blue">flat monthly price</span></h3>
       <div class="plan-list">
         <span>Pro</span><span>$20 / month</span>
-        <span>Max 5×</span><span>$100 / month</span>
-        <span>Max 20×</span><span>$200 / month</span>
+        <span>Max (5× Pro)</span><span>$100 / month</span>
+        <span>Ultra (10× Pro per week)</span><span>$200 / month</span>
         <span>Team Standard · Premium</span><span>$25 · $125 / seat</span>
       </div>
       <ul><li>Claude Code included</li>
-      <li><b>Usage limits</b> per 5-hour window and per week</li>
+      <li><b>Usage limits</b> per 5-hour window and per week (next slide)</li>
       <li>Hit the limit → wait, or buy extra usage</li>
       <li>Best for: individuals with steady daily use</li></ul>
     </div>
@@ -611,15 +807,49 @@ For Claude Code, using the gateway means pointing ANTHROPIC_BASE_URL at it. Usag
       <li>Best for: companies, automation, variable use</li></ul>
     </div>
   </div>
-  <p class="small" style="margin-top:22px">Max and Team plans include monthly API credits ($100 / $200 / up to $500 pooled). They cover API use, <b>not</b> Claude Code. Team prices monthly; $20 / $100 per seat billed annually.</p>
-  <div class="src">Sources: claude.com/pricing · platform.claude.com/docs (Pricing; API credits for Max and Team plans) · as of October 2026</div>
+  <p class="small" style="margin-top:22px">Max, Ultra and Team plans include monthly API credits ($100 / $200 / up to $500 pooled). They cover API use, <b>not</b> Claude Code. Team prices monthly; $20 / $100 per seat billed annually.</p>
+  <div class="src">Sources: claude.com/pricing · support.claude.com (Max plan; Claude Code on Pro, Max or Ultra) · as of November 2026</div>
   <aside class="notes">Subscription is like a flat-rate phone plan with a fair-use cap; the API is the electricity meter.
+Ultra is the plan that was called "Max 20×" until the end of October 2026; same $200, now 10× Pro's weekly usage and no 5-hour limit for verified accounts.
 Today's demo runs on my Max subscription. Through the company gateway it would be API billing, metered per token.
-Watch out for the common confusion: the API credits included in Max/Team are not usable for Claude Code.</aside>
+Watch out for the common confusion: the API credits included in Max/Ultra/Team are not usable for Claude Code.</aside>
+</section>
+
+<!-- ============================== 17 USAGE LIMITS ============================== -->
+<section class="slide" data-section="What it costs" data-title="Usage limits" data-plan="38">
+  <h2>Subscription limits: two clocks</h2>
+  <div class="limits">
+    <div>
+      <div class="seg-toggle" id="ulPlan" style="margin-bottom:4px"><button data-p="pro" class="on">Pro</button><button data-p="max">Max</button><button data-p="ultra">Ultra</button></div>
+      <div class="gauge"><div class="gl"><span><b>Next 5 hours</b> · rolling session window</span><span id="ulSLbl"></span></div><div class="bar"><i id="ulS"></i><span id="ulSTxt"></span></div></div>
+      <div class="gauge"><div class="gl"><span><b>This week</b> · resets at a fixed time, all models</span><span id="ulWLbl"></span></div><div class="bar"><i id="ulW"></i><span id="ulWTxt"></span></div></div>
+      <div class="acts">
+        <button class="btn solid" data-act="0">Agent session, Opus (40 turns)</button>
+        <button class="btn" data-act="1">Same session on Sonnet</button>
+        <button class="btn" data-act="2">An hour of chat</button>
+        <button class="btn ghost" id="ulNext">Next 5-hour window ▶</button>
+        <button class="btn ghost" id="ulWeek">New week</button>
+      </div>
+      <div class="msgbox" id="ulMsg"></div>
+      <p class="hint">Illustrative units. Anthropic publishes no token figures for the plans; the ratios (Pro 1× · Max 5× · Ultra 10× per week) are the published ones.</p>
+    </div>
+    <div class="facts">
+      <div class="card blue"><h3>Two clocks</h3><p>A rolling <b>5-hour</b> session budget and a <b>weekly</b> budget. Ultra: weekly only (verified accounts).</p></div>
+      <div class="card blue"><h3>One budget, shared</h3><p>Chat in claude.ai and Claude Code draw from the same limits. Fable has its own weekly share (50%) on Max and Ultra.</p></div>
+      <div class="card"><h3>What drains it</h3><p>Bigger model, longer conversation, big files. The same lesson as the context chart: every turn re-reads the pile.</p></div>
+      <div class="card"><h3>When you hit it</h3><p>A warning, Claude Code finishes the current step, then: wait for the reset, or <b>usage credits at API rates</b>. Team/Enterprise: the admin enables extra usage with a spend cap.</p></div>
+      <div class="card" style="border-left-color:#C77700"><h3>Not the API credits</h3><p>The monthly API credits included with Max, Ultra and Team <b>don't work in Claude Code</b>.</p></div>
+    </div>
+  </div>
+  <div class="src">Sources: support.claude.com (Use Claude Code with your Pro, Max or Ultra plan; What is the Max plan; Extra usage for Team and Enterprise) · claude.com/pricing · November 2026</div>
+  <aside class="notes">Click "Agent session, Opus" twice on Pro: the second one hits the 5-hour limit. "Next 5-hour window" refills the session bar; the weekly bar keeps draining. Switch to Max: the same clicks barely dent it. Ultra: no session bar at all.
+Then "Same session on Sonnet": smaller model, smaller bite. Model choice and conversation length are the levers, exactly like the cost chart two slides on.
+The numbers are made up; the behaviour is real: two clocks, shared between chat and Claude Code, reset on their own, and the escape hatch is usage credits at API rates. For a company that is the gateway and API billing, next section.
+Today's demo runs on Max. If I hit a limit live, that is what the warning looks like.</aside>
 </section>
 
 <!-- ============================== 16 PRICE LIST ============================== -->
-<section class="slide" data-section="What it costs" data-title="API price list" data-plan="33">
+<section class="slide" data-section="What it costs" data-title="API price list" data-plan="40">
   <h2>API prices per million tokens</h2>
   <table class="ptable">
     <tr><th>Model</th><th>Input</th><th>Output</th><th>Cache write (5 min)</th><th>Cache read</th><th>Good for</th></tr>
@@ -639,7 +869,7 @@ The interesting thing for agents is the cache-read column. That's the next slide
 </section>
 
 <!-- ============================== 17 CONTEXT GROWTH ============================== -->
-<section class="slide" data-section="What it costs" data-title="Why agents use many tokens" data-plan="35">
+<section class="slide" data-section="What it costs" data-title="Why agents use many tokens" data-plan="42">
   <h2>Why agent sessions use so many tokens</h2>
   <div class="cols" style="grid-template-columns:1fr 430px;gap:36px">
     <div>
@@ -662,7 +892,7 @@ Hover a bar for details. This is why long sessions cost more than short focused 
 </section>
 
 <!-- ============================== 18 CALCULATOR ============================== -->
-<section class="slide" data-section="What it costs" data-title="Cost calculator" data-plan="37">
+<section class="slide" data-section="What it costs" data-title="Cost calculator" data-plan="44">
   <h2>What would a month cost?</h2>
   <div class="cols" style="grid-template-columns:600px 1fr;gap:50px">
     <div>
@@ -689,7 +919,7 @@ Message: for a full-time AI-assisted developer, the API cost lands in the same r
 </section>
 
 <!-- ============================== 19 DIVIDER BEST PRACTICES ============================== -->
-<section class="slide divider" data-section="Working well with AI" data-title="Section: Working well with AI" data-plan="40">
+<section class="slide divider" data-section="Working well with AI" data-title="Section: Working well with AI" data-plan="47">
   <div class="num">PART 3</div>
   <h1>Working well with AI</h1>
   <p>Spec → plan → build · CLAUDE.md · prompts · tooling &amp; guardrails</p>
@@ -698,7 +928,7 @@ Message: for a full-time AI-assisted developer, the API cost lands in the same r
 </section>
 
 <!-- ============================== 20 WORKFLOW ============================== -->
-<section class="slide" data-section="Working well with AI" data-title="The workflow" data-plan="41">
+<section class="slide" data-section="Working well with AI" data-title="The workflow" data-plan="48">
   <h2>The workflow: think first, then build in phases</h2>
   <div class="flow">
     <div class="fs"><div class="i">1</div><h4>Explore</h4><p>Let the agent inspect the environment</p></div>
@@ -723,7 +953,7 @@ Steps 5-7 are what you will watch live.</aside>
 </section>
 
 <!-- ============================== 21 CLAUDE.MD BEST PRACTICES ============================== -->
-<section class="slide" data-section="Working well with AI" data-title="CLAUDE.md best practices" data-plan="43">
+<section class="slide" data-section="Working well with AI" data-title="CLAUDE.md best practices" data-plan="50">
   <h2>CLAUDE.md: the project's standing instructions</h2>
   <p class="lead" style="margin-bottom:24px">A Markdown file in the project root that Claude Code reads at the start of <b>every</b> session.</p>
   <div class="cols">
@@ -752,7 +982,7 @@ CLAUDE.md can exist at several levels: user-wide, project, and subfolders. Ours 
 </section>
 
 <!-- ============================== 22 OUR CLAUDE.MD ============================== -->
-<section class="slide" data-section="Working well with AI" data-title="Our CLAUDE.md" data-plan="45">
+<section class="slide" data-section="Working well with AI" data-title="Our CLAUDE.md" data-plan="52">
   <h2>Today's CLAUDE.md, annotated</h2>
   <div class="cols" style="grid-template-columns:860px 1fr;gap:36px">
 <div class="mdview"><mark style="--c:#ED1C24"><span class="h"># Signal Generator (TwinCAT 3 demo)</span>
@@ -800,7 +1030,7 @@ Note what is NOT in it: no explanation of SOLID, no generic coding advice, no wa
 </section>
 
 <!-- ============================== 23 PROMPT COMPARE ============================== -->
-<section class="slide" data-section="Working well with AI" data-title="Poor vs good prompt" data-plan="47">
+<section class="slide" data-section="Working well with AI" data-title="Poor vs good prompt" data-plan="54">
   <h2>Same request, two prompts</h2>
   <div class="seg-toggle"><button id="pPoor" class="on">Poor prompt</button><button id="pGood">Good prompt</button></div>
   <div id="pPoorBox">
@@ -827,7 +1057,7 @@ The "ask me first" line is how today's spec came about. My original prompt asked
 </section>
 
 <!-- ============================== 24 PROMPT HABITS ============================== -->
-<section class="slide" data-section="Working well with AI" data-title="Prompting habits" data-plan="49">
+<section class="slide" data-section="Working well with AI" data-title="Prompting habits" data-plan="56">
   <h2>Prompting habits that pay off</h2>
   <div class="habits">
     <div class="card plain"><h3>1 · Say what <i>and why</i></h3><p>"Use 250 µs because we sample in Scope" beats "use 250 µs".</p></div>
@@ -843,34 +1073,41 @@ The "ask me first" line is how today's spec came about. My original prompt asked
 </section>
 
 <!-- ============================== 25 ENVIRONMENT ============================== -->
-<section class="slide" data-section="Working well with AI" data-title="Our environment" data-plan="51">
-  <h2>How Claude Code plugs into the Beckhoff toolchain</h2>
-  <div class="arch" style="margin-top:20px">
+<section class="slide" id="envSlide" data-section="Working well with AI" data-title="Our environment" data-plan="58">
+  <h2><span class="only-cc">How Claude Code plugs into the Beckhoff toolchain</span><span class="only-co">How TwinCAT CoAgent plugs into the same toolchain</span></h2>
+  <div class="seg-toggle" id="envMode" style="margin-bottom:4px"><button data-m="cc" class="on">Claude Code</button><button data-m="coagent">TwinCAT CoAgent</button></div>
+  <span class="step" data-step="1" hidden></span>
+  <div class="arch" style="margin-top:14px">
     <div class="node"><h4>You</h4><p>Prompts, reviews, approvals</p></div>
     <div class="arrow">⇄</div>
-    <div class="node cc"><h4>Claude Code</h4><p>Terminal next to TcXaeShell. Reads CLAUDE.md, runs the agent loop, enforces permissions.</p></div>
+    <div class="node cc">
+      <div class="only-cc"><h4>Claude Code</h4><p>Terminal next to TcXaeShell. Reads CLAUDE.md, runs the agent loop, enforces permissions.</p></div>
+      <div class="only-co"><h4>TwinCAT CoAgent</h4><p>A window inside TcXaeShell (TE1700). Same agent loop, same MCP servers, its own approval prompts. Model of your choice, cloud or local.</p></div>
+    </div>
     <div class="arrow">⇄</div>
     <div class="rt">
       <div class="rr"><div class="a">sysman-mcp</div><div class="ar">→</div><div class="b">TcXaeShell: PLC code, build, activate</div></div>
       <div class="rr"><div class="a">ads-mcp</div><div class="ar">→</div><div class="b">Runtime: variables, signal sampling</div></div>
       <div class="rr"><div class="a">hmi-designer / -server</div><div class="ar">→</div><div class="b">HMI engineering server (WebSocket)</div></div>
       <div class="rr"><div class="a">infosys-search</div><div class="ar">→</div><div class="b">Beckhoff documentation</div></div>
-      <div class="rr"><div class="a ps">PowerShell + AI</div><div class="ar">→</div><div class="b">Automation Interface: save, interface members</div></div>
-      <div class="rr"><div class="a git">git</div><div class="ar">→</div><div class="b">Checkpoint after every phase</div></div>
+      <div class="rr opt"><div class="a ps">PowerShell + AI</div><div class="ar">→</div><div class="b">Automation Interface: save, interface members</div></div>
+      <div class="rr opt"><div class="a git">git</div><div class="ar">→</div><div class="b">Checkpoint after every phase</div></div>
     </div>
   </div>
-  <div class="cols3" style="margin-top:40px">
+  <div class="cols3" style="margin-top:34px">
     <div class="card"><h3>Edits in the IDE</h3><p>Code is written <b>through</b> TcXaeShell, so you see every POU appear, exactly as if a colleague were typing.</p></div>
     <div class="card"><h3>Closed loop</h3><p>Build errors, the task's real cycle timing and sampled signals all flow back to the model.</p></div>
-    <div class="card blue"><h3>Order of preference</h3><p><b>1.</b> MCP server &nbsp;<b>2.</b> Automation Interface &nbsp;<b>3.</b> edit files, only as a last resort. The first two go through the IDE and keep it consistent.</p></div>
+    <div class="card blue only-cc"><h3>Order of preference</h3><p><b>1.</b> MCP server &nbsp;<b>2.</b> Automation Interface &nbsp;<b>3.</b> edit files, only as a last resort. The first two go through the IDE and keep it consistent.</p></div>
+    <div class="card blue only-co"><h3>No order of preference</h3><p>CoAgent works through the MCP servers only: no shell, no git. What they can't do, you do by hand in the IDE, and you make the checkpoints yourself.</p></div>
   </div>
   <aside class="notes">This is the integration we will use. The important point vs. a chat window: the agent can act (build, activate, measure) and see the result, so it can verify its own work.
 Best practice: MCP first, Automation Interface second, direct file edits last. We learned it in rehearsal: a cycle time set through the Automation Interface left the PLC's copy of the task stale and activation failed; the MCP path keeps both in sync.
-The PowerShell module (TcAutomation.psm1) was written by Claude during preparation, when it found that the MCP tools don't save to disk.</aside>
+The PowerShell module (TcAutomation.psm1) was written by Claude during preparation, when it found that the MCP tools don't save to disk.
+Press → (or click the toggle) for the CoAgent view. TwinCAT CoAgent for Engineering (TE1700) is Beckhoff's own agent: a window inside TcXaeShell, an MCP client like Claude Code. It uses the same add-on MCP servers (sysman, ADS, InfoSys search; the HMI MCP server is a NuGet package in the HMI project) and asks for approval per server. What changes: no shell and no git, so no Automation Interface escape hatch and no automatic checkpoints, and the order of preference disappears because MCP is the only route. It is model-independent: cloud or local LLMs. Everything else in this talk (tokens, context, the loop, spec and plan, prompts) applies unchanged.</aside>
 </section>
 
 <!-- ============================== 26 GUARDRAILS ============================== -->
-<section class="slide" data-section="Working well with AI" data-title="Guardrails" data-plan="53">
+<section class="slide" data-section="Working well with AI" data-title="Guardrails" data-plan="60">
   <h2>Guardrails: autonomy where it's safe, a human where it matters</h2>
   <div class="cols3">
     <div class="card blue"><h3>Allowed automatically</h3><ul>
@@ -889,7 +1126,7 @@ During the live build you'll see approval prompts when it wants to activate. Tha
 </section>
 
 <!-- ============================== 27 SPEC & PLAN ============================== -->
-<section class="slide" data-section="Working well with AI" data-title="Spec & plan" data-plan="54">
+<section class="slide" data-section="Working well with AI" data-title="Spec & plan" data-plan="61">
   <h2>The spec and the plan we'll build from</h2>
   <div class="cols">
     <div class="card"><h3>docs/SPEC.md: <i>what</i></h3><ul>
@@ -913,7 +1150,7 @@ Then go back to the slides and on to the live build.</aside>
 </section>
 
 <!-- ============================== 28 DIVIDER LIVE ============================== -->
-<section class="slide divider" data-section="Live build" data-title="Section: Live build" data-plan="55">
+<section class="slide divider" data-section="Live build" data-title="Section: Live build" data-plan="62">
   <div class="num">PART 4</div>
   <h1>Live build</h1>
   <p>Phase 1 has been running while we talked. Let's see what it did.</p>
@@ -922,7 +1159,7 @@ Then go back to the slides and on to the live build.</aside>
 </section>
 
 <!-- ============================== 29 PHASE OVERVIEW ============================== -->
-<section class="slide" data-section="Live build" data-title="Phase overview" data-plan="56">
+<section class="slide" data-section="Live build" data-title="Phase overview" data-plan="63">
   <h2>Six phases, one prompt each</h2>
   <table class="phtable">
     <tr><th>Phase</th><th>What</th><th>Prompt</th><th>Budget</th></tr>
@@ -938,7 +1175,7 @@ The HMI pages were generated before the session by a script Claude wrote; today'
 </section>
 
 <!-- ============================== 30 PHASE 1 REVIEW ============================== -->
-<section class="slide" data-section="Live build" data-title="Phase 1: review" data-plan="57">
+<section class="slide" data-section="Live build" data-title="Phase 1: review" data-plan="64">
   <div class="phase-top"><h2 style="margin:0">Phase 1: what happened while we talked</h2>
     <div class="ptimer" data-budget="5"><span class="pt">00:00</span><span class="small">/ 5:00</span><button class="btn ghost">Start</button></div></div>
   <div class="cols">
@@ -958,7 +1195,7 @@ The HMI pages were generated before the session by a script Claude wrote; today'
 </section>
 
 <!-- ============================== 31 PHASE 2 ============================== -->
-<section class="slide" data-section="Live build" data-title="Phase 2: run & measure" data-plan="62">
+<section class="slide" data-section="Live build" data-title="Phase 2: run & measure" data-plan="69">
   <div class="phase-top"><h2 style="margin:0">Phase 2: activate, run, measure</h2>
     <div class="ptimer" data-budget="8"><span class="pt">00:00</span><span class="small">/ 8:00</span><button class="btn ghost">Start</button></div></div>
   <div class="term small-term" style="margin-bottom:26px"><button class="cp" data-copy="Execute Phase 2.">Copy</button><span class="pr">&gt;</span> Execute Phase 2.</div>
@@ -976,7 +1213,7 @@ Opening Scope is the big visual moment. Take your time there.</aside>
 </section>
 
 <!-- ============================== 32 PHASE 3 ============================== -->
-<section class="slide" data-section="Live build" data-title="Phase 3: fault injection" data-plan="70">
+<section class="slide" data-section="Live build" data-title="Phase 3: fault injection" data-plan="77">
   <div class="phase-top"><h2 style="margin:0">Phase 3: fault injection, more waveforms, self-test</h2>
     <div class="ptimer" data-budget="12"><span class="pt">00:00</span><span class="small">/ 12:00</span><button class="btn ghost">Start</button></div></div>
   <div class="term small-term" style="margin-bottom:26px"><button class="cp" data-copy="Execute Phase 3.">Copy</button><span class="pr">&gt;</span> Execute Phase 3.</div>
@@ -994,7 +1231,7 @@ While it works, explain the self-test: no test framework installed, so the AI wr
 </section>
 
 <!-- ============================== 33 PHASE 4 ============================== -->
-<section class="slide" data-section="Live build" data-title="Phase 4: HMI" data-plan="82">
+<section class="slide" data-section="Live build" data-title="Phase 4: HMI" data-plan="89">
   <div class="phase-top"><h2 style="margin:0">Phase 4: connect the HMI</h2>
     <div class="ptimer" data-budget="8"><span class="pt">00:00</span><span class="small">/ 8:00</span><button class="btn ghost">Start</button></div></div>
   <div class="term small-term" style="margin-bottom:26px"><button class="cp" data-copy="Execute Phase 4.">Copy</button><span class="pr">&gt;</span> Execute Phase 4.</div>
@@ -1012,7 +1249,7 @@ Honest story for the room: the MCP route produced pages that displayed values bu
 </section>
 
 <!-- ============================== 34 PHASE 5 ============================== -->
-<section class="slide" data-section="Live build" data-title="Phase 5: documentation" data-plan="90">
+<section class="slide" data-section="Live build" data-title="Phase 5: documentation" data-plan="97">
   <div class="phase-top"><h2 style="margin:0">Phase 5: documentation</h2>
     <div class="ptimer" data-budget="6"><span class="pt">00:00</span><span class="small">/ 6:00</span><button class="btn ghost">Start</button></div></div>
   <div class="term small-term" style="margin-bottom:26px"><button class="cp" data-copy="Execute Phase 5.">Copy</button><span class="pr">&gt;</span> Execute Phase 5.</div>
@@ -1028,7 +1265,7 @@ Honest story for the room: the MCP route produced pages that displayed values bu
 </section>
 
 <!-- ============================== 35 PHASE 6 ============================== -->
-<section class="slide" data-section="Live build" data-title="Phase 6: one-prompt extension" data-plan="96">
+<section class="slide" data-section="Live build" data-title="Phase 6: one-prompt extension" data-plan="103">
   <div class="phase-top"><h2 style="margin:0">Phase 6: extend it with one prompt</h2>
     <div class="ptimer" data-budget="10"><span class="pt">00:00</span><span class="small">/ 10:00</span><button class="btn ghost">Start</button></div></div>
   <div class="term small-term" style="margin-bottom:26px;font-size:22px"><button class="cp" data-copy="Add a Trapezoid waveform with adjustable rise, high and fall time in percent of the period. Follow the existing patterns in the PLC and the HMI, build, activate and show it on CH7.">Copy</button><span class="pr">&gt;</span> Add a Trapezoid waveform with adjustable rise, high and fall time in percent of the period. Follow the existing patterns in the PLC and the HMI, build, activate and show it on CH7.</div>
@@ -1045,7 +1282,7 @@ Honest story for the room: the MCP route produced pages that displayed values bu
 </section>
 
 <!-- ============================== 36 RECAP ============================== -->
-<section class="slide" data-section="Wrap-up" data-title="Recap: what it took" data-plan="106">
+<section class="slide" data-section="Wrap-up" data-title="Recap: what it took" data-plan="113">
   <h2>What did it take?</h2>
   <p class="small" style="margin-top:-14px">Click a value to fill in today's numbers.</p>
   <div class="recap">
@@ -1062,7 +1299,7 @@ Compare with what a human would bill for the same scope.</aside>
 </section>
 
 <!-- ============================== 37 TAKEAWAYS ============================== -->
-<section class="slide" data-section="Wrap-up" data-title="Takeaways & Q&A" data-plan="110">
+<section class="slide" data-section="Wrap-up" data-title="Takeaways & Q&A" data-plan="117">
   <h2>Takeaways</h2>
   <div class="cols" style="gap:24px 50px">
     <div class="card"><h3>Tokens are the currency</h3><p>What the model reads, writes, remembers and costs, all measured in tokens.</p></div>
@@ -1119,6 +1356,7 @@ function maxStep(s){ return stepEls(s).reduce((m, e) => Math.max(m, +e.dataset.s
 function setStep(n){
   const s = slides[idx]; s._step = n;
   stepEls(s).forEach(e => e.classList.toggle("shown", +e.dataset.step <= n));
+  s.dispatchEvent(new CustomEvent("step", { detail: n }));
   sync();
 }
 function go(n, toEnd){
@@ -1275,30 +1513,162 @@ document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click"
 
 /* ---------- next-token demo ---------- */
 (function(){
-  const START = "TwinCAT 3 turns any";
+  const START = "TwinCAT 3 turns any Beckhoff";
   const STEPS = [
-    [[" PC", .71], [" Windows", .12], [" industrial", .09], [" computer", .05]],
+    [[" PC", .71], [" Industrial", .14], [" CX", .07], [" device", .04]],
     [[" into", .83], [" in", .06], ["-based", .05], [" with", .03]],
     [[" a", .88], [" an", .05], [" the", .03], [" your", .02]],
-    [[" real", .64], [" PLC", .17], [" powerful", .08], [" control", .06]],
+    [[" real", .64], [" PLC", .17], [" powerful", .08], [" soft", .06]],
     [["-time", .97], [" time", .02], ["istic", .005], [" world", .003]],
-    [[" control", .58], [" controller", .21], [" system", .12], [" PLC", .05]],
-    [[" system", .74], [" platform", .14], ["ler", .06], [".", .03]],
-    [[".", .81], [",", .09], [" with", .05], [" for", .03]]
+    [[" controller", .62], [" control", .19], [" system", .10], [" PLC", .05]],
+    [[".", .81], [" with", .07], [",", .06], [" for", .03]]
   ];
-  const txt = document.getElementById("ntText"), cands = document.getElementById("ntCands");
-  let i = 0, chosen = [];
+  // Where the sentence goes when the 2nd candidate is picked: extra steps, then resume the main list at `resume`.
+  const BRANCH = {
+    "0: Industrial": { steps: [[[" PC", .90], [" Computer", .05], [" PCs", .03], [" controller", .01]]], resume: 1 },
+    "1: in": { steps: [[[" the", .52], [" a", .28], [" its", .11], [" your", .05]], [[" role", .41], [" field", .27], [" machine", .19], [" position", .06]], [[" of", .92], [" as", .04], [",", .02], [" for", .01]]], resume: 2 },
+    "2: an": { steps: [[[" industrial", .61], [" IPC", .19], [" embedded", .12], [" open", .05]]], resume: 3 },
+    "3: PLC": { steps: [[[" and", .44], [" with", .30], [",", .12], [" running", .08]], [[" motion", .52], [" HMI", .20], [" NC", .15], [" more", .06]], [[" controller", .70], [" system", .18], [" platform", .08], [".", .03]], [[".", .85], [" with", .06], [",", .05], [" in", .02]]], resume: 7 }
+  };
+  const txt = document.getElementById("ntText"), cands = document.getElementById("ntCands"), playBtn = document.getElementById("ntPlay");
+  let queue = STEPS.slice(), chosen = [], timer = null;
   function esc(s){ return s.replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+  function stop(){ if (timer) { clearInterval(timer); timer = null; } playBtn.textContent = "Play"; }
   function render(){
-    txt.innerHTML = esc(START) + chosen.map((t, k) => '<span class="tok"' + (k < chosen.length - 1 ? ' style="animation:none"' : "") + ">" + esc(t) + "</span>").join("");
-    if (i >= STEPS.length) { cands.innerHTML = '<div class="small" style="font-size:22px">End of sentence. Every word above was one prediction.</div>'; return; }
-    cands.innerHTML = STEPS[i].map((c, k) =>
-      '<div class="nt-row' + (k === 0 ? " top" : "") + '"><span class="lbl">' + esc(c[0].replace(/ /g, "·")) + '</span><div class="bar"><i style="width:0"></i></div><span class="pct">' + (c[1] * 100).toFixed(c[1] < .01 ? 1 : 0) + "%</span></div>").join("");
-    requestAnimationFrame(() => cands.querySelectorAll(".bar i").forEach((b, k) => b.style.width = (STEPS[i][k][1] * 100) + "%"));
+    txt.innerHTML = esc(START) + chosen.map((c, k) => '<span class="tok' + (c.alt ? " alt" : "") + '"' + (k < chosen.length - 1 ? ' style="animation:none"' : "") + ">" + esc(c.t) + "</span>").join("");
+    if (!queue.length) { stop(); cands.innerHTML = '<div class="small" style="font-size:22px">End of sentence. Every word above was one prediction' + (chosen.some(c => c.alt) ? "; the blue ones were the less likely pick, and the sentence still works." : ".") + "</div>"; return; }
+    cands.innerHTML = queue[0].map((c, k) =>
+      '<div class="nt-row' + (k === 0 ? " top" : "") + '" data-k="' + k + '"><span class="lbl">' + esc(c[0].replace(/ /g, "·")) + '</span><div class="bar"><i style="width:0"></i></div><span class="pct">' + (c[1] * 100).toFixed(c[1] < .01 ? 1 : 0) + "%</span></div>").join("");
+    requestAnimationFrame(() => cands.querySelectorAll(".bar i").forEach((b, k) => b.style.width = (queue[0][k][1] * 100) + "%"));
+    cands.querySelectorAll(".nt-row").forEach(r => r.onclick = () => pick(+r.dataset.k));
   }
-  document.getElementById("ntNext").onclick = () => { if (i < STEPS.length) { chosen.push(STEPS[i][0][0]); i++; render(); } };
-  document.getElementById("ntReset").onclick = () => { i = 0; chosen = []; render(); };
+  function pick(k){
+    if (!queue.length) return;
+    const tok = queue[0][k][0], br = BRANCH[STEPS.indexOf(queue[0]) + ":" + tok];
+    chosen.push({ t: tok, alt: k > 0 });
+    queue = br ? br.steps.concat(STEPS.slice(br.resume)) : queue.slice(1);
+    render();
+  }
+  document.getElementById("ntNext").onclick = () => pick(0);
+  document.getElementById("ntAlt").onclick = () => pick(1);
+  playBtn.onclick = () => {
+    if (timer) { stop(); return; }
+    if (!queue.length) { queue = STEPS.slice(); chosen = []; render(); }
+    playBtn.textContent = "Pause";
+    timer = setInterval(() => { if (queue.length) pick(0); else stop(); }, 1100);
+  };
+  document.getElementById("ntReset").onclick = () => { stop(); queue = STEPS.slice(); chosen = []; render(); };
   render();
+})();
+
+/* ---------- meaning space ---------- */
+(function(){
+  // [label, x, y, group]: an illustrative 2-D projection. Waveform -> block pairs share the same offset (+36, -4); waveform labels sit left of their points so the arrows stay clear.
+  const P = [
+    ["sine", 20, 30, "w"], ["cosine", 14, 24, "w"], ["square", 24, 40, "w"], ["triangle", 18, 50, "w"], ["sawtooth", 23, 60, "w"], ["noise", 34, 62, "w"], ["frequency", 36, 12, "w"], ["Hz", 42, 9, "w"],
+    ["FB_Sine", 56, 26, "b"], ["FB_Square", 60, 36, "b"], ["FB_Triangle", 54, 46, "b"], ["FB_Sawtooth", 59, 56, "b"],
+    ["PROGRAM", 76, 62, "k"], ["FUNCTION_BLOCK", 80, 54, "k"], ["VAR", 72, 70, "k"], ["METHOD", 80, 70, "k"], ["END_VAR", 75, 80, "k"],
+    ["EL3004", 8, 84, "h"], ["EL1008", 16, 80, "h"], ["CX5140", 8, 92, "h"], ["EtherCAT", 22, 88, "h"], ["terminal", 14, 94, "h"],
+    ["Monday", 84, 22, "e"], ["apple", 90, 30, "e"], ["coffee", 82, 33, "e"], ["holiday", 88, 15, "e"]
+  ];
+  const LEFT = { w: true };
+  const COL = { w: "#ED1C24", b: "#B8141B", k: "#3B6EA5", h: "#2E7D32", e: "#7A818A" };
+  const NAMES = { w: "waveforms", b: "function blocks", k: "PLC keywords", h: "Beckhoff hardware", e: "everyday words" };
+  const svg = document.getElementById("spaceSvg"), vec = document.getElementById("spVec"), slide = document.getElementById("spaceSlide");
+  const X = x => x * 10, Y = y => y * 5.2, NS = "http://www.w3.org/2000/svg";
+  const el = (t, a) => { const e = document.createElementNS(NS, t); for (const k in a) e.setAttribute(k, a[k]); return e; };
+  const defs = el("defs", {}); defs.innerHTML = '<marker id="spArrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto"><path d="M0 0 L10 5 L0 10 z" fill="#1F2328"/></marker>'; svg.appendChild(defs);
+  const lines = [0, 1, 2].map(() => svg.appendChild(el("line", { class: "nn" })));
+  const dirs = el("g", { class: "dir" });
+  [["sine", "FB_Sine"], ["square", "FB_Square"], ["triangle", "FB_Triangle"], ["sawtooth", "FB_Sawtooth"]].forEach(([a, b]) => {
+    const A = P.find(p => p[0] === a), B = P.find(p => p[0] === b);
+    dirs.appendChild(el("line", { x1: X(A[1]) + 11, y1: Y(A[2]) - 1, x2: X(B[1]) - 13, y2: Y(B[2]) + 1, stroke: "#1F2328", "stroke-width": 2.5, "marker-end": "url(#spArrow)" }));
+  });
+  const cap = el("text", { x: X(50), y: Y(6), "font-size": "17", "font-weight": "700", fill: "#1F2328" }); cap.textContent = "same arrow = same relationship: \"the block that generates it\""; dirs.appendChild(cap);
+  svg.appendChild(dirs);
+  const lg = el("g", { class: "lg" }); let lx = 20;
+  Object.keys(NAMES).forEach(k => { lg.appendChild(el("circle", { cx: lx + 6, cy: 506, r: 6, fill: COL[k] })); const t = el("text", { x: lx + 18, y: 511 }); t.textContent = NAMES[k]; lg.appendChild(t); lx += 30 + NAMES[k].length * 7.6; });
+  svg.appendChild(lg);
+  function hash(s){ let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
+  function vector(name){ let h = hash(name); const out = []; for (let i = 0; i < 7; i++) { h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; const v = (h % 2000) / 1000 - 1; out.push((v < 0 ? "" : " ") + v.toFixed(2)); } return out; }
+  P.forEach(p => {
+    const g = el("g", { class: "pt" });
+    g.appendChild(el("circle", { cx: X(p[1]), cy: Y(p[2]), r: 16, fill: "transparent" }));
+    g.appendChild(el("circle", { class: "dot", cx: X(p[1]), cy: Y(p[2]), r: 8, fill: COL[p[3]] }));
+    const t = el("text", LEFT[p[3]] ? { x: X(p[1]) - 13, y: Y(p[2]) + 6, "text-anchor": "end" } : { x: X(p[1]) + 13, y: Y(p[2]) + 6 }); t.textContent = p[0]; g.appendChild(t);
+    g.addEventListener("mouseenter", () => show(p)); g.addEventListener("click", () => show(p));
+    svg.appendChild(g);
+  });
+  function show(p){
+    svg.querySelectorAll(".pt").forEach(g => g.classList.toggle("sel", g.querySelector("text").textContent === p[0]));
+    const nn = P.filter(q => q !== p).map(q => [q, Math.hypot(q[1] - p[1], q[2] - p[2])]).sort((a, b) => a[1] - b[1]).slice(0, 3);
+    nn.forEach(([q], i) => { const l = lines[i]; l.setAttribute("x1", X(p[1])); l.setAttribute("y1", Y(p[2])); l.setAttribute("x2", X(q[1])); l.setAttribute("y2", Y(q[2])); l.classList.add("on"); });
+    vec.innerHTML = "<b>" + p[0] + "</b>  →  [" + vector(p[0]).join(",") + ", … a few thousand more ]\nnearest: " + nn.map(([q]) => q[0]).join(", ");
+  }
+  const dir = on => dirs.classList.toggle("on", on);
+  document.getElementById("spDir").onclick = () => { dir(true); slide._step = 1; };
+  document.getElementById("spReset").onclick = () => { dir(false); slide._step = 0; lines.forEach(l => l.classList.remove("on")); svg.querySelectorAll(".pt").forEach(g => g.classList.remove("sel")); vec.textContent = "hover a token…"; };
+  slide.addEventListener("step", e => dir(e.detail >= 1));
+})();
+
+/* ---------- chat turn-by-turn & agent-loop counters ---------- */
+(function(){
+  function flash(col){ col.classList.remove("send"); void col.offsetWidth; col.classList.add("send"); }
+  function fmtTok(n){ return n ? "≈ " + (n >= 1000 ? (n / 1000).toFixed(1) + "k" : n) : "0"; }
+  // Illustrative: system prompt 900 tokens, prompts 18/10/14, answers 52/58/66. An answer is output when written, input from the next turn on.
+  const chat = document.getElementById("chatSlide"), chatCol = document.getElementById("chatCol");
+  const REQ = [0, 918, 918, 980, 980, 1052, 1052], TOT = [0, 918, 918, 1898, 1898, 2950, 2950];
+  chat.addEventListener("step", e => {
+    const n = e.detail;
+    document.getElementById("chatReq").textContent = REQ[n] ? "≈ " + REQ[n].toLocaleString("en-US") : "0";
+    document.getElementById("chatTot").textContent = TOT[n] ? "≈ " + TOT[n].toLocaleString("en-US") : "0";
+    if (n === 1 || n === 3 || n === 5) flash(chatCol);
+  });
+  const loop = document.getElementById("loopSlide"), loopCol = document.getElementById("loopCol");
+  const LREQ = [0, 30, 22400, 22400, 22600, 22600, 27900, 28300];
+  loop.addEventListener("step", e => {
+    const n = e.detail;
+    document.getElementById("loopReq").textContent = fmtTok(LREQ[n]);
+    if (n === 3 || n === 6) flash(loopCol);
+  });
+})();
+
+/* ---------- usage limits ---------- */
+(function(){
+  // Illustrative units. Published ratios: Max = 5x Pro (5-hour and weekly), Ultra = 10x Pro weekly, no 5-hour limit for verified accounts.
+  const PLANS = { pro: { name: "Pro", s: 100, w: 500 }, max: { name: "Max", s: 500, w: 2500 }, ultra: { name: "Ultra", s: null, w: 5000 } };
+  const ACTS = [["an Opus agent session", 60], ["a Sonnet agent session", 25], ["an hour of chat", 12]];
+  let plan = "pro", s = 0, w = 0, used = [];
+  const S = document.getElementById("ulS"), W = document.getElementById("ulW"), msg = document.getElementById("ulMsg");
+  function bar(el, txt, left, cap){
+    const pct = cap ? Math.max(0, left / cap * 100) : 100;
+    el.style.width = pct + "%"; el.className = pct <= 0 ? "out" : pct < 25 ? "low" : "";
+    txt.textContent = cap === null ? "no 5-hour limit on Ultra (verified accounts)" : pct <= 0 ? "limit reached" : Math.round(pct) + "% left";
+  }
+  function say(t, warn){ msg.textContent = t; msg.className = "msgbox" + (warn ? " warn" : ""); }
+  function draw(){
+    const p = PLANS[plan];
+    bar(S, document.getElementById("ulSTxt"), s, p.s);
+    bar(W, document.getElementById("ulWTxt"), w, p.w);
+    document.getElementById("ulSLbl").textContent = p.s === null ? "" : "budget " + p.s + " units";
+    document.getElementById("ulWLbl").textContent = "budget " + p.w + " units (" + (p.w / PLANS.pro.w) + "× Pro)";
+  }
+  function setPlan(k){
+    plan = k; const p = PLANS[k]; s = p.s; w = p.w; used = [];
+    document.querySelectorAll("#ulPlan button").forEach(b => b.classList.toggle("on", b.dataset.p === k));
+    say(p.name + ": fresh 5-hour window and a fresh week. Click an activity.", false); draw();
+  }
+  document.querySelectorAll("#ulPlan button").forEach(b => b.onclick = () => setPlan(b.dataset.p));
+  document.querySelectorAll("[data-act]").forEach(b => b.onclick = () => {
+    const a = ACTS[+b.dataset.act], p = PLANS[plan];
+    if (w < a[1]) { w = 0; draw(); say("Weekly limit reached. It resets at a fixed time each week. Until then: usage credits at API rates, or the API through the gateway.", true); return; }
+    if (p.s !== null && s < a[1]) { s = 0; draw(); say("5-hour limit reached: \"Usage limit reached · wrapping up\". Wait for the window to roll over, or turn on usage credits at API rates.", true); return; }
+    if (p.s !== null) s -= a[1]; w -= a[1]; used.push(a[0]); draw();
+    say("Used: " + used.length + " activit" + (used.length === 1 ? "y" : "ies") + " this week, last: " + a[0] + ". Both clocks count it; chat and Claude Code share them.", false);
+  });
+  document.getElementById("ulNext").onclick = () => { s = PLANS[plan].s; draw(); say("Five hours later: the session budget is back. The weekly budget is not.", false); };
+  document.getElementById("ulWeek").onclick = () => { setPlan(plan); say("New week: both budgets reset.", false); };
+  setPlan("pro");
 })();
 
 /* ---------- illustrative tokenizer ---------- */
@@ -1475,7 +1845,7 @@ function money(v){ return v >= 100 ? "$" + Math.round(v).toLocaleString("en-US")
   const ids = ["ccSess", "ccTurns", "ccNew", "ccOut"];
   const host = document.getElementById("ccChart");
   const tip = document.createElement("div"); tip.className = "tip";
-  const PLANS = [["Pro", 20], ["Max 5×", 100], ["Team Premium seat", 125], ["Max 20×", 200]];
+  const PLANS = [["Pro", 20], ["Max", 100], ["Team Premium seat", 125], ["Ultra", 200]];
   function upd(){
     const p = PRICES[sel.value], sess = +ccSess.value, turns = +ccTurns.value, nw = +ccNew.value, out = +ccOut.value;
     document.getElementById("ccSessO").textContent = sess;
@@ -1509,7 +1879,7 @@ function money(v){ return v >= 100 ? "$" + Math.round(v).toLocaleString("en-US")
     document.getElementById("ccVerdict").innerHTML = month < 20
       ? "Light use: pay-per-token via the API costs less than any subscription."
       : cheaper.length === PLANS.length
-        ? "Heavy use: at <b>" + money(month) + "</b> a month on the API, even Max 20× costs less, if its usage limits are enough."
+        ? "Heavy use: at <b>" + money(month) + "</b> a month on the API, even Ultra costs less, if its usage limits are enough."
         : "At <b>" + money(month) + "</b> a month on the API, " + cheaper.join(", ") + " would cost less, if its usage limits are enough.";
   }
   const ccSess = document.getElementById("ccSess"), ccTurns = document.getElementById("ccTurns"), ccNew = document.getElementById("ccNew"), ccOut = document.getElementById("ccOut");
@@ -1524,6 +1894,14 @@ function money(v){ return v >= 100 ? "$" + Math.round(v).toLocaleString("en-US")
   a.onclick = () => { a.classList.add("on"); b.classList.remove("on"); pPoorBox.style.display = ""; pGoodBox.style.display = "none"; };
   b.onclick = () => { b.classList.add("on"); a.classList.remove("on"); pPoorBox.style.display = "none"; pGoodBox.style.display = ""; };
   const pPoorBox = document.getElementById("pPoorBox"), pGoodBox = document.getElementById("pGoodBox");
+})();
+
+/* ---------- environment: Claude Code vs CoAgent ---------- */
+(function(){
+  const s = document.getElementById("envSlide"), btns = document.querySelectorAll("#envMode button");
+  function mode(m){ s.dataset.mode = m; btns.forEach(b => b.classList.toggle("on", b.dataset.m === m)); }
+  btns.forEach(b => b.onclick = () => { mode(b.dataset.m); s._step = b.dataset.m === "coagent" ? 1 : 0; });
+  s.addEventListener("step", e => mode(e.detail >= 1 ? "coagent" : "cc"));
 })();
 
 /* ---------- phase timers ---------- */

@@ -1,6 +1,6 @@
 # Presentation runbook
 
-Two hours: about 55 minutes of slides while Phase 1 builds in the background, then the live phases, a recap and Q&A.
+Two hours: about an hour of slides while Phase 1 builds in the background, then the live phases, a recap and Q&A.
 Slides: `presentation/LLM_Development_with_Claude.html` (keys: **P** presenter window with notes and timer, **T** timer,
 **M** menu). The plan's phase details are in `docs/PLAN.md`; this page is only the order of events.
 
@@ -47,16 +47,16 @@ Make the terminal font large (at least 16 pt).
 |---|---|---|---|
 | 0:00 | 1 | Welcome | |
 | 0:02 | 2 | Terminal: `Read docs/PLAN.md and execute Phase 1.` Let the room watch the PLC tree appear for 2–3 minutes, then back to the slides. | none |
-| 0:05–0:55 | 3–27 | Concepts, cost, best practice. Glance at the terminal at the section breaks. | |
-| 0:55 | 28–29 | Live build overview | |
-| 0:57 | 30 | Review Phase 1: PLC tree, `I_Waveform`, `M_SelectWaveform`, `git log --oneline`, `/usage` | |
-| 1:02 | 31 | `Execute Phase 2.` When it asks, approve activation and the writes. When the table appears, open Scope and start recording. | activate, HMI write (preset), ADS writes |
-| 1:10 | 32 | `Execute Phase 3.` In Scope, apply *Noisy sensor* when it is done. | activate, ADS writes |
-| 1:22 | 33 | `Execute Phase 4.` At the end, show LiveView: change a frequency on the Overview, pick channel 3 on the Channel page. | activate, symbol mapping request, HMI writes |
-| 1:30 | 34 | `Execute Phase 5.` Show `docs/USER_GUIDE.md` (Markdown preview) and the Help page in LiveView. | none expected |
-| 1:36 | 35 | Copy the Phase 6 prompt from the slide. At the end: `git diff --stat HEAD~1`, LiveView Channel page (channel 7), Scope. | activate, HMI writes |
-| 1:46 | 36 | Recap: fill in the numbers (see below) | |
-| 1:50 | 37 | Takeaways, Q&A | |
+| 0:05–1:02 | 3–31 | Concepts, cost, best practice. Glance at the terminal at the section breaks. | |
+| 1:02 | 32–33 | Live build overview | |
+| 1:04 | 34 | Review Phase 1: PLC tree, `I_Waveform`, `M_SelectWaveform`, `git log --oneline`, `/usage` | |
+| 1:09 | 35 | `Execute Phase 2.` When it asks, approve activation and the writes. When the table appears, open Scope and start recording. | activate, HMI write (preset), ADS writes |
+| 1:17 | 36 | `Execute Phase 3.` In Scope, apply *Noisy sensor* when it is done. | activate, ADS writes |
+| 1:29 | 37 | `Execute Phase 4.` At the end, show LiveView: change a frequency on the Overview, pick channel 3 on the Channel page. | activate, symbol mapping request, HMI writes |
+| 1:37 | 38 | `Execute Phase 5.` Show `docs/USER_GUIDE.md` (Markdown preview) and the Help page in LiveView. | none expected |
+| 1:43 | 39 | Copy the Phase 6 prompt from the slide. At the end: `git diff --stat HEAD~1`, LiveView Channel page (channel 7), Scope. | activate, HMI writes |
+| 1:53 | 40 | Recap: fill in the numbers (see below) | |
+| 1:57 | 41 | Takeaways, Q&A | |
 
 The presenter window's timer shows the planned clock time for each slide; a phase timer starts with the **Start**
 button on each phase slide.
@@ -66,13 +66,13 @@ button on each phase slide.
 | Situation | Action |
 |---|---|
 | A phase runs more than 5 minutes over budget | Press Esc in Claude Code, then `./scripts/Restore-Checkpoint.ps1 -Tag checkpoint/phase-N -Activate` (N = the phase that overran), then the next phase's prompt. The command is on every phase slide. |
-| Phase 1 isn't finished at 0:57 | Let it finish while you do the review. If it isn't done by 1:05: `Restore-Checkpoint.ps1 -Tag checkpoint/phase-1` (no `-Activate`). |
+| Phase 1 isn't finished at 1:04 | Let it finish while you do the review. If it isn't done by 1:12: `Restore-Checkpoint.ps1 -Tag checkpoint/phase-1` (no `-Activate`). |
 | The HMI MCP tools fail after a restore | The ports changed. The restore script refreshes `.mcp.json`; restart Claude Code with `claude -c`. |
 | Activation fails with "build for platform ... failed" | Stale `PlcTask.TcTTO`. Claude knows this from CLAUDE.md; if not, tell it: "check PlcTask.TcTTO". |
 | LiveView shows no values | PLC not running, or Phase 4 hasn't mapped the symbols yet. |
 | Claude asks for something unexpected | Read it out loud and decide. Saying no is part of the demo. |
 
-## Recap numbers (slide 36)
+## Recap numbers (slide 40)
 
 - Wall-clock time: from the Phase 1 prompt to the end of Phase 6.
 - Tokens and API-equivalent cost: `/usage` in Claude Code.

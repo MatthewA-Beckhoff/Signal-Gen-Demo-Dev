@@ -10,14 +10,14 @@ Never start the next phase without being asked.
 | Phase | Content | Live slot | Budget | Tag |
 |---|---|---|---|---|
 | 0 | Environment preparation (presenter, before the demo) | — | — | `demo-start` |
-| 1 | PLC scaffold + Tier 1 signal path, builds clean | 0:02 (runs during slides), review 0:57 | ~30 min | `phase-1` |
-| 2 | Activate, run, verify over ADS, show in Scope | 1:02 | 8 min | `phase-2` |
-| 3 | Modifiers, Tier 2 waveforms, presets, self-test | 1:10 | 12 min | `phase-3` |
-| 4 | Connect the pre-built HMI: PLC editor, symbol mapping, verify | 1:22 | 8 min | `phase-4` |
-| 5 | User guide + HMI help page | 1:30 | 6 min | `phase-5` |
-| 6 | "One prompt" extension: Trapezoid waveform in PLC **and** HMI | 1:36 | 10 min | `phase-6` |
+| 1 | PLC scaffold + Tier 1 signal path, builds clean | 0:02 (runs during slides), review 1:04 | ~30 min | `phase-1` |
+| 2 | Activate, run, verify over ADS, show in Scope | 1:09 | 8 min | `phase-2` |
+| 3 | Modifiers, Tier 2 waveforms, presets, self-test | 1:17 | 12 min | `phase-3` |
+| 4 | Connect the pre-built HMI: PLC editor, symbol mapping, verify | 1:29 | 8 min | `phase-4` |
+| 5 | User guide + HMI help page | 1:37 | 6 min | `phase-5` |
+| 6 | "One prompt" extension: Trapezoid waveform in PLC **and** HMI | 1:43 | 10 min | `phase-6` |
 
-Recap 1:46, takeaways and Q&A 1:50–2:00. Slot times match the presentation's timer marks.
+Recap 1:53, takeaways and Q&A 1:57–2:00. Slot times match the presentation's timer marks.
 
 **Fallback:** if a phase overruns or fails, the presenter restores the matching checkpoint
 (`./scripts/Restore-Checkpoint.ps1 -Tag checkpoint/phase-N -Activate`) and continues with the next phase.
