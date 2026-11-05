@@ -164,6 +164,9 @@ Create interface methods and properties with `Add-TcPlcMember` (sysman can't), t
    "build for platform 'TwinCAT RT (x64)' failed" while `plc_build` still reports success.
    Then activate the configuration and restart in RUN (sysman `activate`, `restart_in_run: true`); this needs approval.
    Start the PLC (sysman `plc_online start`) if it is not running.
+   Then log the IDE in so the audience can watch the values change while you configure them: `Enter-TcPlcOnline`
+   (`TcAutomation.psm1`; sysman has no login). It opens `GVL_SigGen` and `MAIN` in online mode. If the IDE shows a
+   dialog, stop and let the presenter answer it. Stay logged in for the rest of the phase.
 2. Check the task: no cycle-time exceedances (ads-mcp `read_value` on `_TaskInfo` exceed counter), execution time < 60 µs.
 3. Configure test signals. ads-mcp can't write enum values (number and name both fail), so map the two preset symbols
    first with hmi-designer `ExecuteApiRequest` (the `Cmd_Preset` and `Cmd_ApplyPreset` entries from `setup/hmi-symbols.json`)

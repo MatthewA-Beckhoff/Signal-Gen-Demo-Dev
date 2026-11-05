@@ -26,8 +26,11 @@ Slides: `presentation/LLM_Development_with_Claude.html` (keys: **P** presenter w
    ```powershell
    git switch -C live demo-start
    git clean -fd -- SignalGenerator SignalGeneratorHMI
+   Remove-Item -Recurse -Force SignalGenerator\SignalGenPlc -ErrorAction SilentlyContinue
    git status        # must be clean
    ```
+   The PLC folder isn't in `demo-start`, but `git clean` leaves it behind because it only holds ignored files
+   (compile cache, library copies, a stray `.claude` folder). Phase 1 creates it again.
 5. Open `SignalGenerator\SignalGenerator.sln`. Wait until the HMI project has loaded (its engineering server starts).
 6. `./scripts/Update-HmiMcpConfig.ps1` (the HMI MCP ports change on every solution open).
 
@@ -50,7 +53,7 @@ Make the terminal font large (at least 16 pt).
 | 0:05–1:02 | 3–31 | Concepts, cost, best practice. Glance at the terminal at the section breaks. | |
 | 1:02 | 32–33 | Live build overview | |
 | 1:04 | 34 | Review Phase 1: PLC tree, `I_Waveform`, `M_SelectWaveform`, `git log --oneline`, `/usage` | |
-| 1:09 | 35 | `Execute Phase 2.` When it asks, approve activation and the writes. When the table appears, open Scope and start recording. | activate, HMI write (preset), ADS writes |
+| 1:09 | 35 | `Execute Phase 2.` When it asks, approve activation and the writes. After activation it logs the IDE in: switch to TcXaeShell, expand `aStatus[1]` in `GVL_SigGen` and let the room watch the values change as the writes land. When the table appears, open Scope and start recording. | activate, HMI write (preset), ADS writes |
 | 1:17 | 36 | `Execute Phase 3.` In Scope, apply *Noisy sensor* when it is done. | activate, ADS writes |
 | 1:29 | 37 | `Execute Phase 4.` At the end, show LiveView: change a frequency on the Overview, pick channel 3 on the Channel page. | activate, symbol mapping request, HMI writes |
 | 1:37 | 38 | `Execute Phase 5.` Show `docs/USER_GUIDE.md` (Markdown preview) and the Help page in LiveView. | none expected |
