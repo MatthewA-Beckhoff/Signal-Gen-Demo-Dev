@@ -3,11 +3,13 @@
   <POU Name="MAIN" Id="{ecc1f7b8-fd1f-4494-9238-8bdf5a94b1c6}" SpecialFunc="None">
     <Declaration><![CDATA[PROGRAM MAIN
 VAR
+	fbHmiEditor : FB_HmiChannelEditor;
 	fbGenerator : FB_SignalGenerator;
 END_VAR
 ]]></Declaration>
     <Implementation>
-      <ST><![CDATA[fbGenerator();
+      <ST><![CDATA[fbHmiEditor();   // sync the HMI's channel editor before the channels run
+fbGenerator();
 ]]></ST>
     </Implementation>
   </POU>

@@ -1,0 +1,41 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_HmiChannelEditor" Id="{9546c10b-d916-4101-ae55-d47cfa5ceff7}" SpecialFunc="None">
+    <Declaration><![CDATA[// Keeps GVL_Hmi.stEdit and GVL_SigGen.aConfig[GVL_Hmi.nSelectedChannel] in sync:
+// a new selection loads the editor; an edit on the page writes back; a change made elsewhere
+// (preset, Overview page) refreshes the editor. Called in MAIN before the generator.
+FUNCTION_BLOCK FB_HmiChannelEditor
+VAR
+	nLastSelected : INT;                 // 0 forces the first load
+	stLastEdit    : ST_ChannelConfig;    // stEdit after the last sync
+	stLastConfig  : ST_ChannelConfig;    // aConfig[n] after the last sync
+	bEditChanged  : BOOL;
+	bConfigChanged : BOOL;
+	n             : INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[GVL_Hmi.nSelectedChannel := LIMIT(1, GVL_Hmi.nSelectedChannel, GVL_Param.nCHANNELS);
+n := GVL_Hmi.nSelectedChannel;
+
+IF n <> nLastSelected THEN
+	// selection changed: load the editor from the channel
+	GVL_Hmi.stEdit := GVL_SigGen.aConfig[n];
+	nLastSelected := n;
+ELSE
+	bEditChanged   := MEMCMP(ADR(GVL_Hmi.stEdit), ADR(stLastEdit), SIZEOF(ST_ChannelConfig)) <> 0;
+	bConfigChanged := MEMCMP(ADR(GVL_SigGen.aConfig[n]), ADR(stLastConfig), SIZEOF(ST_ChannelConfig)) <> 0;
+	IF bEditChanged THEN
+		GVL_SigGen.aConfig[n] := GVL_Hmi.stEdit;      // the page edit wins
+	ELSIF bConfigChanged THEN
+		GVL_Hmi.stEdit := GVL_SigGen.aConfig[n];      // changed elsewhere: refresh the page
+	END_IF
+END_IF
+
+stLastEdit   := GVL_Hmi.stEdit;
+stLastConfig := GVL_SigGen.aConfig[n];
+GVL_Hmi.stEditStatus := GVL_SigGen.aStatus[n];
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

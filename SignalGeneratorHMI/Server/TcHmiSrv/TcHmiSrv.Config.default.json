@@ -1172,6 +1172,566 @@
             },
             "USEMAPPING": true
         },
+        "CH1_Amp": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[0]::fAmplitude",
+            "SCHEMA": {}
+        },
+        "CH1_Enable": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[0]::bEnable",
+            "SCHEMA": {}
+        },
+        "CH1_Freq": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[0]::fFrequency",
+            "SCHEMA": {}
+        },
+        "CH1_Limit": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[0]::bLimitActive",
+            "SCHEMA": {}
+        },
+        "CH1_Name": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[0]::sName",
+            "SCHEMA": {}
+        },
+        "CH1_Offset": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[0]::fOffset",
+            "SCHEMA": {}
+        },
+        "CH1_Running": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[0]::bRunning",
+            "SCHEMA": {}
+        },
+        "CH1_State": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[0]::eState",
+            "SCHEMA": {}
+        },
+        "CH1_Value": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[0]::fValue",
+            "SCHEMA": {}
+        },
+        "CH1_Waveform": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[0]::eWaveform",
+            "SCHEMA": {}
+        },
+        "CH2_Amp": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[1]::fAmplitude",
+            "SCHEMA": {}
+        },
+        "CH2_Enable": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[1]::bEnable",
+            "SCHEMA": {}
+        },
+        "CH2_Freq": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[1]::fFrequency",
+            "SCHEMA": {}
+        },
+        "CH2_Limit": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[1]::bLimitActive",
+            "SCHEMA": {}
+        },
+        "CH2_Name": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[1]::sName",
+            "SCHEMA": {}
+        },
+        "CH2_Offset": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[1]::fOffset",
+            "SCHEMA": {}
+        },
+        "CH2_Running": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[1]::bRunning",
+            "SCHEMA": {}
+        },
+        "CH2_State": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[1]::eState",
+            "SCHEMA": {}
+        },
+        "CH2_Value": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[1]::fValue",
+            "SCHEMA": {}
+        },
+        "CH2_Waveform": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[1]::eWaveform",
+            "SCHEMA": {}
+        },
+        "CH3_Amp": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[2]::fAmplitude",
+            "SCHEMA": {}
+        },
+        "CH3_Enable": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[2]::bEnable",
+            "SCHEMA": {}
+        },
+        "CH3_Freq": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[2]::fFrequency",
+            "SCHEMA": {}
+        },
+        "CH3_Limit": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[2]::bLimitActive",
+            "SCHEMA": {}
+        },
+        "CH3_Name": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[2]::sName",
+            "SCHEMA": {}
+        },
+        "CH3_Offset": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[2]::fOffset",
+            "SCHEMA": {}
+        },
+        "CH3_Running": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[2]::bRunning",
+            "SCHEMA": {}
+        },
+        "CH3_State": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[2]::eState",
+            "SCHEMA": {}
+        },
+        "CH3_Value": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[2]::fValue",
+            "SCHEMA": {}
+        },
+        "CH3_Waveform": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[2]::eWaveform",
+            "SCHEMA": {}
+        },
+        "CH4_Amp": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[3]::fAmplitude",
+            "SCHEMA": {}
+        },
+        "CH4_Enable": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[3]::bEnable",
+            "SCHEMA": {}
+        },
+        "CH4_Freq": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[3]::fFrequency",
+            "SCHEMA": {}
+        },
+        "CH4_Limit": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[3]::bLimitActive",
+            "SCHEMA": {}
+        },
+        "CH4_Name": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[3]::sName",
+            "SCHEMA": {}
+        },
+        "CH4_Offset": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[3]::fOffset",
+            "SCHEMA": {}
+        },
+        "CH4_Running": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[3]::bRunning",
+            "SCHEMA": {}
+        },
+        "CH4_State": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[3]::eState",
+            "SCHEMA": {}
+        },
+        "CH4_Value": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[3]::fValue",
+            "SCHEMA": {}
+        },
+        "CH4_Waveform": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[3]::eWaveform",
+            "SCHEMA": {}
+        },
+        "CH5_Amp": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[4]::fAmplitude",
+            "SCHEMA": {}
+        },
+        "CH5_Enable": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[4]::bEnable",
+            "SCHEMA": {}
+        },
+        "CH5_Freq": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[4]::fFrequency",
+            "SCHEMA": {}
+        },
+        "CH5_Limit": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[4]::bLimitActive",
+            "SCHEMA": {}
+        },
+        "CH5_Name": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[4]::sName",
+            "SCHEMA": {}
+        },
+        "CH5_Offset": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[4]::fOffset",
+            "SCHEMA": {}
+        },
+        "CH5_Running": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[4]::bRunning",
+            "SCHEMA": {}
+        },
+        "CH5_State": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[4]::eState",
+            "SCHEMA": {}
+        },
+        "CH5_Value": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[4]::fValue",
+            "SCHEMA": {}
+        },
+        "CH5_Waveform": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[4]::eWaveform",
+            "SCHEMA": {}
+        },
+        "CH6_Amp": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[5]::fAmplitude",
+            "SCHEMA": {}
+        },
+        "CH6_Enable": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[5]::bEnable",
+            "SCHEMA": {}
+        },
+        "CH6_Freq": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[5]::fFrequency",
+            "SCHEMA": {}
+        },
+        "CH6_Limit": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[5]::bLimitActive",
+            "SCHEMA": {}
+        },
+        "CH6_Name": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[5]::sName",
+            "SCHEMA": {}
+        },
+        "CH6_Offset": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[5]::fOffset",
+            "SCHEMA": {}
+        },
+        "CH6_Running": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[5]::bRunning",
+            "SCHEMA": {}
+        },
+        "CH6_State": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[5]::eState",
+            "SCHEMA": {}
+        },
+        "CH6_Value": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[5]::fValue",
+            "SCHEMA": {}
+        },
+        "CH6_Waveform": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[5]::eWaveform",
+            "SCHEMA": {}
+        },
+        "CH7_Amp": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[6]::fAmplitude",
+            "SCHEMA": {}
+        },
+        "CH7_Enable": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[6]::bEnable",
+            "SCHEMA": {}
+        },
+        "CH7_Freq": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[6]::fFrequency",
+            "SCHEMA": {}
+        },
+        "CH7_Limit": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[6]::bLimitActive",
+            "SCHEMA": {}
+        },
+        "CH7_Name": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[6]::sName",
+            "SCHEMA": {}
+        },
+        "CH7_Offset": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[6]::fOffset",
+            "SCHEMA": {}
+        },
+        "CH7_Running": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[6]::bRunning",
+            "SCHEMA": {}
+        },
+        "CH7_State": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[6]::eState",
+            "SCHEMA": {}
+        },
+        "CH7_Value": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[6]::fValue",
+            "SCHEMA": {}
+        },
+        "CH7_Waveform": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[6]::eWaveform",
+            "SCHEMA": {}
+        },
+        "CH8_Amp": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[7]::fAmplitude",
+            "SCHEMA": {}
+        },
+        "CH8_Enable": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[7]::bEnable",
+            "SCHEMA": {}
+        },
+        "CH8_Freq": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[7]::fFrequency",
+            "SCHEMA": {}
+        },
+        "CH8_Limit": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[7]::bLimitActive",
+            "SCHEMA": {}
+        },
+        "CH8_Name": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[7]::sName",
+            "SCHEMA": {}
+        },
+        "CH8_Offset": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[7]::fOffset",
+            "SCHEMA": {}
+        },
+        "CH8_Running": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[7]::bRunning",
+            "SCHEMA": {}
+        },
+        "CH8_State": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[7]::eState",
+            "SCHEMA": {}
+        },
+        "CH8_Value": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aStatus::[7]::fValue",
+            "SCHEMA": {}
+        },
+        "CH8_Waveform": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::aConfig::[7]::eWaveform",
+            "SCHEMA": {}
+        },
         "ChangeUserSettings": {
             "ACCESS": 3,
             "DOMAIN": "TcHmiSrv",
@@ -1236,6 +1796,27 @@
             "DOMAIN": "ADS",
             "DYNAMIC": true,
             "MAPPING": "PLC1::GVL_SigGen::stCmd::ePreset",
+            "SCHEMA": {}
+        },
+        "Cmd_Run": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::stCmd::bRun",
+            "SCHEMA": {}
+        },
+        "Cmd_SelfTest": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::stCmd::bRunSelfTest",
+            "SCHEMA": {}
+        },
+        "Cmd_Sync": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::stCmd::bSync",
             "SCHEMA": {}
         },
         "ConfirmAlarm": {
@@ -1517,6 +2098,97 @@
                 "type": "object"
             },
             "USEMAPPING": true
+        },
+        "Edit_Amplitude": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::fAmplitude",
+            "SCHEMA": {}
+        },
+        "Edit_BurstCycles": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::nBurstCycles",
+            "SCHEMA": {}
+        },
+        "Edit_Enable": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::bEnable",
+            "SCHEMA": {}
+        },
+        "Edit_Frequency": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::fFrequency",
+            "SCHEMA": {}
+        },
+        "Edit_FullScale": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::fFullScale",
+            "SCHEMA": {}
+        },
+        "Edit_LimitMax": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::fLimitMax",
+            "SCHEMA": {}
+        },
+        "Edit_LimitMin": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::fLimitMin",
+            "SCHEMA": {}
+        },
+        "Edit_Name": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::sName",
+            "SCHEMA": {}
+        },
+        "Edit_Offset": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::fOffset",
+            "SCHEMA": {}
+        },
+        "Edit_Phase": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::fPhase",
+            "SCHEMA": {}
+        },
+        "Edit_RampTime": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::fRampTime",
+            "SCHEMA": {}
+        },
+        "Edit_RunMode": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::eRunMode",
+            "SCHEMA": {}
+        },
+        "Edit_Waveform": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::eWaveform",
+            "SCHEMA": {}
         },
         "Export": {
             "ACCESS": 3,
@@ -2755,6 +3427,118 @@
             },
             "USEMAPPING": true
         },
+        "Mod_Drift": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::bDrift",
+            "SCHEMA": {}
+        },
+        "Mod_DriftLimit": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::fDriftLimit",
+            "SCHEMA": {}
+        },
+        "Mod_DriftRate": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::fDriftRate",
+            "SCHEMA": {}
+        },
+        "Mod_Dropout": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::bDropout",
+            "SCHEMA": {}
+        },
+        "Mod_DropoutDuration": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::fDropoutDuration",
+            "SCHEMA": {}
+        },
+        "Mod_DropoutMode": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::eDropoutMode",
+            "SCHEMA": {}
+        },
+        "Mod_DropoutRate": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::fDropoutRate",
+            "SCHEMA": {}
+        },
+        "Mod_Noise": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::bNoise",
+            "SCHEMA": {}
+        },
+        "Mod_NoiseAmplitude": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::fNoiseAmplitude",
+            "SCHEMA": {}
+        },
+        "Mod_NoiseType": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::eNoiseType",
+            "SCHEMA": {}
+        },
+        "Mod_Quantize": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::bQuantize",
+            "SCHEMA": {}
+        },
+        "Mod_QuantizeStep": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::fQuantizeStep",
+            "SCHEMA": {}
+        },
+        "Mod_SpikeMagnitude": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::fSpikeMagnitude",
+            "SCHEMA": {}
+        },
+        "Mod_SpikeRate": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::fSpikeRate",
+            "SCHEMA": {}
+        },
+        "Mod_SpikeWidth": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::nSpikeWidth",
+            "SCHEMA": {}
+        },
+        "Mod_Spikes": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stModifiers::bSpikes",
+            "SCHEMA": {}
+        },
         "RefreshDefinitions": {
             "ACCESS": 3,
             "DOMAIN": "TcHmiSrv",
@@ -2993,6 +3777,104 @@
             },
             "USEMAPPING": true
         },
+        "ST_AllPassed": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::stSelfTest::bAllPassed",
+            "SCHEMA": {}
+        },
+        "ST_Done": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::stSelfTest::bDone",
+            "SCHEMA": {}
+        },
+        "ST_Failed": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::stSelfTest::nFailed",
+            "SCHEMA": {}
+        },
+        "ST_Passed": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::stSelfTest::nPassed",
+            "SCHEMA": {}
+        },
+        "ST_Results": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::stSelfTest::aResults",
+            "SCHEMA": {}
+        },
+        "ST_Tests": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::stSelfTest::nTests",
+            "SCHEMA": {}
+        },
+        "Sel_Channel": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::nSelectedChannel",
+            "SCHEMA": {}
+        },
+        "Sel_CycleCount": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEditStatus::nCycleCount",
+            "SCHEMA": {}
+        },
+        "Sel_InstantFrequency": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEditStatus::fInstantFrequency",
+            "SCHEMA": {}
+        },
+        "Sel_LimitActive": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEditStatus::bLimitActive",
+            "SCHEMA": {}
+        },
+        "Sel_Raw": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEditStatus::nRaw",
+            "SCHEMA": {}
+        },
+        "Sel_Running": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEditStatus::bRunning",
+            "SCHEMA": {}
+        },
+        "Sel_State": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEditStatus::eState",
+            "SCHEMA": {}
+        },
+        "Sel_Value": {
+            "ACCESS": 1,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEditStatus::fValue",
+            "SCHEMA": {}
+        },
         "SetConfiguration": {
             "ACCESS": 3,
             "DOMAIN": "TcHmiSrv",
@@ -3041,6 +3923,97 @@
                 }
             },
             "USEMAPPING": true
+        },
+        "Shape_DecayTime": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::fDecayTime",
+            "SCHEMA": {}
+        },
+        "Shape_DutyCycle": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::fDutyCycle",
+            "SCHEMA": {}
+        },
+        "Shape_NoiseType": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::eNoiseType",
+            "SCHEMA": {}
+        },
+        "Shape_RampDuration": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::fRampDuration",
+            "SCHEMA": {}
+        },
+        "Shape_SawDirection": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::eSawDirection",
+            "SCHEMA": {}
+        },
+        "Shape_Seed": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::nSeed",
+            "SCHEMA": {}
+        },
+        "Shape_StepDelay": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::fStepDelay",
+            "SCHEMA": {}
+        },
+        "Shape_SweepRepeat": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::bSweepRepeat",
+            "SCHEMA": {}
+        },
+        "Shape_SweepStartHz": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::fSweepStartHz",
+            "SCHEMA": {}
+        },
+        "Shape_SweepStopHz": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::fSweepStopHz",
+            "SCHEMA": {}
+        },
+        "Shape_SweepTime": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::fSweepTime",
+            "SCHEMA": {}
+        },
+        "Shape_SweepType": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::eSweepType",
+            "SCHEMA": {}
+        },
+        "Shape_Symmetry": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::fSymmetry",
+            "SCHEMA": {}
         },
         "Shutdown": {
             "ACCESS": 3,
