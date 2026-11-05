@@ -1,0 +1,43 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_DampedSine" Id="{8f88a16c-38c7-4d6e-a2a0-7951cd212067}" SpecialFunc="None">
+    <Declaration><![CDATA[// Damped sine: sine times EXP(-t / decay time), t since start/sync, so every burst restarts the decay.
+FUNCTION_BLOCK FB_DampedSine EXTENDS FB_WaveformBase
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Property Name="Name" Id="{46b9af68-3e7b-4516-b542-6c2410897725}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Name : STRING(20)]]></Declaration>
+      <Get Name="Get" Id="{df4d82ab-8210-4f6a-b4d4-95e46c5f5251}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Name := 'Damped sine';
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Sample" Id="{2295f337-1cf3-4c44-a7d4-6abaac105f0f}">
+      <Declaration><![CDATA[METHOD Sample : LREAL
+VAR_IN_OUT CONSTANT
+	stCtx   : ST_SampleContext;
+	stShape : ST_ShapeParams;
+END_VAR
+VAR
+	fEnvelope : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF stShape.fDecayTime > 0.0 THEN
+	fEnvelope := EXP(-stCtx.fElapsed / stShape.fDecayTime);
+ELSE
+	fEnvelope := 1.0;
+END_IF
+Sample := fEnvelope * SIN(GVL_Param.fTWO_PI * stCtx.fPhase);
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

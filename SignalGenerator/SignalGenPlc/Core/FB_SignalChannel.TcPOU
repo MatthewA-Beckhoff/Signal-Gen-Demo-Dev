@@ -23,7 +23,22 @@ VAR
 	fbTriangle : FB_Triangle;
 	fbSawtooth : FB_Sawtooth;
 	fbNoise    : FB_Noise;
-	fbDC       : FB_DC;
+	fbDC         : FB_DC;
+	fbStep       : FB_Step;
+	fbRamp       : FB_Ramp;
+	fbSweep      : FB_Sweep;
+	fbDampedSine : FB_DampedSine;
+	fbArbitrary  : FB_Arbitrary;
+
+	// static modifier instances, chained through the interface in SPEC 5.1 order
+	fbNoiseMod     : FB_NoiseModifier;
+	fbSpikeMod     : FB_SpikeModifier;
+	fbDriftMod     : FB_DriftModifier;
+	fbDropoutMod   : FB_DropoutModifier;
+	fbQuantizeMod  : FB_QuantizeModifier;
+	aModifiers     : ARRAY[1..GVL_Param.nMODIFIERS] OF I_SignalModifier;
+	bModifiersValid : BOOL;
+	nMod           : INT;
 
 	itfWaveform     : I_Waveform;
 	itfFreqSource   : I_FrequencySource;   // 0 unless the waveform sweeps on its own
@@ -56,6 +71,16 @@ IF NOT bWaveformValid OR stConfig.eWaveform <> eActiveWaveform THEN
 			itfFreqSource := 0;
 		END_IF
 	END_IF
+END_IF
+
+// 1b. Modifier chain, built once (fixed order: noise, spikes, drift, dropout, quantization)
+IF NOT bModifiersValid THEN
+	aModifiers[1] := fbNoiseMod;
+	aModifiers[2] := fbSpikeMod;
+	aModifiers[3] := fbDriftMod;
+	aModifiers[4] := fbDropoutMod;
+	aModifiers[5] := fbQuantizeMod;
+	bModifiersValid := TRUE;
 END_IF
 
 // 2. Sample time and clamped frequency (at least 10 samples per period)
@@ -144,7 +169,14 @@ ELSE
 END_IF
 fValue := fEnvelope * (stConfig.fOffset + stConfig.fAmplitude * fSample);
 
-// Modifier chain (fault injection) is added in Phase 3 and runs here, only while not Stopped.
+// Modifier chain (fault injection), only while not Stopped; the limit below is always last
+IF stStatus.eState <> E_ChannelState.Stopped THEN
+	FOR nMod := 1 TO GVL_Param.nMODIFIERS DO
+		IF aModifiers[nMod] <> 0 THEN
+			fValue := aModifiers[nMod].Apply(fValue, stCtx.fDt, stConfig.stModifiers);
+		END_IF
+	END_FOR
+END_IF
 
 stStatus.bLimitActive := fValue > stConfig.fLimitMax OR fValue < stConfig.fLimitMin;
 fValue := LIMIT(stConfig.fLimitMin, fValue, stConfig.fLimitMax);
@@ -179,14 +211,19 @@ END_VAR
 ]]></Declaration>
       <Implementation>
         <ST><![CDATA[CASE eWaveform OF
-	E_Waveform.Sine:     M_SelectWaveform := fbSine;
-	E_Waveform.Square:   M_SelectWaveform := fbSquare;
-	E_Waveform.Triangle: M_SelectWaveform := fbTriangle;
-	E_Waveform.Sawtooth: M_SelectWaveform := fbSawtooth;
-	E_Waveform.Noise:    M_SelectWaveform := fbNoise;
-	E_Waveform.DC:       M_SelectWaveform := fbDC;
+	E_Waveform.Sine:       M_SelectWaveform := fbSine;
+	E_Waveform.Square:     M_SelectWaveform := fbSquare;
+	E_Waveform.Triangle:   M_SelectWaveform := fbTriangle;
+	E_Waveform.Sawtooth:   M_SelectWaveform := fbSawtooth;
+	E_Waveform.Noise:      M_SelectWaveform := fbNoise;
+	E_Waveform.DC:         M_SelectWaveform := fbDC;
+	E_Waveform.Step:       M_SelectWaveform := fbStep;
+	E_Waveform.Ramp:       M_SelectWaveform := fbRamp;
+	E_Waveform.Sweep:      M_SelectWaveform := fbSweep;
+	E_Waveform.DampedSine: M_SelectWaveform := fbDampedSine;
+	E_Waveform.Arbitrary:  M_SelectWaveform := fbArbitrary;
 ELSE
-	M_SelectWaveform := 0;   // Tier 2 waveforms follow in Phase 3; an unknown selection outputs nothing
+	M_SelectWaveform := 0;   // unknown selection outputs nothing
 END_CASE
 ]]></ST>
       </Implementation>
@@ -206,7 +243,7 @@ END_VAR]]></Declaration>
       </Set>
     </Property>
     <Method Name="Sync" Id="{a805040b-eeaf-4a03-89d2-2af753d3abd1}">
-      <Declaration><![CDATA[// Restarts the period: phase accumulator, elapsed time, cycle count and the waveform's own state.
+      <Declaration><![CDATA[// Restarts the period: phase accumulator, elapsed time, cycle count, the waveform's and the modifiers' state.
 METHOD Sync
 ]]></Declaration>
       <Implementation>
@@ -216,6 +253,11 @@ stCtx.nCycleCount := 0;
 IF itfWaveform <> 0 THEN
 	itfWaveform.Reset();
 END_IF
+FOR nMod := 1 TO GVL_Param.nMODIFIERS DO
+	IF aModifiers[nMod] <> 0 THEN
+		aModifiers[nMod].Reset();
+	END_IF
+END_FOR
 ]]></ST>
       </Implementation>
     </Method>

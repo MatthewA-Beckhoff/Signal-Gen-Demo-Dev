@@ -1,0 +1,39 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Step" Id="{3bb7db81-f344-4a3d-b4cc-5324f0cf7484}" SpecialFunc="None">
+    <Declaration><![CDATA[// Step: 0 until the delay has elapsed since start/sync, then 1.
+FUNCTION_BLOCK FB_Step EXTENDS FB_WaveformBase
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Property Name="Name" Id="{42cac886-a31d-4717-851a-e9f59cc40701}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Name : STRING(20)]]></Declaration>
+      <Get Name="Get" Id="{9b1e0e51-da81-430d-9e40-050033c0793c}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Name := 'Step';
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Sample" Id="{df47d150-c881-4c23-bd14-c3284dae601e}">
+      <Declaration><![CDATA[METHOD Sample : LREAL
+VAR_IN_OUT CONSTANT
+	stCtx   : ST_SampleContext;
+	stShape : ST_ShapeParams;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF stCtx.fElapsed >= stShape.fStepDelay THEN
+	Sample := 1.0;
+ELSE
+	Sample := 0.0;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

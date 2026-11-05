@@ -1,0 +1,66 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_DropoutModifier" Id="{edcbde25-1a10-4f01-b9ae-6e589737c02a}" SpecialFunc="None">
+    <Declaration><![CDATA[// Signal dropouts: probability per sample = rate * dt; for the duration the output holds the last good value or reads zero.
+FUNCTION_BLOCK FB_DropoutModifier EXTENDS FB_ModifierBase
+VAR
+	fRemaining : LREAL;           // s left in the current dropout
+	fHeld      : LREAL;           // EU, value held during the dropout
+	fLastGood  : LREAL;           // EU, last value passed through
+END_VAR
+VAR CONSTANT
+	nSEED_OFFSET : UDINT := 2000;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Apply" Id="{bd203680-ae41-42e3-9b2e-fb793071dc1e}">
+      <Declaration><![CDATA[METHOD Apply : LREAL
+VAR_INPUT
+	fValue : LREAL;
+	fDt    : LREAL;
+END_VAR
+VAR_IN_OUT CONSTANT
+	stCfg : ST_ModifierConfig;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[Apply := fValue;
+IF NOT stCfg.bDropout THEN
+	fRemaining := 0.0;
+	fLastGood := fValue;
+	RETURN;
+END_IF
+M_Prepare(stCfg.nSeed, nSEED_OFFSET);
+
+IF fRemaining <= 0.0 AND fbRandom.NextUniform() < stCfg.fDropoutRate * fDt THEN
+	fRemaining := stCfg.fDropoutDuration;
+	fHeld := fLastGood;
+END_IF
+
+IF fRemaining > 0.0 THEN
+	fRemaining := fRemaining - fDt;
+	IF stCfg.eDropoutMode = E_DropoutMode.Zero THEN
+		Apply := 0.0;
+	ELSE
+		Apply := fHeld;
+	END_IF
+ELSE
+	fLastGood := fValue;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Reset" Id="{c4c132c6-3d55-441e-a4ba-daf8bf5e3bd6}">
+      <Declaration><![CDATA[// Ends a running dropout and restarts the random sequence.
+METHOD Reset
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[SUPER^.Reset();
+fRemaining := 0.0;
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

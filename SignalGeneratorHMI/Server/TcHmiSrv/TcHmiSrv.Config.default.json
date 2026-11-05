@@ -1224,6 +1224,20 @@
             },
             "USEMAPPING": true
         },
+        "Cmd_ApplyPreset": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::stCmd::bApplyPreset",
+            "SCHEMA": {}
+        },
+        "Cmd_Preset": {
+            "ACCESS": 3,
+            "DOMAIN": "ADS",
+            "DYNAMIC": true,
+            "MAPPING": "PLC1::GVL_SigGen::stCmd::ePreset",
+            "SCHEMA": {}
+        },
         "ConfirmAlarm": {
             "ACCESS": 3,
             "DOMAIN": "TcHmiSrv",

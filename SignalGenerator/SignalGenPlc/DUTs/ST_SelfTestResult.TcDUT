@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_SelfTestResult" Id="{d94ac150-d57f-4aa5-9554-955583ee9852}">
+    <Declaration><![CDATA[// One self-test check. The HMI table binds to these fields.
+TYPE ST_SelfTestResult :
+STRUCT
+	sName     : STRING(40);
+	bPassed   : BOOL;
+	fExpected : LREAL;
+	fActual   : LREAL;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

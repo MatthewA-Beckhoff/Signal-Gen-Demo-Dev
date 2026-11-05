@@ -1,0 +1,128 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_PresetLibrary" Id="{b13f97c0-1b1a-4ba9-a7b1-7d3d29aa5078}" SpecialFunc="None">
+    <Declaration><![CDATA[// Built-in presets (SPEC 6). Each preset starts every channel from the declaration defaults.
+FUNCTION_BLOCK FB_PresetLibrary
+VAR
+	i         : INT;
+	stDefault : ST_ChannelConfig;    // never written: carries the declaration defaults
+END_VAR
+VAR CONSTANT
+	sNAME_PREFIX      : STRING := 'CH';
+	fPRESET_AMPLITUDE : LREAL := 5.0;     // EU
+	nGALLERY_CHANNELS : INT := 6;         // one channel per Tier 1 waveform
+	fGALLERY_FREQ     : LREAL := 1.0;     // Hz
+	nPHASES           : INT := 3;
+	fPHASE_FREQ       : LREAL := 50.0;    // Hz
+	fPHASE_STEP       : LREAL := 120.0;   // degrees between phases
+	fNOISY_FREQ       : LREAL := 1.0;     // Hz
+	fNOISY_SIGMA      : LREAL := 0.2;     // EU
+	fNOISY_SPIKE_RATE : LREAL := 2.0;     // 1/s
+	fNOISY_SPIKE_MAG  : LREAL := 3.0;     // EU
+	nNOISY_SPIKE_W    : INT := 2;         // samples
+	fNOISY_DRIFT_RATE : LREAL := 0.5;     // EU/s
+	fNOISY_DRIFT_LIM  : LREAL := 2.0;     // EU
+	fSWEEP_START      : LREAL := 1.0;     // Hz
+	fSWEEP_STOP       : LREAL := 100.0;   // Hz
+	fSWEEP_TIME       : LREAL := 5.0;     // s
+	fSTEP_DELAY       : LREAL := 1.0;     // s
+	fRAMP_DURATION    : LREAL := 1.0;     // s
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Apply" Id="{be1a7eb4-c019-40e6-b043-b83f881e466d}">
+      <Declaration><![CDATA[// Writes the preset into all channels; everything not set by the preset is back at its default.
+METHOD Apply
+VAR_INPUT
+	ePreset : E_Preset;
+END_VAR
+VAR_IN_OUT
+	aConfig : ARRAY[1..GVL_Param.nCHANNELS] OF ST_ChannelConfig;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR i := 1 TO GVL_Param.nCHANNELS DO
+	aConfig[i] := stDefault;
+	aConfig[i].sName := CONCAT(sNAME_PREFIX, INT_TO_STRING(i));
+END_FOR
+
+CASE ePreset OF
+	E_Preset.AllOff:
+		;   // defaults only, nothing enabled
+
+	E_Preset.ThreePhase50Hz:
+		FOR i := 1 TO nPHASES DO
+			aConfig[i].bEnable    := TRUE;
+			aConfig[i].sName      := CONCAT('L', INT_TO_STRING(i));
+			aConfig[i].eWaveform  := E_Waveform.Sine;
+			aConfig[i].fFrequency := fPHASE_FREQ;
+			aConfig[i].fAmplitude := fPRESET_AMPLITUDE;
+			aConfig[i].fPhase     := INT_TO_LREAL(i - 1) * fPHASE_STEP;
+		END_FOR
+
+	E_Preset.WaveformGallery:
+		FOR i := 1 TO nGALLERY_CHANNELS DO
+			aConfig[i].bEnable    := TRUE;
+			aConfig[i].fFrequency := fGALLERY_FREQ;
+			aConfig[i].fAmplitude := fPRESET_AMPLITUDE;
+		END_FOR
+		aConfig[1].eWaveform := E_Waveform.Sine;      aConfig[1].sName := 'Sine';
+		aConfig[2].eWaveform := E_Waveform.Square;    aConfig[2].sName := 'Square';
+		aConfig[3].eWaveform := E_Waveform.Triangle;  aConfig[3].sName := 'Triangle';
+		aConfig[4].eWaveform := E_Waveform.Sawtooth;  aConfig[4].sName := 'Sawtooth';
+		aConfig[5].eWaveform := E_Waveform.Noise;     aConfig[5].sName := 'Noise';
+		aConfig[6].eWaveform := E_Waveform.DC;        aConfig[6].sName := 'DC';
+
+	E_Preset.NoisySensor:
+		// CH1: sine with Gaussian noise, spikes and drift; CH2: the same sine, clean, for comparison
+		aConfig[1].bEnable    := TRUE;
+		aConfig[1].sName      := 'Noisy';
+		aConfig[1].eWaveform  := E_Waveform.Sine;
+		aConfig[1].fFrequency := fNOISY_FREQ;
+		aConfig[1].fAmplitude := fPRESET_AMPLITUDE;
+		aConfig[1].stModifiers.bNoise          := TRUE;
+		aConfig[1].stModifiers.eNoiseType      := E_NoiseType.Gaussian;
+		aConfig[1].stModifiers.fNoiseAmplitude := fNOISY_SIGMA;
+		aConfig[1].stModifiers.bSpikes         := TRUE;
+		aConfig[1].stModifiers.fSpikeRate      := fNOISY_SPIKE_RATE;
+		aConfig[1].stModifiers.fSpikeMagnitude := fNOISY_SPIKE_MAG;
+		aConfig[1].stModifiers.nSpikeWidth     := nNOISY_SPIKE_W;
+		aConfig[1].stModifiers.bDrift          := TRUE;
+		aConfig[1].stModifiers.fDriftRate      := fNOISY_DRIFT_RATE;
+		aConfig[1].stModifiers.fDriftLimit     := fNOISY_DRIFT_LIM;
+		aConfig[2].bEnable    := TRUE;
+		aConfig[2].sName      := 'Clean';
+		aConfig[2].eWaveform  := E_Waveform.Sine;
+		aConfig[2].fFrequency := fNOISY_FREQ;
+		aConfig[2].fAmplitude := fPRESET_AMPLITUDE;
+
+	E_Preset.FrequencySweep:
+		aConfig[1].bEnable    := TRUE;
+		aConfig[1].sName      := 'Sweep';
+		aConfig[1].eWaveform  := E_Waveform.Sweep;
+		aConfig[1].fAmplitude := fPRESET_AMPLITUDE;
+		aConfig[1].stShape.fSweepStartHz := fSWEEP_START;
+		aConfig[1].stShape.fSweepStopHz  := fSWEEP_STOP;
+		aConfig[1].stShape.fSweepTime    := fSWEEP_TIME;
+		aConfig[1].stShape.eSweepType    := E_SweepType.Logarithmic;
+		aConfig[1].stShape.bSweepRepeat  := TRUE;
+
+	E_Preset.StepResponse:
+		aConfig[1].bEnable    := TRUE;
+		aConfig[1].sName      := 'Step';
+		aConfig[1].eWaveform  := E_Waveform.Step;
+		aConfig[1].fAmplitude := fPRESET_AMPLITUDE;
+		aConfig[1].stShape.fStepDelay := fSTEP_DELAY;
+		aConfig[2].bEnable    := TRUE;
+		aConfig[2].sName      := 'Ramp';
+		aConfig[2].eWaveform  := E_Waveform.Ramp;
+		aConfig[2].fAmplitude := fPRESET_AMPLITUDE;
+		aConfig[2].stShape.fRampDuration := fRAMP_DURATION;
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

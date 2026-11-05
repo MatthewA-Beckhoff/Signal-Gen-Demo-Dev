@@ -6,6 +6,8 @@ FUNCTION_BLOCK FB_SignalGenerator
 VAR
 	aChannels    : ARRAY[1..GVL_Param.nCHANNELS] OF FB_SignalChannel;
 	aOutputs     : ARRAY[1..GVL_Param.nCHANNELS] OF FB_SimulatedAnalogOutput;
+	fbPresets    : FB_PresetLibrary;
+	fbSelfTest   : FB_SelfTest;
 	bInitialized : BOOL;
 	fDt          : LREAL;    // s, from the task info
 	nTaskIndex   : DINT;
@@ -38,11 +40,12 @@ END_IF
 
 // Global commands; pulses are consumed here
 IF GVL_SigGen.stCmd.bApplyPreset THEN
-	// Preset library follows in Phase 3
+	fbPresets.Apply(ePreset := GVL_SigGen.stCmd.ePreset, aConfig := GVL_SigGen.aConfig);
 	GVL_SigGen.stCmd.bApplyPreset := FALSE;
 END_IF
 IF GVL_SigGen.stCmd.bRunSelfTest THEN
-	// Self-test follows in Phase 3
+	fbSelfTest();
+	GVL_SigGen.stSelfTest := fbSelfTest.stSummary;
 	GVL_SigGen.stCmd.bRunSelfTest := FALSE;
 END_IF
 IF GVL_SigGen.stCmd.bSync THEN

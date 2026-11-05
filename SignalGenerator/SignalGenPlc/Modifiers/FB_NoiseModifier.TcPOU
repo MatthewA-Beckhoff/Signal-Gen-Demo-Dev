@@ -1,0 +1,39 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_NoiseModifier" Id="{e87ffd43-79f3-4d8e-8a9d-8f768ff47316}" SpecialFunc="None">
+    <Declaration><![CDATA[// Adds uniform (amplitude = peak) or Gaussian (amplitude = 1 sigma) noise in EU.
+FUNCTION_BLOCK FB_NoiseModifier EXTENDS FB_ModifierBase
+VAR CONSTANT
+	nSEED_OFFSET : UDINT := 0;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Apply" Id="{55f643cf-91bc-41bb-a3f2-12104578b7a4}">
+      <Declaration><![CDATA[METHOD Apply : LREAL
+VAR_INPUT
+	fValue : LREAL;
+	fDt    : LREAL;
+END_VAR
+VAR_IN_OUT CONSTANT
+	stCfg : ST_ModifierConfig;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[Apply := fValue;
+IF NOT stCfg.bNoise THEN
+	RETURN;
+END_IF
+M_Prepare(stCfg.nSeed, nSEED_OFFSET);
+
+IF stCfg.eNoiseType = E_NoiseType.Gaussian THEN
+	Apply := fValue + stCfg.fNoiseAmplitude * fbRandom.NextGaussian();
+ELSE
+	Apply := fValue + stCfg.fNoiseAmplitude * fbRandom.NextBipolar();
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

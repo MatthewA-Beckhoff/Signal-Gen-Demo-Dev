@@ -1,0 +1,43 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_QuantizeModifier" Id="{c57d9fd5-5e10-47f3-83e4-c9c330c980e3}" SpecialFunc="None">
+    <Declaration><![CDATA[// Quantization: rounds the value to the nearest multiple of the step (simulated converter resolution).
+FUNCTION_BLOCK FB_QuantizeModifier EXTENDS FB_ModifierBase
+VAR CONSTANT
+	fHALF : LREAL := 0.5;   // rounds to the nearest step
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Apply" Id="{583c08db-025d-4cb2-8356-c49840c7060d}">
+      <Declaration><![CDATA[METHOD Apply : LREAL
+VAR_INPUT
+	fValue : LREAL;
+	fDt    : LREAL;
+END_VAR
+VAR_IN_OUT CONSTANT
+	stCfg : ST_ModifierConfig;
+END_VAR
+VAR
+	fSteps : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[Apply := fValue;
+IF NOT stCfg.bQuantize OR stCfg.fQuantizeStep <= 0.0 THEN
+	RETURN;
+END_IF
+
+fSteps := fValue / stCfg.fQuantizeStep;
+IF fSteps >= 0.0 THEN
+	fSteps := DINT_TO_LREAL(TRUNC(fSteps + fHALF));
+ELSE
+	fSteps := DINT_TO_LREAL(TRUNC(fSteps - fHALF));
+END_IF
+Apply := fSteps * stCfg.fQuantizeStep;
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

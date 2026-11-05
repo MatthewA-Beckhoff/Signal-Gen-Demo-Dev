@@ -5,6 +5,9 @@
 // Project-wide constants. No magic numbers elsewhere.
 VAR_GLOBAL CONSTANT
 	nCHANNELS         : INT := 8;          // number of generator channels
+	nMODIFIERS        : INT := 5;          // modifiers in the chain (SPEC 5.1 order)
+	nSELFTEST_MAX     : INT := 20;         // result slots of the self-test
+	nTABLE_POINTS     : INT := 32;         // points of the arbitrary waveform table
 	fMAX_FREQ_FACTOR  : LREAL := 0.1;      // max frequency = factor / dt (10 samples per period)
 	fMIN_FREQUENCY    : LREAL := 0.001;    // Hz
 	fDEFAULT_DT       : LREAL := 0.00025;  // s, used until the task info is available

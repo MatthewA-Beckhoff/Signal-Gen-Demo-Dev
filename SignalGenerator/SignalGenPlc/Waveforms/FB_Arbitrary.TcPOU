@@ -1,0 +1,49 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Arbitrary" Id="{a1a670d2-46ee-4af7-9d5b-50fcc0d425e1}" SpecialFunc="None">
+    <Declaration><![CDATA[// Arbitrary (table): up to 32 points spread over one period, linear interpolation, periodic (last point wraps to the first).
+FUNCTION_BLOCK FB_Arbitrary EXTENDS FB_WaveformBase
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Property Name="Name" Id="{8cdddabb-55cb-4599-933f-0a469fa8bd1c}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Name : STRING(20)]]></Declaration>
+      <Get Name="Get" Id="{e10bd979-9024-4ee7-922f-f07079c26382}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Name := 'Table';
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Sample" Id="{439b6a04-9347-47d3-8541-a571941c084a}">
+      <Declaration><![CDATA[METHOD Sample : LREAL
+VAR_IN_OUT CONSTANT
+	stCtx   : ST_SampleContext;
+	stShape : ST_ShapeParams;
+END_VAR
+VAR
+	nCount, nIdx, nNext : INT;
+	fPos, fFrac         : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nCount := LIMIT(0, stShape.nPointCount, GVL_Param.nTABLE_POINTS);
+IF nCount = 0 THEN
+	Sample := 0.0;
+	RETURN;
+END_IF
+
+fPos  := stCtx.fPhase * INT_TO_LREAL(nCount);
+nIdx  := LIMIT(0, DINT_TO_INT(TRUNC(fPos)), nCount - 1);
+fFrac := fPos - INT_TO_LREAL(nIdx);
+nNext := (nIdx + 1) MOD nCount;
+Sample := stShape.aPoints[nIdx] + fFrac * (stShape.aPoints[nNext] - stShape.aPoints[nIdx]);
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

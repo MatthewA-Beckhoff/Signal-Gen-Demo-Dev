@@ -1,0 +1,57 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_ModifierBase" Id="{ddc0f0b8-324d-42ca-806c-02cfa422ede6}" SpecialFunc="None">
+    <Declaration><![CDATA[// Common base of all modifiers: owns a seedable PRNG and the reseed logic. Apply is abstract.
+FUNCTION_BLOCK ABSTRACT FB_ModifierBase IMPLEMENTS I_SignalModifier
+VAR
+	fbRandom  : FB_Random;
+	nSeedUsed : UDINT;
+	bReseed   : BOOL := TRUE;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Apply" Id="{f32442f1-1516-4f9f-b474-2afb2c1b0439}">
+      <Declaration><![CDATA[// Every concrete modifier distorts the value in its own way.
+METHOD ABSTRACT Apply : LREAL
+VAR_INPUT
+	fValue : LREAL;
+	fDt    : LREAL;
+END_VAR
+VAR_IN_OUT CONSTANT
+	stCfg : ST_ModifierConfig;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Prepare" Id="{cf580696-6877-423d-ac0f-e77b688d33cd}">
+      <Declaration><![CDATA[// Reseeds the PRNG after Reset or when the configured seed changes; nOffset keeps the modifiers' sequences apart.
+METHOD PROTECTED M_Prepare
+VAR_INPUT
+	nSeed   : UDINT;
+	nOffset : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF bReseed OR nSeed <> nSeedUsed THEN
+	fbRandom.Seed(nSeed + nOffset);
+	nSeedUsed := nSeed;
+	bReseed := FALSE;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Reset" Id="{d262df43-5a22-4194-8956-7c373a9b3d99}">
+      <Declaration><![CDATA[// Default: restart the random sequence. Override to clear more state and call SUPER^.Reset().
+METHOD Reset
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bReseed := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

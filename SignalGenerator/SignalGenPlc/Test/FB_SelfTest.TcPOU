@@ -1,0 +1,185 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SelfTest" Id="{36a33b51-c4e1-47f7-b9a4-b5ebb381567d}" SpecialFunc="None">
+    <Declaration><![CDATA[// Framework-free self-test: one call checks every waveform, the PRNG, the output scaling and the quantizer
+// against known values and fills stSummary. Deterministic: no timing, own instances, no effect on the channels.
+FUNCTION_BLOCK FB_SelfTest
+VAR_OUTPUT
+	stSummary : ST_SelfTestSummary;
+END_VAR
+VAR
+	fbSine       : FB_Sine;
+	fbSquare     : FB_Square;
+	fbTriangle   : FB_Triangle;
+	fbSawtooth   : FB_Sawtooth;
+	fbDC         : FB_DC;
+	fbStep       : FB_Step;
+	fbRamp       : FB_Ramp;
+	fbSweep      : FB_Sweep;
+	fbDampedSine : FB_DampedSine;
+	fbArbitrary  : FB_Arbitrary;
+	fbRandomA    : FB_Random;
+	fbRandomB    : FB_Random;
+	fbOutput     : FB_SimulatedAnalogOutput;
+	fbQuantize   : FB_QuantizeModifier;
+
+	stCtx          : ST_SampleContext;
+	stShape        : ST_ShapeParams;
+	stDefaultShape : ST_ShapeParams;      // never written: declaration defaults
+	stMod          : ST_ModifierConfig;
+	stEmptyResult  : ST_SelfTestResult;   // never written
+	fA, fB         : LREAL;
+	bOk            : BOOL;
+	i              : INT;
+END_VAR
+VAR CONSTANT
+	fTOLERANCE    : LREAL := 1.0E-6;
+	fTEST_DT      : LREAL := 0.00025;    // s
+	nRANDOM_DRAWS : INT := 100;
+	nTEST_SEED    : UDINT := 42;
+	fDUTY_30      : LREAL := 30.0;       // %
+	fSTEP_DELAY   : LREAL := 1.0;        // s
+	fRAMP_TIME    : LREAL := 2.0;        // s
+	fDECAY        : LREAL := 0.5;        // s
+	fEXP_MINUS_1  : LREAL := 0.36787944117144233;
+	fTEST_FULL_SCALE : LREAL := 10.0;    // EU
+	fTEST_VALUE      : LREAL := 2.5;     // EU
+	fRAW_2_5_OF_10 : LREAL := 8192.0;    // 2.5 / 10 * 32767 = 8191.75, rounded
+	fQ_STEP       : LREAL := 0.5;        // EU
+	fQ_INPUT      : LREAL := 1.23;       // EU
+	fQ_EXPECTED   : LREAL := 1.0;        // EU
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Clear the summary
+stSummary.nTests := 0;
+stSummary.nPassed := 0;
+stSummary.nFailed := 0;
+stSummary.bDone := FALSE;
+stSummary.bAllPassed := FALSE;
+FOR i := 1 TO GVL_Param.nSELFTEST_MAX DO
+	stSummary.aResults[i] := stEmptyResult;
+END_FOR
+
+stShape := stDefaultShape;
+stCtx.fDt := fTEST_DT;
+stCtx.fFrequency := 1.0;
+stCtx.fElapsed := 0.0;
+stCtx.nCycleCount := 0;
+
+// Tier 1 waveforms at known phases
+stCtx.fPhase := 0.25;
+M_Check('Sine: phase 0.25 = 1', 1.0, fbSine.Sample(stCtx, stShape));
+
+stShape.fDutyCycle := fDUTY_30;
+stCtx.fPhase := 0.2;
+M_Check('Square 30 %: high at phase 0.2', 1.0, fbSquare.Sample(stCtx, stShape));
+stCtx.fPhase := 0.4;
+M_Check('Square 30 %: low at phase 0.4', -1.0, fbSquare.Sample(stCtx, stShape));
+
+stShape := stDefaultShape;
+stCtx.fPhase := 0.25;
+M_Check('Triangle 50 %: 0 at phase 0.25', 0.0, fbTriangle.Sample(stCtx, stShape));
+stCtx.fPhase := 0.5;
+M_Check('Triangle 50 %: peak at phase 0.5', 1.0, fbTriangle.Sample(stCtx, stShape));
+
+stCtx.fPhase := 0.75;
+stShape.eSawDirection := E_SawDirection.Rising;
+M_Check('Sawtooth rising: 0.5 at phase 0.75', 0.5, fbSawtooth.Sample(stCtx, stShape));
+stShape.eSawDirection := E_SawDirection.Falling;
+M_Check('Sawtooth falling: -0.5 at phase 0.75', -0.5, fbSawtooth.Sample(stCtx, stShape));
+
+M_Check('DC = 1', 1.0, fbDC.Sample(stCtx, stShape));
+
+// Tier 2 waveforms
+stShape := stDefaultShape;
+stShape.fStepDelay := fSTEP_DELAY;
+stCtx.fElapsed := fSTEP_DELAY / 2.0;
+M_Check('Step: 0 before the delay', 0.0, fbStep.Sample(stCtx, stShape));
+stCtx.fElapsed := fSTEP_DELAY * 1.5;
+M_Check('Step: 1 after the delay', 1.0, fbStep.Sample(stCtx, stShape));
+
+stShape.fRampDuration := fRAMP_TIME;
+stCtx.fElapsed := fRAMP_TIME / 2.0;
+M_Check('Ramp: 0.5 at half the duration', 0.5, fbRamp.Sample(stCtx, stShape));
+
+stShape := stDefaultShape;
+fbSweep.Reset();
+fA := fbSweep.Sample(stCtx, stShape);
+M_Check('Sweep: starts at the start frequency', stShape.fSweepStartHz, fbSweep.InstantFrequency);
+
+stShape.fDecayTime := fDECAY;
+stCtx.fElapsed := fDECAY;
+stCtx.fPhase := 0.25;
+M_Check('Damped sine: e^-1 at one time constant', fEXP_MINUS_1, fbDampedSine.Sample(stCtx, stShape));
+
+stShape := stDefaultShape;
+stShape.aPoints[0] := 0.0;
+stShape.aPoints[1] := 1.0;
+stShape.aPoints[2] := 0.0;
+stShape.aPoints[3] := -1.0;
+stShape.nPointCount := 4;
+stCtx.fPhase := 0.125;
+M_Check('Table: interpolates 0.5 between points', 0.5, fbArbitrary.Sample(stCtx, stShape));
+
+// Random generator
+fbRandomA.Seed(nTEST_SEED);
+fbRandomB.Seed(nTEST_SEED);
+FOR i := 1 TO 3 DO
+	fA := fbRandomA.NextUniform();
+	fB := fbRandomB.NextUniform();
+END_FOR
+M_Check('Random: same seed, same sequence', fA, fB);
+
+bOk := TRUE;
+FOR i := 1 TO nRANDOM_DRAWS DO
+	fA := fbRandomA.NextUniform();
+	IF fA < 0.0 OR fA >= 1.0 THEN
+		bOk := FALSE;
+	END_IF
+END_FOR
+M_Check('Random: 100 draws within 0..1', 1.0, BOOL_TO_LREAL(bOk));
+
+// Output scaling and clamp
+fbOutput.Write(2.0 * fTEST_FULL_SCALE, fTEST_FULL_SCALE);
+M_Check('Output: raw clamps at 32767', INT_TO_LREAL(GVL_Param.nRAW_FULL_SCALE), INT_TO_LREAL(fbOutput.Raw));
+fbOutput.Write(fTEST_VALUE, fTEST_FULL_SCALE);
+M_Check('Output: 2.5 of 10 = raw 8192', fRAW_2_5_OF_10, INT_TO_LREAL(fbOutput.Raw));
+
+// Quantizer
+stMod.bQuantize := TRUE;
+stMod.fQuantizeStep := fQ_STEP;
+M_Check('Quantize: 1.23 at step 0.5 = 1.0', fQ_EXPECTED, fbQuantize.Apply(fQ_INPUT, fTEST_DT, stMod));
+
+stSummary.bAllPassed := stSummary.nTests > 0 AND stSummary.nFailed = 0;
+stSummary.bDone := TRUE;
+]]></ST>
+    </Implementation>
+    <Method Name="M_Check" Id="{0250075c-5121-4835-b79a-591ca8058d69}">
+      <Declaration><![CDATA[// Records one check; passed when |expected - actual| is within the tolerance.
+METHOD PRIVATE M_Check
+VAR_INPUT
+	sName     : STRING(40);
+	fExpected : LREAL;
+	fActual   : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF stSummary.nTests >= GVL_Param.nSELFTEST_MAX THEN
+	RETURN;
+END_IF
+stSummary.nTests := stSummary.nTests + 1;
+stSummary.aResults[stSummary.nTests].sName     := sName;
+stSummary.aResults[stSummary.nTests].fExpected := fExpected;
+stSummary.aResults[stSummary.nTests].fActual   := fActual;
+stSummary.aResults[stSummary.nTests].bPassed   := ABS(fExpected - fActual) <= fTOLERANCE;
+IF stSummary.aResults[stSummary.nTests].bPassed THEN
+	stSummary.nPassed := stSummary.nPassed + 1;
+ELSE
+	stSummary.nFailed := stSummary.nFailed + 1;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>
