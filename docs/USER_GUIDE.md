@@ -53,7 +53,7 @@ State numbers: 0 stopped · 1 starting · 2 running · 3 stopping · 4 burst com
 
 ### Self-test
 
-**Run self-test** executes 19 checks of the signal math in one PLC cycle (§7). The card shows *Checks run*, *Passed*,
+**Run self-test** executes 20 checks of the signal math in one PLC cycle (§7). The card shows *Checks run*, *Passed*,
 *Failed* and an **ALL PASSED** badge; the table lists every check with its expected and actual value.
 
 ### Help
@@ -106,6 +106,7 @@ Every waveform produces a normalized sample; the channel applies amplitude and o
 | Ramp | 0…1 | Duration (s) | Rises linearly over *duration* s after start or Sync, then holds 1 |
 | Sweep | −1…+1 | Start (Hz), Stop (Hz), Time (s), Type, Repeat | A sine whose frequency moves from start to stop over *time* s, linearly or logarithmically. *Repeat* restarts at the start frequency; otherwise it holds the stop frequency. The channel frequency is not used; *Actual frequency* in the live status shows the current value |
 | Damped sine | −1…+1 | Decay (s) | Sine × e^(−t/decay), t since start or Sync |
+| Trapezoid | −1…+1 | Rise (%), High (%), Fall (%) | Rises for *rise* % of the period, holds +1 for *high* %, falls for *fall* %, then holds −1. The three times are limited so that their sum stays within 100 %; defaults 20/30/20 |
 | Table | as entered | 32 points, point count (ADS only) | Up to 32 points spread over one period with linear interpolation; the last point wraps to the first. The points are set over ADS (`stShape.aPoints`, `stShape.nPointCount`), not on the HMI |
 
 All waveforms are phase-continuous: a frequency change while running does not jump the output.
@@ -149,12 +150,12 @@ Sync, so a fault pattern can be repeated exactly.
 
 ## 7. Self-test
 
-**Run self-test** (Self-test page) or `stCmd.bRunSelfTest` over ADS runs 19 deterministic checks with their own
+**Run self-test** (Self-test page) or `stCmd.bRunSelfTest` over ADS runs 20 deterministic checks with their own
 waveform instances, without touching the channels:
 
 sine at phase 0.25 = 1 · square 30 % high at 0.2 and low at 0.4 · triangle 0 at 0.25 and peak at 0.5 · sawtooth rising
 0.5 and falling −0.5 at 0.75 · DC = 1 · step 0 before and 1 after the delay · ramp 0.5 at half the duration · sweep starts
-at the start frequency · damped sine e^−1 after one time constant · table interpolates 0.5 between points · same seed
+at the start frequency · damped sine e^−1 after one time constant · table interpolates 0.5 between points · trapezoid 0 half-way up the rise · same seed
 gives the same random sequence · 100 random draws within 0…1 · raw output clamps at 32767 · 2.5 of 10 = raw 8192 ·
 quantize 1.23 at step 0.5 = 1.0.
 

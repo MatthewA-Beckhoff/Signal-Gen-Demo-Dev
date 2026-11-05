@@ -19,6 +19,9 @@ STRUCT
 	fRampDuration : LREAL := 1.0;                        // Ramp: time to reach full level in s, then hold
 	aPoints       : ARRAY[0..31] OF LREAL;               // Arbitrary: normalized table points (-1..1)
 	nPointCount   : INT := 0;                            // Arbitrary: number of valid table points
+	fTrapRise     : LREAL := 20.0;                       // Trapezoid: rise time in % of the period
+	fTrapHigh     : LREAL := 30.0;                       // Trapezoid: high time in % of the period
+	fTrapFall     : LREAL := 20.0;                       // Trapezoid: fall time in % of the period; rise + high + fall is limited to 100
 END_STRUCT
 END_TYPE
 ]]></Declaration>

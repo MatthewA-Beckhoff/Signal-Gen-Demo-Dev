@@ -18,6 +18,7 @@ VAR
 	fbSweep      : FB_Sweep;
 	fbDampedSine : FB_DampedSine;
 	fbArbitrary  : FB_Arbitrary;
+	fbTrapezoid  : FB_Trapezoid;
 	fbRandomA    : FB_Random;
 	fbRandomB    : FB_Random;
 	fbOutput     : FB_SimulatedAnalogOutput;
@@ -121,6 +122,10 @@ stShape.aPoints[3] := -1.0;
 stShape.nPointCount := 4;
 stCtx.fPhase := 0.125;
 M_Check('Table: interpolates 0.5 between points', 0.5, fbArbitrary.Sample(stCtx, stShape));
+
+stShape := stDefaultShape;
+stCtx.fPhase := 0.1;
+M_Check('Trapezoid 20/30/20: 0 mid-rise at 0.1', 0.0, fbTrapezoid.Sample(stCtx, stShape));
 
 // Random generator
 fbRandomA.Seed(nTEST_SEED);

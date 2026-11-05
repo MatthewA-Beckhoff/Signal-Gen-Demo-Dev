@@ -1,0 +1,55 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Trapezoid" Id="{01715e79-7507-422f-afce-788bda37061a}" SpecialFunc="None">
+    <Declaration><![CDATA[// Trapezoid, -1..+1: rises, holds high, falls, holds low. Rise, high and fall times are given in % of the period;
+// their sum is limited to 100 %, the rest of the period is low.
+FUNCTION_BLOCK FB_Trapezoid EXTENDS FB_WaveformBase
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Property Name="Name" Id="{a356bea1-6d4f-47f3-9bf0-8e09b7a67d57}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Name : STRING(20)]]></Declaration>
+      <Get Name="Get" Id="{8eb3b8ed-e320-4b93-bbf9-1779d039f4a4}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Name := 'Trapezoid';
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Sample" Id="{12e308c4-abb6-4c87-a831-d9912d96fc4d}">
+      <Declaration><![CDATA[METHOD Sample : LREAL
+VAR_IN_OUT CONSTANT
+	stCtx   : ST_SampleContext;
+	stShape : ST_ShapeParams;
+END_VAR
+VAR
+	fRise, fHigh, fFall : LREAL;   // fractions of the period
+	fEndHigh, fEndFall  : LREAL;   // phase where the high and the fall segment end
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// Segment lengths, each limited so that the sum never exceeds one period
+fRise := LIMIT(0.0, stShape.fTrapRise / GVL_Param.fPERCENT, 1.0);
+fHigh := LIMIT(0.0, stShape.fTrapHigh / GVL_Param.fPERCENT, 1.0 - fRise);
+fFall := LIMIT(0.0, stShape.fTrapFall / GVL_Param.fPERCENT, 1.0 - fRise - fHigh);
+fEndHigh := fRise + fHigh;
+fEndFall := fEndHigh + fFall;
+
+IF stCtx.fPhase < fRise THEN
+	Sample := -1.0 + 2.0 * stCtx.fPhase / fRise;                 // rising (fRise > 0 here)
+ELSIF stCtx.fPhase < fEndHigh THEN
+	Sample := 1.0;                                               // high
+ELSIF stCtx.fPhase < fEndFall THEN
+	Sample := 1.0 - 2.0 * (stCtx.fPhase - fEndHigh) / fFall;     // falling (fFall > 0 here)
+ELSE
+	Sample := -1.0;                                              // low
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

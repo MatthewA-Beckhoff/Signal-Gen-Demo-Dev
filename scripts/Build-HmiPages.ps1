@@ -37,7 +37,7 @@ $Col = @{
     Running   = '#2E8540'; Stopped = '#A7ADB3'; Limit = '#F0A202'; Fail = '#C62828'
 }
 
-$Waveforms = 'Sine','Square','Triangle','Sawtooth','Noise','DC','Step','Ramp','Sweep','Damped sine','Table'
+$Waveforms = 'Sine','Square','Triangle','Sawtooth','Noise','DC','Step','Ramp','Sweep','Damped sine','Table','Trapezoid'
 
 # ---------------------------------------------------------------- markup helpers
 $script:Out = $null
@@ -263,7 +263,10 @@ $rows = @(
     @{ Id = 'ShSwRepeat'; L = 'Sweep · repeat';          T = 'Shape_SweepRepeat' }
     @{ Id = 'ShDecay';   L = 'Damped sine · decay (s)';  S = 'Shape_DecayTime' }
     @{ Id = 'ShStep';    L = 'Step · delay (s)';         S = 'Shape_StepDelay' }
-    @{ Id = 'ShRamp';    L = 'Ramp · duration (s)';      S = 'Shape_RampDuration' })
+    @{ Id = 'ShRamp';    L = 'Ramp · duration (s)';      S = 'Shape_RampDuration' }
+    @{ Id = 'ShTrapRise'; L = 'Trapezoid · rise (%)';     S = 'Shape_TrapRise'; D = 1 }
+    @{ Id = 'ShTrapHigh'; L = 'Trapezoid · high (%)';     S = 'Shape_TrapHigh'; D = 1 }
+    @{ Id = 'ShTrapFall'; L = 'Trapezoid · fall (%)';     S = 'Shape_TrapFall'; D = 1 })
 for ($r = 0; $r -lt $rows.Count; $r++) {
     $ry = $Y + 56 + $r * $Pitch; $row = $rows[$r]
     Add-Label "$($row.Id)Lbl" ($X + 16) $ry $LblW $row.L

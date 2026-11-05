@@ -66,7 +66,7 @@
 </div>
 <div id="Ov1Wave" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiCombobox" data-tchmi-left="158" data-tchmi-left-unit="px" data-tchmi-top="116" data-tchmi-top-unit="px" data-tchmi-width="288" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-selected-index="%s%CH1_Waveform|BindingMode=TwoWay%/s%" data-tchmi-auto-focus-out="True">
 <script data-tchmi-target-attribute="data-tchmi-src-data" type="application/json">
-[{"text": "Sine"}, {"text": "Square"}, {"text": "Triangle"}, {"text": "Sawtooth"}, {"text": "Noise"}, {"text": "DC"}, {"text": "Step"}, {"text": "Ramp"}, {"text": "Sweep"}, {"text": "Damped sine"}, {"text": "Table"}]
+[{"text": "Sine"}, {"text": "Square"}, {"text": "Triangle"}, {"text": "Sawtooth"}, {"text": "Noise"}, {"text": "DC"}, {"text": "Step"}, {"text": "Ramp"}, {"text": "Sweep"}, {"text": "Damped sine"}, {"text": "Table"}, {"text": "Trapezoid"}]
 </script>
 </div>
 <div id="Ov1FreqLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="24" data-tchmi-left-unit="px" data-tchmi-top="156" data-tchmi-top-unit="px" data-tchmi-width="130" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Frequency (Hz)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
@@ -184,7 +184,7 @@
 </div>
 <div id="Ov2Wave" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiCombobox" data-tchmi-left="620" data-tchmi-left-unit="px" data-tchmi-top="116" data-tchmi-top-unit="px" data-tchmi-width="288" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-selected-index="%s%CH2_Waveform|BindingMode=TwoWay%/s%" data-tchmi-auto-focus-out="True">
 <script data-tchmi-target-attribute="data-tchmi-src-data" type="application/json">
-[{"text": "Sine"}, {"text": "Square"}, {"text": "Triangle"}, {"text": "Sawtooth"}, {"text": "Noise"}, {"text": "DC"}, {"text": "Step"}, {"text": "Ramp"}, {"text": "Sweep"}, {"text": "Damped sine"}, {"text": "Table"}]
+[{"text": "Sine"}, {"text": "Square"}, {"text": "Triangle"}, {"text": "Sawtooth"}, {"text": "Noise"}, {"text": "DC"}, {"text": "Step"}, {"text": "Ramp"}, {"text": "Sweep"}, {"text": "Damped sine"}, {"text": "Table"}, {"text": "Trapezoid"}]
 </script>
 </div>
 <div id="Ov2FreqLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="486" data-tchmi-left-unit="px" data-tchmi-top="156" data-tchmi-top-unit="px" data-tchmi-width="130" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Frequency (Hz)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
@@ -302,7 +302,7 @@
 </div>
 <div id="Ov3Wave" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiCombobox" data-tchmi-left="1082" data-tchmi-left-unit="px" data-tchmi-top="116" data-tchmi-top-unit="px" data-tchmi-width="288" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-selected-index="%s%CH3_Waveform|BindingMode=TwoWay%/s%" data-tchmi-auto-focus-out="True">
 <script data-tchmi-target-attribute="data-tchmi-src-data" type="application/json">
-[{"text": "Sine"}, {"text": "Square"}, {"text": "Triangle"}, {"text": "Sawtooth"}, {"text": "Noise"}, {"text": "DC"}, {"text": "Step"}, {"text": "Ramp"}, {"text": "Sweep"}, {"text": "Damped sine"}, {"text": "Table"}]
+[{"text": "Sine"}, {"text": "Square"}, {"text": "Triangle"}, {"text": "Sawtooth"}, {"text": "Noise"}, {"text": "DC"}, {"text": "Step"}, {"text": "Ramp"}, {"text": "Sweep"}, {"text": "Damped sine"}, {"text": "Table"}, {"text": "Trapezoid"}]
 </script>
 </div>
 <div id="Ov3FreqLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="948" data-tchmi-left-unit="px" data-tchmi-top="156" data-tchmi-top-unit="px" data-tchmi-width="130" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Frequency (Hz)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
@@ -420,7 +420,7 @@
 </div>
 <div id="Ov4Wave" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiCombobox" data-tchmi-left="1544" data-tchmi-left-unit="px" data-tchmi-top="116" data-tchmi-top-unit="px" data-tchmi-width="288" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-selected-index="%s%CH4_Waveform|BindingMode=TwoWay%/s%" data-tchmi-auto-focus-out="True">
 <script data-tchmi-target-attribute="data-tchmi-src-data" type="application/json">
-[{"text": "Sine"}, {"text": "Square"}, {"text": "Triangle"}, {"text": "Sawtooth"}, {"text": "Noise"}, {"text": "DC"}, {"text": "Step"}, {"text": "Ramp"}, {"text": "Sweep"}, {"text": "Damped sine"}, {"text": "Table"}]
+[{"text": "Sine"}, {"text": "Square"}, {"text": "Triangle"}, {"text": "Sawtooth"}, {"text": "Noise"}, {"text": "DC"}, {"text": "Step"}, {"text": "Ramp"}, {"text": "Sweep"}, {"text": "Damped sine"}, {"text": "Table"}, {"text": "Trapezoid"}]
 </script>
 </div>
 <div id="Ov4FreqLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="1410" data-tchmi-left-unit="px" data-tchmi-top="156" data-tchmi-top-unit="px" data-tchmi-width="130" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Frequency (Hz)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
@@ -538,7 +538,7 @@
 </div>
 <div id="Ov5Wave" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiCombobox" data-tchmi-left="158" data-tchmi-left-unit="px" data-tchmi-top="512" data-tchmi-top-unit="px" data-tchmi-width="288" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-selected-index="%s%CH5_Waveform|BindingMode=TwoWay%/s%" data-tchmi-auto-focus-out="True">
 <script data-tchmi-target-attribute="data-tchmi-src-data" type="application/json">
-[{"text": "Sine"}, {"text": "Square"}, {"text": "Triangle"}, {"text": "Sawtooth"}, {"text": "Noise"}, {"text": "DC"}, {"text": "Step"}, {"text": "Ramp"}, {"text": "Sweep"}, {"text": "Damped sine"}, {"text": "Table"}]
+[{"text": "Sine"}, {"text": "Square"}, {"text": "Triangle"}, {"text": "Sawtooth"}, {"text": "Noise"}, {"text": "DC"}, {"text": "Step"}, {"text": "Ramp"}, {"text": "Sweep"}, {"text": "Damped sine"}, {"text": "Table"}, {"text": "Trapezoid"}]
 </script>
 </div>
 <div id="Ov5FreqLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="24" data-tchmi-left-unit="px" data-tchmi-top="552" data-tchmi-top-unit="px" data-tchmi-width="130" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Frequency (Hz)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
@@ -656,7 +656,7 @@
 </div>
 <div id="Ov6Wave" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiCombobox" data-tchmi-left="620" data-tchmi-left-unit="px" data-tchmi-top="512" data-tchmi-top-unit="px" data-tchmi-width="288" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-selected-index="%s%CH6_Waveform|BindingMode=TwoWay%/s%" data-tchmi-auto-focus-out="True">
 <script data-tchmi-target-attribute="data-tchmi-src-data" type="application/json">
-[{"text": "Sine"}, {"text": "Square"}, {"text": "Triangle"}, {"text": "Sawtooth"}, {"text": "Noise"}, {"text": "DC"}, {"text": "Step"}, {"text": "Ramp"}, {"text": "Sweep"}, {"text": "Damped sine"}, {"text": "Table"}]
+[{"text": "Sine"}, {"text": "Square"}, {"text": "Triangle"}, {"text": "Sawtooth"}, {"text": "Noise"}, {"text": "DC"}, {"text": "Step"}, {"text": "Ramp"}, {"text": "Sweep"}, {"text": "Damped sine"}, {"text": "Table"}, {"text": "Trapezoid"}]
 </script>
 </div>
 <div id="Ov6FreqLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="486" data-tchmi-left-unit="px" data-tchmi-top="552" data-tchmi-top-unit="px" data-tchmi-width="130" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Frequency (Hz)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
@@ -774,7 +774,7 @@
 </div>
 <div id="Ov7Wave" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiCombobox" data-tchmi-left="1082" data-tchmi-left-unit="px" data-tchmi-top="512" data-tchmi-top-unit="px" data-tchmi-width="288" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-selected-index="%s%CH7_Waveform|BindingMode=TwoWay%/s%" data-tchmi-auto-focus-out="True">
 <script data-tchmi-target-attribute="data-tchmi-src-data" type="application/json">
-[{"text": "Sine"}, {"text": "Square"}, {"text": "Triangle"}, {"text": "Sawtooth"}, {"text": "Noise"}, {"text": "DC"}, {"text": "Step"}, {"text": "Ramp"}, {"text": "Sweep"}, {"text": "Damped sine"}, {"text": "Table"}]
+[{"text": "Sine"}, {"text": "Square"}, {"text": "Triangle"}, {"text": "Sawtooth"}, {"text": "Noise"}, {"text": "DC"}, {"text": "Step"}, {"text": "Ramp"}, {"text": "Sweep"}, {"text": "Damped sine"}, {"text": "Table"}, {"text": "Trapezoid"}]
 </script>
 </div>
 <div id="Ov7FreqLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="948" data-tchmi-left-unit="px" data-tchmi-top="552" data-tchmi-top-unit="px" data-tchmi-width="130" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Frequency (Hz)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
@@ -892,7 +892,7 @@
 </div>
 <div id="Ov8Wave" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiCombobox" data-tchmi-left="1544" data-tchmi-left-unit="px" data-tchmi-top="512" data-tchmi-top-unit="px" data-tchmi-width="288" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-selected-index="%s%CH8_Waveform|BindingMode=TwoWay%/s%" data-tchmi-auto-focus-out="True">
 <script data-tchmi-target-attribute="data-tchmi-src-data" type="application/json">
-[{"text": "Sine"}, {"text": "Square"}, {"text": "Triangle"}, {"text": "Sawtooth"}, {"text": "Noise"}, {"text": "DC"}, {"text": "Step"}, {"text": "Ramp"}, {"text": "Sweep"}, {"text": "Damped sine"}, {"text": "Table"}]
+[{"text": "Sine"}, {"text": "Square"}, {"text": "Triangle"}, {"text": "Sawtooth"}, {"text": "Noise"}, {"text": "DC"}, {"text": "Step"}, {"text": "Ramp"}, {"text": "Sweep"}, {"text": "Damped sine"}, {"text": "Table"}, {"text": "Trapezoid"}]
 </script>
 </div>
 <div id="Ov8FreqLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="1410" data-tchmi-left-unit="px" data-tchmi-top="552" data-tchmi-top-unit="px" data-tchmi-width="130" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Frequency (Hz)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">

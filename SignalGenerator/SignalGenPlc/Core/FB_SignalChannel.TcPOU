@@ -29,6 +29,7 @@ VAR
 	fbSweep      : FB_Sweep;
 	fbDampedSine : FB_DampedSine;
 	fbArbitrary  : FB_Arbitrary;
+	fbTrapezoid  : FB_Trapezoid;
 
 	// static modifier instances, chained through the interface in SPEC 5.1 order
 	fbNoiseMod     : FB_NoiseModifier;
@@ -222,6 +223,7 @@ END_VAR
 	E_Waveform.Sweep:      M_SelectWaveform := fbSweep;
 	E_Waveform.DampedSine: M_SelectWaveform := fbDampedSine;
 	E_Waveform.Arbitrary:  M_SelectWaveform := fbArbitrary;
+	E_Waveform.Trapezoid:  M_SelectWaveform := fbTrapezoid;
 ELSE
 	M_SelectWaveform := 0;   // unknown selection outputs nothing
 END_CASE

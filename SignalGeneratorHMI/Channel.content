@@ -91,7 +91,7 @@
 </div>
 <div id="ChWave" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiCombobox" data-tchmi-left="230" data-tchmi-left-unit="px" data-tchmi-top="224" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-selected-index="%s%Edit_Waveform|BindingMode=TwoWay%/s%" data-tchmi-auto-focus-out="True">
 <script data-tchmi-target-attribute="data-tchmi-src-data" type="application/json">
-[{"text": "Sine"}, {"text": "Square"}, {"text": "Triangle"}, {"text": "Sawtooth"}, {"text": "Noise"}, {"text": "DC"}, {"text": "Step"}, {"text": "Ramp"}, {"text": "Sweep"}, {"text": "Damped sine"}, {"text": "Table"}]
+[{"text": "Sine"}, {"text": "Square"}, {"text": "Triangle"}, {"text": "Sawtooth"}, {"text": "Noise"}, {"text": "DC"}, {"text": "Step"}, {"text": "Ramp"}, {"text": "Sweep"}, {"text": "Damped sine"}, {"text": "Table"}, {"text": "Trapezoid"}]
 </script>
 </div>
 <div id="ChFreqLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="24" data-tchmi-left-unit="px" data-tchmi-top="264" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Frequency (Hz)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
@@ -314,6 +314,27 @@
 </script>
 </div>
 <div id="ShRamp" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="692" data-tchmi-left-unit="px" data-tchmi-top="544" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Shape_RampDuration|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="3" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="ShTrapRiseLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="486" data-tchmi-left-unit="px" data-tchmi-top="584" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Trapezoid · rise (%)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="ShTrapRise" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="692" data-tchmi-left-unit="px" data-tchmi-top="584" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Shape_TrapRise|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="1" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="ShTrapHighLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="486" data-tchmi-left-unit="px" data-tchmi-top="624" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Trapezoid · high (%)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="ShTrapHigh" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="692" data-tchmi-left-unit="px" data-tchmi-top="624" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Shape_TrapHigh|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="1" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
+</div>
+<div id="ShTrapFallLbl" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="486" data-tchmi-left-unit="px" data-tchmi-top="664" data-tchmi-top-unit="px" data-tchmi-width="200" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-text="Trapezoid · fall (%)" data-tchmi-text-font-size="15" data-tchmi-text-horizontal-alignment="Left" data-tchmi-text-vertical-alignment="Center">
+<script data-tchmi-target-attribute="data-tchmi-text-color" type="application/json">
+{"color": "#5A5A5A"}
+</script>
+</div>
+<div id="ShTrapFall" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiSpinboxInput" data-tchmi-left="692" data-tchmi-left-unit="px" data-tchmi-top="664" data-tchmi-top-unit="px" data-tchmi-width="216" data-tchmi-width-unit="px" data-tchmi-height="32" data-tchmi-height-unit="px" data-tchmi-value="%s%Shape_TrapFall|BindingMode=TwoWay%/s%" data-tchmi-decimal-digits="1" data-tchmi-reset-to-last-valid-value="True" data-tchmi-auto-focus-out="True">
 </div>
 <div id="MdCard" data-tchmi-type="TcHmi.Controls.Beckhoff.TcHmiTextblock" data-tchmi-left="932" data-tchmi-left-unit="px" data-tchmi-top="8" data-tchmi-top-unit="px" data-tchmi-width="454" data-tchmi-width-unit="px" data-tchmi-height="728" data-tchmi-height-unit="px" data-tchmi-text="">
 <script data-tchmi-target-attribute="data-tchmi-background-color" type="application/json">

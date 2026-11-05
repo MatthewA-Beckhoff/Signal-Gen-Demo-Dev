@@ -1269,6 +1269,33 @@
         "NAME": "CH8_Limit",
         "ACCESS": 1
       }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::fTrapRise",
+        "NAME": "Shape_TrapRise",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::fTrapHigh",
+        "NAME": "Shape_TrapHigh",
+        "ACCESS": 3
+      }
+    },
+    {
+      "symbol": "AddSymbol",
+      "writeValue": {
+        "DOMAIN": "ADS",
+        "MAPPING": "PLC1::GVL_Hmi::stEdit::stShape::fTrapFall",
+        "NAME": "Shape_TrapFall",
+        "ACCESS": 3
+      }
     }
   ]
 }
