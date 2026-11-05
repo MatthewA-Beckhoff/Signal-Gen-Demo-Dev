@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_SignalModifier" Id="{752dc4a7-083a-4d7f-9020-c1b613bc63b0}">
+    <Declaration><![CDATA[// A modifier distorts a value in engineering units (fault injection). Modifiers are chained by the channel.
+INTERFACE I_SignalModifier
+]]></Declaration>
+    <Method Name="Apply" Id="{5c821fd6-5c23-46a6-93a7-f79db05c009a}">
+      <Declaration><![CDATA[// Returns the distorted value; fDt is the sample time in s.
+METHOD Apply : LREAL
+VAR_INPUT
+	fValue : LREAL;
+	fDt    : LREAL;
+END_VAR
+VAR_IN_OUT CONSTANT
+	stCfg : ST_ModifierConfig;
+END_VAR
+]]></Declaration>
+    </Method>
+    <Method Name="Reset" Id="{cf9105e4-79f1-424f-ba1b-5d7230f3c710}">
+      <Declaration><![CDATA[// Clears internal state (drift, pending dropouts, PRNG).
+METHOD Reset
+]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

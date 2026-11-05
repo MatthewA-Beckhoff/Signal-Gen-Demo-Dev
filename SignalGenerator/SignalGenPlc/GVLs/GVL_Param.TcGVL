@@ -1,0 +1,19 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_Param" Id="{e1ae0af3-6d24-4dd7-9090-b033979e0497}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+// Project-wide constants. No magic numbers elsewhere.
+VAR_GLOBAL CONSTANT
+	nCHANNELS         : INT := 8;          // number of generator channels
+	fMAX_FREQ_FACTOR  : LREAL := 0.1;      // max frequency = factor / dt (10 samples per period)
+	fMIN_FREQUENCY    : LREAL := 0.001;    // Hz
+	fDEFAULT_DT       : LREAL := 0.00025;  // s, used until the task info is available
+	fTASK_TIME_UNIT   : LREAL := 1.0E-7;   // s per task-info time tick (100 ns)
+	nRAW_FULL_SCALE   : INT := 32767;      // raw word at full scale
+	fDEGREES_PER_TURN : LREAL := 360.0;
+	fPERCENT          : LREAL := 100.0;
+	fTWO_PI           : LREAL := 6.283185307179586;
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>

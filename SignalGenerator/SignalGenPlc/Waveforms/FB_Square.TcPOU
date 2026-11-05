@@ -1,0 +1,43 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Square" Id="{8d4fa3e3-c97c-49aa-bb66-ffb776b6b4fb}" SpecialFunc="None">
+    <Declaration><![CDATA[// Square wave, -1..1; the duty cycle (% high) also gives a pulse train.
+FUNCTION_BLOCK FB_Square EXTENDS FB_WaveformBase
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Property Name="Name" Id="{bddb86e4-035e-4833-8241-c6b408f3fe09}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Name : STRING(20)]]></Declaration>
+      <Get Name="Get" Id="{43d0257f-805f-4f23-95e9-d3d54b0aa505}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Name := 'Square';
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Sample" Id="{cbbea1ab-5f9d-44e0-b7a5-4497934ce2a1}">
+      <Declaration><![CDATA[METHOD Sample : LREAL
+VAR_IN_OUT CONSTANT
+	stCtx   : ST_SampleContext;
+	stShape : ST_ShapeParams;
+END_VAR
+VAR
+	fHighFraction : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fHighFraction := LIMIT(0.0, stShape.fDutyCycle / GVL_Param.fPERCENT, 1.0);
+IF stCtx.fPhase < fHighFraction THEN
+	Sample := 1.0;
+ELSE
+	Sample := -1.0;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

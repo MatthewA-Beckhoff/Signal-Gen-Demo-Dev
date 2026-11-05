@@ -1,0 +1,24 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="E_Waveform" Id="{ea3e8e1b-13e1-4997-8505-4c80acca24d3}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+// Waveform selection. Values are stable: the HMI lists them in this order (Arbitrary is shown as "Table").
+TYPE E_Waveform :
+(
+	Sine       := 0,
+	Square     := 1,
+	Triangle   := 2,
+	Sawtooth   := 3,
+	Noise      := 4,
+	DC         := 5,
+	Step       := 6,
+	Ramp       := 7,
+	Sweep      := 8,
+	DampedSine := 9,
+	Arbitrary  := 10
+) INT;
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

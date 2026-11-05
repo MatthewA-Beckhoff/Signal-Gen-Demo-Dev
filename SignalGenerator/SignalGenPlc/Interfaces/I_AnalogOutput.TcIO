@@ -1,0 +1,37 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_AnalogOutput" Id="{c12379ea-0e98-4eaa-b6a0-f868a4cf7fa5}">
+    <Declaration><![CDATA[// An output sink that scales engineering units to a raw word. Simulated today, a real terminal later.
+INTERFACE I_AnalogOutput
+]]></Declaration>
+    <Property Name="Raw" Id="{d8a97789-34ca-491e-988b-866557ee4dc9}">
+      <Declaration><![CDATA[// Last raw output word (+/-32767 = +/- full scale).
+PROPERTY Raw : INT
+]]></Declaration>
+      <Get Name="Get" Id="{f10def7d-55ab-403c-856b-4129375984e8}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Property Name="Value" Id="{9ebb3687-4913-4705-be7f-f0ceb25671f9}">
+      <Declaration><![CDATA[// Last written value in EU.
+PROPERTY Value : LREAL
+]]></Declaration>
+      <Get Name="Get" Id="{ad650cec-666b-43be-bf01-26b5cb5deee3}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Method Name="Write" Id="{9e8e670d-84e1-46ad-bf83-2c656443ef11}">
+      <Declaration><![CDATA[// Writes one value in EU; fFullScale is the EU value that maps to the raw full-scale word.
+METHOD Write
+VAR_INPUT
+	fValue     : LREAL;
+	fFullScale : LREAL;
+END_VAR
+]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

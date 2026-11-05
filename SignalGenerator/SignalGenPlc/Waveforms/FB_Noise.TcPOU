@@ -1,0 +1,62 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Noise" Id="{6a07efe2-ed29-40d0-8c26-f4f75964b4cb}" SpecialFunc="None">
+    <Declaration><![CDATA[// Random noise, uniform (-1..1) or Gaussian (sigma scaled so that 3 sigma = 1). Repeatable through the seed.
+FUNCTION_BLOCK FB_Noise EXTENDS FB_WaveformBase
+VAR
+	fbRandom  : FB_Random;
+	nSeedUsed : UDINT;
+	bReseed   : BOOL := TRUE;     // Reset has no parameters, so the reseed happens in the next Sample
+END_VAR
+VAR CONSTANT
+	fGAUSS_SCALE : LREAL := 0.3333333333333333;   // 1/3: three sigma fit into the normalized range
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Property Name="Name" Id="{e8a4307a-7d35-4167-ab4f-c37e33020539}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Name : STRING(20)]]></Declaration>
+      <Get Name="Get" Id="{d2d7ff22-d305-4d7e-b3e1-402638599ec1}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Name := 'Noise';
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Reset" Id="{1a83753c-ddbd-49e6-83f0-16c6323c53d1}">
+      <Declaration><![CDATA[// Restarts the random sequence from the configured seed.
+METHOD Reset
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bReseed := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Sample" Id="{94c3e084-ec8a-4330-89e8-eb221bc4a939}">
+      <Declaration><![CDATA[METHOD Sample : LREAL
+VAR_IN_OUT CONSTANT
+	stCtx   : ST_SampleContext;
+	stShape : ST_ShapeParams;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF bReseed OR stShape.nSeed <> nSeedUsed THEN
+	fbRandom.Seed(stShape.nSeed);
+	nSeedUsed := stShape.nSeed;
+	bReseed := FALSE;
+END_IF
+
+IF stShape.eNoiseType = E_NoiseType.Gaussian THEN
+	Sample := fbRandom.NextGaussian() * fGAUSS_SCALE;
+ELSE
+	Sample := fbRandom.NextBipolar();
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

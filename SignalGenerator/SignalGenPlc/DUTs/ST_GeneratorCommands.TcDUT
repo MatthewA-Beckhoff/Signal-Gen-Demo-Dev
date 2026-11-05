@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_GeneratorCommands" Id="{79764fab-899c-4eba-a210-86dd0c09ab56}">
+    <Declaration><![CDATA[// Global commands. The pulse flags are reset by the PLC once handled.
+TYPE ST_GeneratorCommands :
+STRUCT
+	bRun         : BOOL;                                  // level: run all enabled channels
+	bSync        : BOOL;                                  // pulse: reset all phase accumulators in the same cycle
+	bApplyPreset : BOOL;                                  // pulse: apply ePreset to all channels
+	ePreset      : E_Preset := E_Preset.AllOff;
+	bRunSelfTest : BOOL;                                  // pulse
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

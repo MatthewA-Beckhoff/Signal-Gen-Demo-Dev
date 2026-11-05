@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_ChannelStatus" Id="{f145ee48-d36b-440b-bc19-ec63ee8d0c36}">
+    <Declaration><![CDATA[// Read-only status of one channel.
+TYPE ST_ChannelStatus :
+STRUCT
+	fValue            : LREAL;                            // EU after modifiers and limit
+	nRaw              : INT;                              // raw output word (+/-32767 = +/- full scale)
+	eState            : E_ChannelState := E_ChannelState.Stopped;
+	bRunning          : BOOL;
+	bLimitActive      : BOOL;                             // limit clamped the output in this cycle
+	nCycleCount       : UDINT;                            // completed periods since start/sync
+	fInstantFrequency : LREAL;                            // Hz, differs from fFrequency only for self-sweeping waveforms
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

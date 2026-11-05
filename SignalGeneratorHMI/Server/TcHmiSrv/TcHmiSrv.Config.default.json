@@ -36,7 +36,7 @@
     "DISCOVERY": 1,
     "ENDPOINTS": [
         "http://127.0.0.1:13002",
-        "http://127.0.0.1:3002"
+        "http://127.0.0.1:3004"
     ],
     "ETAGENABLED": true,
     "EXTENSIONS": {

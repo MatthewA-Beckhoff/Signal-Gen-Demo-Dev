@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_SigGen" Id="{3ee7f1e2-aa10-4c98-99a1-26dfdd3f18d0}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+// Process interface of the generator: configuration (persistent), status and commands. The HMI binds here.
+VAR_GLOBAL PERSISTENT
+	aConfig : ARRAY[1..GVL_Param.nCHANNELS] OF ST_ChannelConfig;
+END_VAR
+VAR_GLOBAL
+	aStatus : ARRAY[1..GVL_Param.nCHANNELS] OF ST_ChannelStatus;
+	stCmd   : ST_GeneratorCommands;
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>

@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="MAIN" Id="{ecc1f7b8-fd1f-4494-9238-8bdf5a94b1c6}" SpecialFunc="None">
+    <Declaration><![CDATA[PROGRAM MAIN
+VAR
+	fbGenerator : FB_SignalGenerator;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[fbGenerator();
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

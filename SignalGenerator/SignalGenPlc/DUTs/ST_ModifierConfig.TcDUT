@@ -1,0 +1,28 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_ModifierConfig" Id="{d0b26c86-c1f2-4537-9368-df6bc65fea8f}">
+    <Declaration><![CDATA[// Fault injection settings. Modifiers are applied in the order of this structure (SPEC 5.1), the limit always last.
+TYPE ST_ModifierConfig :
+STRUCT
+	bNoise          : BOOL := FALSE;
+	eNoiseType      : E_NoiseType := E_NoiseType.Gaussian;
+	fNoiseAmplitude : LREAL := 0.1;                      // EU
+	bSpikes         : BOOL := FALSE;
+	fSpikeRate      : LREAL := 1.0;                      // average spikes per s
+	fSpikeMagnitude : LREAL := 2.0;                      // EU
+	nSpikeWidth     : INT := 1;                          // samples
+	bDrift          : BOOL := FALSE;
+	fDriftRate      : LREAL := 0.1;                      // EU/s
+	fDriftLimit     : LREAL := 1.0;                      // EU, drift reverses at +/- this magnitude
+	bDropout        : BOOL := FALSE;
+	fDropoutRate    : LREAL := 0.5;                      // average dropouts per s
+	fDropoutDuration : LREAL := 0.1;                     // s
+	eDropoutMode    : E_DropoutMode := E_DropoutMode.HoldLast;
+	bQuantize       : BOOL := FALSE;
+	fQuantizeStep   : LREAL := 0.1;                      // EU, simulated converter resolution
+	nSeed           : UDINT := 1;                        // PRNG seed shared by the random modifiers
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

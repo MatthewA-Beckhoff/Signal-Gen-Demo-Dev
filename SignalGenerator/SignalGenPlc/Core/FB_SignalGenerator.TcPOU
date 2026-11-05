@@ -1,0 +1,63 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SignalGenerator" Id="{5d17aed1-3a29-4200-9129-7e049436805e}" SpecialFunc="None">
+    <Declaration><![CDATA[// The generator: owns the channels and their outputs, reads the task cycle time and executes the global commands.
+FUNCTION_BLOCK FB_SignalGenerator
+VAR
+	aChannels    : ARRAY[1..GVL_Param.nCHANNELS] OF FB_SignalChannel;
+	aOutputs     : ARRAY[1..GVL_Param.nCHANNELS] OF FB_SimulatedAnalogOutput;
+	bInitialized : BOOL;
+	fDt          : LREAL;    // s, from the task info
+	nTaskIndex   : DINT;
+	i            : INT;
+END_VAR
+VAR CONSTANT
+	nTASK_INFO_MAX : DINT := 4;   // size of TwinCAT_SystemInfoVarList._TaskInfo
+	sNAME_PREFIX   : STRING := 'CH';
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// First cycle: inject the outputs and give unnamed channels their default name
+IF NOT bInitialized THEN
+	FOR i := 1 TO GVL_Param.nCHANNELS DO
+		aChannels[i].Output := aOutputs[i];
+		IF GVL_SigGen.aConfig[i].sName = '' THEN
+			GVL_SigGen.aConfig[i].sName := CONCAT(sNAME_PREFIX, INT_TO_STRING(i));
+		END_IF
+	END_FOR
+	bInitialized := TRUE;
+END_IF
+
+// Sample time from the running task (100 ns ticks), never hard-coded
+nTaskIndex := GETCURTASKINDEXEX();
+IF nTaskIndex >= 1 AND nTaskIndex <= nTASK_INFO_MAX THEN
+	fDt := UDINT_TO_LREAL(TwinCAT_SystemInfoVarList._TaskInfo[nTaskIndex].CycleTime) * GVL_Param.fTASK_TIME_UNIT;
+ELSE
+	fDt := GVL_Param.fDEFAULT_DT;
+END_IF
+
+// Global commands; pulses are consumed here
+IF GVL_SigGen.stCmd.bApplyPreset THEN
+	// Preset library follows in Phase 3
+	GVL_SigGen.stCmd.bApplyPreset := FALSE;
+END_IF
+IF GVL_SigGen.stCmd.bRunSelfTest THEN
+	// Self-test follows in Phase 3
+	GVL_SigGen.stCmd.bRunSelfTest := FALSE;
+END_IF
+IF GVL_SigGen.stCmd.bSync THEN
+	FOR i := 1 TO GVL_Param.nCHANNELS DO
+		aChannels[i].Sync();     // all channels in the same cycle: exact phase offsets
+	END_FOR
+	GVL_SigGen.stCmd.bSync := FALSE;
+END_IF
+
+// Run the channels
+FOR i := 1 TO GVL_Param.nCHANNELS DO
+	aChannels[i](bRun := GVL_SigGen.stCmd.bRun, fDt := fDt, nIndex := i,
+	             stConfig := GVL_SigGen.aConfig[i], stStatus => GVL_SigGen.aStatus[i]);
+END_FOR
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

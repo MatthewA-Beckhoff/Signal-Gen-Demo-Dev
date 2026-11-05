@@ -1,0 +1,223 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SignalChannel" Id="{93b52dc3-1274-4f36-a721-e73c77893299}" SpecialFunc="None">
+    <Declaration><![CDATA[// One generator channel: selects the waveform, runs the phase accumulator and the start/stop state machine,
+// applies amplitude, offset, modifiers and the limit, and writes to the injected output.
+// Depends on interfaces only; the waveform instances are static and chosen through M_SelectWaveform.
+FUNCTION_BLOCK FB_SignalChannel
+VAR_INPUT
+	bRun   : BOOL;     // run request from the generator
+	fDt    : LREAL;    // s, task cycle time
+	nIndex : INT;      // channel number 1..n
+END_VAR
+VAR_IN_OUT CONSTANT
+	stConfig : ST_ChannelConfig;
+END_VAR
+VAR_OUTPUT
+	stStatus : ST_ChannelStatus;
+END_VAR
+VAR
+	// static waveform instances (no dynamic memory in the real-time task)
+	fbSine     : FB_Sine;
+	fbSquare   : FB_Square;
+	fbTriangle : FB_Triangle;
+	fbSawtooth : FB_Sawtooth;
+	fbNoise    : FB_Noise;
+	fbDC       : FB_DC;
+
+	itfWaveform     : I_Waveform;
+	itfFreqSource   : I_FrequencySource;   // 0 unless the waveform sweeps on its own
+	itfOutput       : I_AnalogOutput;      // injected through the Output property
+	eActiveWaveform : E_Waveform;
+	bWaveformValid  : BOOL;
+
+	stCtx      : ST_SampleContext;
+	fPhaseAcc  : LREAL;     // 0..1, without the phase offset
+	fPhaseNext : LREAL;
+	fEnvelope  : LREAL;     // 0..1 soft start/stop
+	fEnvStep   : LREAL;
+	fSample    : LREAL;
+	fValue     : LREAL;
+	bRequest   : BOOL;
+	bAdvance   : BOOL;
+	nBurst     : UDINT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// 1. Waveform selection through the factory; reset the new waveform once
+IF NOT bWaveformValid OR stConfig.eWaveform <> eActiveWaveform THEN
+	itfWaveform := M_SelectWaveform(stConfig.eWaveform);
+	eActiveWaveform := stConfig.eWaveform;
+	bWaveformValid := itfWaveform <> 0;
+	itfFreqSource := 0;
+	IF itfWaveform <> 0 THEN
+		itfWaveform.Reset();
+		IF NOT __QUERYINTERFACE(itfWaveform, itfFreqSource) THEN
+			itfFreqSource := 0;
+		END_IF
+	END_IF
+END_IF
+
+// 2. Sample time and clamped frequency (at least 10 samples per period)
+IF fDt > 0.0 THEN
+	stCtx.fDt := fDt;
+ELSE
+	stCtx.fDt := GVL_Param.fDEFAULT_DT;
+END_IF
+stCtx.fFrequency := LIMIT(GVL_Param.fMIN_FREQUENCY, stConfig.fFrequency, GVL_Param.fMAX_FREQ_FACTOR / stCtx.fDt);
+
+// 3. State machine with soft start/stop envelope
+bRequest := bRun AND stConfig.bEnable;
+IF stConfig.fRampTime > 0.0 THEN
+	fEnvStep := stCtx.fDt / stConfig.fRampTime;
+ELSE
+	fEnvStep := 1.0;
+END_IF
+nBurst := MAX(1, stConfig.nBurstCycles);
+
+CASE stStatus.eState OF
+	E_ChannelState.Stopped:
+		fEnvelope := 0.0;
+		IF bRequest THEN
+			Sync();
+			stStatus.eState := E_ChannelState.Starting;
+		END_IF
+
+	E_ChannelState.Starting:
+		IF NOT bRequest THEN
+			stStatus.eState := E_ChannelState.Stopping;
+		ELSE
+			fEnvelope := MIN(1.0, fEnvelope + fEnvStep);
+			IF fEnvelope >= 1.0 THEN
+				stStatus.eState := E_ChannelState.Running;
+			END_IF
+		END_IF
+
+	E_ChannelState.Running:
+		IF NOT bRequest THEN
+			stStatus.eState := E_ChannelState.Stopping;
+		ELSIF stConfig.eRunMode = E_RunMode.Burst AND stCtx.nCycleCount >= nBurst THEN
+			stStatus.eState := E_ChannelState.BurstComplete;
+		END_IF
+
+	E_ChannelState.Stopping:
+		IF bRequest THEN
+			stStatus.eState := E_ChannelState.Starting;
+		ELSE
+			fEnvelope := MAX(0.0, fEnvelope - fEnvStep);
+			IF fEnvelope <= 0.0 THEN
+				stStatus.eState := E_ChannelState.Stopped;
+			END_IF
+		END_IF
+
+	E_ChannelState.BurstComplete:
+		fEnvelope := MAX(0.0, fEnvelope - fEnvStep);   // phase is frozen at the period end
+		IF NOT bRequest THEN
+			stStatus.eState := E_ChannelState.Stopped;
+		END_IF
+END_CASE
+
+// 4. Phase accumulator (phase-continuous: a frequency change never jumps)
+bAdvance := stStatus.eState = E_ChannelState.Starting
+         OR stStatus.eState = E_ChannelState.Running
+         OR stStatus.eState = E_ChannelState.Stopping;
+IF bAdvance THEN
+	fPhaseNext := fPhaseAcc + stCtx.fFrequency * stCtx.fDt;
+	IF fPhaseNext >= 1.0 THEN
+		fPhaseNext := fPhaseNext - 1.0;
+		stCtx.nCycleCount := stCtx.nCycleCount + 1;
+	END_IF
+	fPhaseAcc := fPhaseNext;
+	stCtx.fElapsed := stCtx.fElapsed + stCtx.fDt;
+END_IF
+stCtx.fPhase := fPhaseAcc + stConfig.fPhase / GVL_Param.fDEGREES_PER_TURN;
+stCtx.fPhase := stCtx.fPhase - DINT_TO_LREAL(TRUNC(stCtx.fPhase));
+IF stCtx.fPhase < 0.0 THEN
+	stCtx.fPhase := stCtx.fPhase + 1.0;
+END_IF
+
+// 5. Sample -> amplitude/offset -> envelope -> modifiers -> limit -> output
+IF itfWaveform <> 0 AND stStatus.eState <> E_ChannelState.Stopped THEN
+	fSample := itfWaveform.Sample(stCtx, stConfig.stShape);
+ELSE
+	fSample := 0.0;
+END_IF
+fValue := fEnvelope * (stConfig.fOffset + stConfig.fAmplitude * fSample);
+
+// Modifier chain (fault injection) is added in Phase 3 and runs here, only while not Stopped.
+
+stStatus.bLimitActive := fValue > stConfig.fLimitMax OR fValue < stConfig.fLimitMin;
+fValue := LIMIT(stConfig.fLimitMin, fValue, stConfig.fLimitMax);
+
+IF itfOutput <> 0 THEN
+	itfOutput.Write(fValue, stConfig.fFullScale);
+	stStatus.fValue := itfOutput.Value;
+	stStatus.nRaw := itfOutput.Raw;
+ELSE
+	stStatus.fValue := fValue;
+	stStatus.nRaw := 0;
+END_IF
+
+// 6. Status
+stStatus.bRunning := stStatus.eState = E_ChannelState.Starting OR stStatus.eState = E_ChannelState.Running;
+stStatus.nCycleCount := stCtx.nCycleCount;
+IF stStatus.eState = E_ChannelState.Stopped THEN
+	stStatus.fInstantFrequency := 0.0;
+ELSIF itfFreqSource <> 0 THEN
+	stStatus.fInstantFrequency := itfFreqSource.InstantFrequency;
+ELSE
+	stStatus.fInstantFrequency := stCtx.fFrequency;
+END_IF
+]]></ST>
+    </Implementation>
+    <Method Name="M_SelectWaveform" Id="{87ee4740-ed88-4610-8ea2-120908c0e33f}">
+      <Declaration><![CDATA[// The factory: the only CASE over E_Waveform in the project. A new waveform adds one line here.
+METHOD M_SelectWaveform : I_Waveform
+VAR_INPUT
+	eWaveform : E_Waveform;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE eWaveform OF
+	E_Waveform.Sine:     M_SelectWaveform := fbSine;
+	E_Waveform.Square:   M_SelectWaveform := fbSquare;
+	E_Waveform.Triangle: M_SelectWaveform := fbTriangle;
+	E_Waveform.Sawtooth: M_SelectWaveform := fbSawtooth;
+	E_Waveform.Noise:    M_SelectWaveform := fbNoise;
+	E_Waveform.DC:       M_SelectWaveform := fbDC;
+ELSE
+	M_SelectWaveform := 0;   // Tier 2 waveforms follow in Phase 3; an unknown selection outputs nothing
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="Output" Id="{1c533560-6c5f-41a1-81f4-47b7b9e53bfe}">
+      <Declaration><![CDATA[// Output sink, injected by the owner (dependency inversion).
+PROPERTY Output : I_AnalogOutput
+]]></Declaration>
+      <Set Name="Set" Id="{5320024f-ea1b-4e84-85c4-257c31549dd6}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[itfOutput := Output;
+]]></ST>
+        </Implementation>
+      </Set>
+    </Property>
+    <Method Name="Sync" Id="{a805040b-eeaf-4a03-89d2-2af753d3abd1}">
+      <Declaration><![CDATA[// Restarts the period: phase accumulator, elapsed time, cycle count and the waveform's own state.
+METHOD Sync
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fPhaseAcc := 0.0;
+stCtx.fElapsed := 0.0;
+stCtx.nCycleCount := 0;
+IF itfWaveform <> 0 THEN
+	itfWaveform.Reset();
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

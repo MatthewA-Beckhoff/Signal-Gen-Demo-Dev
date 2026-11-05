@@ -1,0 +1,47 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_WaveformBase" Id="{41ce490b-eac4-4b35-a836-2984e05b1ee1}" SpecialFunc="None">
+    <Declaration><![CDATA[// Common base of all waveforms: default Reset (no state), abstract Sample and Name.
+FUNCTION_BLOCK ABSTRACT FB_WaveformBase IMPLEMENTS I_Waveform
+VAR
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Property Name="Name" Id="{0e5f63d4-fe86-486d-ad48-b25dbbd61eba}">
+      <Declaration><![CDATA[// Every concrete waveform supplies its display name.
+PROPERTY ABSTRACT Name : STRING(20)
+]]></Declaration>
+      <Get Name="Get" Id="{1fb1376f-4ed1-4823-ad6e-af008eac3f48}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Reset" Id="{984ab088-0e92-4887-8448-b9147bc2bfb0}">
+      <Declaration><![CDATA[// Default: stateless waveforms have nothing to reset. Override when the waveform keeps state.
+METHOD Reset
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Sample" Id="{54ebb692-7b4a-48af-a7d1-2f373d1ffad8}">
+      <Declaration><![CDATA[// Every concrete waveform shapes its own sample.
+METHOD ABSTRACT Sample : LREAL
+VAR_IN_OUT CONSTANT
+	stCtx   : ST_SampleContext;
+	stShape : ST_ShapeParams;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>
