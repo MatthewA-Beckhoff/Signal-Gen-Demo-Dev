@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_SignalModifier" Id="{461da7f4-ddb7-4a0d-b2de-4f37583b41d5}">
+    <Declaration><![CDATA[// A modifier distorts a value in engineering units (fault injection)
+INTERFACE I_SignalModifier]]></Declaration>
+    <Method Name="Apply" Id="{476e7f41-56a3-4480-b3aa-5559c1a2bae2}">
+      <Declaration><![CDATA[// Distort one value in engineering units and return the result
+METHOD Apply : LREAL
+VAR_INPUT
+    fValue : LREAL;
+    fDt    : LREAL;
+END_VAR
+VAR_IN_OUT CONSTANT
+    stCfg  : ST_ModifierConfig;
+END_VAR]]></Declaration>
+    </Method>
+    <Method Name="Reset" Id="{b8bc42c4-98ef-41ad-9829-d6acbc107d23}">
+      <Declaration><![CDATA[// Clear internal state (drift, pending dropout, PRNG)
+METHOD Reset]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

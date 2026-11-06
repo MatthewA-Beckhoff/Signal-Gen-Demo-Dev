@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_ShapeParams" Id="{12533162-23ab-468d-bd30-b2da7ebf5af5}">
+    <Declaration><![CDATA[// Waveform-specific shape parameters; each waveform reads only the fields it needs
+TYPE ST_ShapeParams :
+STRUCT
+    fDutyCycle     : LREAL := 50.0;                     // Square: high time in % of the period
+    fSymmetry      : LREAL := 50.0;                     // Triangle: rise time in % of the period
+    eSawDirection  : E_SawDirection := E_SawDirection.Rising;
+    eNoiseType     : E_NoiseType := E_NoiseType.Uniform;
+    nSeed          : UDINT := 1;                        // Noise: PRNG seed, 0 is treated as 1
+    fSweepStartHz  : LREAL := 1.0;
+    fSweepStopHz   : LREAL := 100.0;
+    fSweepTime     : LREAL := 10.0;                     // s
+    eSweepType     : E_SweepType := E_SweepType.Linear;
+    bSweepRepeat   : BOOL := TRUE;
+    fDecayTime     : LREAL := 1.0;                      // Damped sine: time constant in s
+    fStepDelay     : LREAL := 1.0;                      // Step: delay before the step in s
+    fRampDuration  : LREAL := 1.0;                      // Ramp: time to reach full scale in s
+    aPoints        : ARRAY[0..GVL_Param.nMAX_TABLE_POINTS - 1] OF LREAL;   // Arbitrary: table points
+    nPointCount    : INT := 0;
+END_STRUCT
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

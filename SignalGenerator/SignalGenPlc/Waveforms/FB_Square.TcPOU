@@ -1,0 +1,35 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Square" Id="{2203fedc-c4df-41e8-ad70-a252c858899f}" SpecialFunc="None">
+    <Declaration><![CDATA[// Square / pulse: +1 for the first fDutyCycle % of the period, -1 for the rest
+FUNCTION_BLOCK FB_Square EXTENDS FB_WaveformBase]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Nothing cyclic]]></ST>
+    </Implementation>
+    <Property Name="Name" Id="{615c3b14-eb1f-4ec5-a1e5-d5e76d1dce85}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Name : STRING(20)]]></Declaration>
+      <Get Name="Get" Id="{f0155e74-2cb9-458b-b399-4bea055dda79}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Name := 'Square';]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Sample" Id="{2048246e-3274-42cb-9651-bd372ff8df68}">
+      <Declaration><![CDATA[METHOD Sample : LREAL
+VAR_IN_OUT CONSTANT
+    stCtx   : ST_SampleContext;
+    stShape : ST_ShapeParams;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF stCtx.fPhase * GVL_Param.fPERCENT < stShape.fDutyCycle THEN
+    Sample := 1.0;
+ELSE
+    Sample := -1.0;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

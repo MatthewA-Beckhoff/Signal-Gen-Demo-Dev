@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_Param" Id="{18ba775c-f3fd-45dd-ab40-38003d8334ba}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL CONSTANT
+    nCHANNELS          : INT := 8;
+    fMAX_FREQ_FACTOR   : LREAL := 0.1;                  // max frequency = factor / dt (10 samples per period)
+    fMIN_FREQUENCY     : LREAL := 0.001;                // Hz
+    nMAX_TABLE_POINTS  : INT := 32;                     // Arbitrary waveform table size
+    nMODIFIERS         : INT := 5;                      // modifier chain length (noise, spikes, drift, dropout, quantize)
+    fRAW_FULL_SCALE    : LREAL := 32767.0;              // EL4xxx style raw value at full scale
+    fDEFAULT_DT        : LREAL := 0.00025;              // s, used until the task info is read
+    fTWO_PI            : LREAL := 6.283185307179586;
+    fPERCENT           : LREAL := 100.0;
+    fDEG_PER_TURN      : LREAL := 360.0;
+    fTICKS_PER_SECOND  : LREAL := 10000000.0;           // task CycleTime is in 100 ns units
+    fGAUSS_SIGMAS      : LREAL := 3.0;                  // Gaussian noise: this many sigma map to +/-1
+    sCHANNEL_PREFIX    : STRING := 'CH';                // default channel name prefix
+END_VAR]]></Declaration>
+  </GVL>
+</TcPlcObject>

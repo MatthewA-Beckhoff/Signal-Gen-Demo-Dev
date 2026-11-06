@@ -1,0 +1,27 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_Waveform" Id="{93faa537-1830-43e8-8e9f-dcf46912d423}">
+    <Declaration><![CDATA[// A waveform turns a sample context into a normalized value (-1..1 or 0..1)
+INTERFACE I_Waveform EXTENDS __SYSTEM.IQueryInterface]]></Declaration>
+    <Property Name="Name" Id="{e7198d41-6812-4365-97c8-e3e9b6033e1e}">
+      <Declaration><![CDATA[PROPERTY Name : STRING(20)]]></Declaration>
+      <Get Name="Get" Id="{a3d9dc27-7250-4d91-9110-2e26ab80cce1}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Method Name="Reset" Id="{859e6df3-b0dd-4534-859e-5d1f48648259}">
+      <Declaration><![CDATA[// Return to the initial state (start of a run or waveform change)
+METHOD Reset]]></Declaration>
+    </Method>
+    <Method Name="Sample" Id="{45e408f8-29f1-4f0b-aa43-883183d94974}">
+      <Declaration><![CDATA[// One normalized sample for the given phase/time context
+METHOD Sample : LREAL
+VAR_IN_OUT CONSTANT
+    stCtx   : ST_SampleContext;
+    stShape : ST_ShapeParams;
+END_VAR]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

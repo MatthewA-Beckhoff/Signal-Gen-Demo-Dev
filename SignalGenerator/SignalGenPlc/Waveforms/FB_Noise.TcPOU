@@ -1,0 +1,53 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Noise" Id="{66e54286-6c3f-4499-a28e-166c557a28a3}" SpecialFunc="None">
+    <Declaration><![CDATA[// Noise: uniform (-1..1) or Gaussian (3 sigma = 1, clipped); same seed gives the same sequence
+FUNCTION_BLOCK FB_Noise EXTENDS FB_WaveformBase
+VAR
+    fbRandom  : FB_Random;
+    nLastSeed : UDINT;
+    bReseed   : BOOL := TRUE;                           // Reset() requests a reseed on the next sample
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Nothing cyclic]]></ST>
+    </Implementation>
+    <Property Name="Name" Id="{92673e2f-ffa2-480a-967d-c1b18552892f}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Name : STRING(20)]]></Declaration>
+      <Get Name="Get" Id="{7e0c2a68-c5cf-4bbb-b209-d1c6964b0ad9}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Name := 'Noise';]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Reset" Id="{dd254c90-3043-470c-8228-3be3352ea529}">
+      <Declaration><![CDATA[// Restart the random sequence from the configured seed
+METHOD Reset]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bReseed := TRUE;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Sample" Id="{9c6bff37-a206-44a7-a642-a657b671198a}">
+      <Declaration><![CDATA[METHOD Sample : LREAL
+VAR_IN_OUT CONSTANT
+    stCtx   : ST_SampleContext;
+    stShape : ST_ShapeParams;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF bReseed OR stShape.nSeed <> nLastSeed THEN
+    fbRandom.Seed(stShape.nSeed);
+    nLastSeed := stShape.nSeed;
+    bReseed := FALSE;
+END_IF
+
+IF stShape.eNoiseType = E_NoiseType.Gaussian THEN
+    Sample := LIMIT(-1.0, fbRandom.NextGaussian() / GVL_Param.fGAUSS_SIGMAS, 1.0);
+ELSE
+    Sample := fbRandom.NextBipolar();
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

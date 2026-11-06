@@ -1,0 +1,31 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_AnalogOutput" Id="{c7d51e11-529b-41b4-95c0-70f299e2ec14}">
+    <Declaration><![CDATA[// An analog output scales an engineering value to a raw DAC value and writes it
+INTERFACE I_AnalogOutput]]></Declaration>
+    <Property Name="Raw" Id="{567d6740-fe93-4a1d-97af-2ae619040199}">
+      <Declaration><![CDATA[PROPERTY Raw : INT]]></Declaration>
+      <Get Name="Get" Id="{0ee7369e-7b24-4102-961d-0bc02a2c297b}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Property Name="Value" Id="{fe7db878-8849-42a6-81e5-d3688578e328}">
+      <Declaration><![CDATA[PROPERTY Value : LREAL]]></Declaration>
+      <Get Name="Get" Id="{59d001dd-e6e8-43cd-8581-dbec4f3287b6}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Method Name="Write" Id="{80ad6153-7e4c-40b7-b502-89e10a387afc}">
+      <Declaration><![CDATA[// Scale an engineering value to the raw range (fFullScale maps to full raw scale) and output it
+METHOD Write
+VAR_INPUT
+    fValue     : LREAL;
+    fFullScale : LREAL;
+END_VAR]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

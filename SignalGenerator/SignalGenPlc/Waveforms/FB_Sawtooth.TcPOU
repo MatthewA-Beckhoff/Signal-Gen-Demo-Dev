@@ -1,0 +1,35 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Sawtooth" Id="{ed079c36-44dd-49ed-b648-45e7462b3421}" SpecialFunc="None">
+    <Declaration><![CDATA[// Sawtooth: linear -1..+1 over the period (rising) or +1..-1 (falling)
+FUNCTION_BLOCK FB_Sawtooth EXTENDS FB_WaveformBase]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Nothing cyclic]]></ST>
+    </Implementation>
+    <Property Name="Name" Id="{3d5aff87-776b-4c4b-b251-acaa87b32926}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Name : STRING(20)]]></Declaration>
+      <Get Name="Get" Id="{a056e030-f991-46d5-b819-a7c9e2630d23}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Name := 'Sawtooth';]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Sample" Id="{8977c6db-7ec4-4746-9b4d-cd6e8b808d12}">
+      <Declaration><![CDATA[METHOD Sample : LREAL
+VAR_IN_OUT CONSTANT
+    stCtx   : ST_SampleContext;
+    stShape : ST_ShapeParams;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF stShape.eSawDirection = E_SawDirection.Falling THEN
+    Sample := 1.0 - 2.0 * stCtx.fPhase;
+ELSE
+    Sample := -1.0 + 2.0 * stCtx.fPhase;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

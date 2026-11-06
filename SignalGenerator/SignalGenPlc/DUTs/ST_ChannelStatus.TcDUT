@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_ChannelStatus" Id="{57910ee3-7466-44d5-b883-5300060f83e7}">
+    <Declaration><![CDATA[// Read-only status of one channel
+TYPE ST_ChannelStatus :
+STRUCT
+    fValue            : LREAL;                          // EU after limits
+    nRaw              : INT;                            // simulated DAC value
+    eState            : E_ChannelState;
+    bRunning          : BOOL;
+    bLimitActive      : BOOL;
+    nCycleCount       : UDINT;                          // completed periods since start
+    fInstantFrequency : LREAL;                          // Hz, differs from fFrequency only for Sweep
+END_STRUCT
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

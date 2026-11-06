@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_SigGen" Id="{93807eb3-d930-4cf0-a1f9-2b31b50a57ac}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL PERSISTENT
+    aConfig : ARRAY[1..GVL_Param.nCHANNELS] OF ST_ChannelConfig;
+END_VAR
+VAR_GLOBAL
+    aStatus : ARRAY[1..GVL_Param.nCHANNELS] OF ST_ChannelStatus;
+    stCmd   : ST_GeneratorCommands;
+END_VAR]]></Declaration>
+  </GVL>
+</TcPlcObject>

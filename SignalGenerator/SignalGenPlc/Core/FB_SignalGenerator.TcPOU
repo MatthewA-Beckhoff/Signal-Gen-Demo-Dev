@@ -1,0 +1,61 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SignalGenerator" Id="{7258cb53-9555-40a2-82bb-840497af8e39}" SpecialFunc="None">
+    <Declaration><![CDATA[// Owns the 8 channels and their outputs, reads dt from the task, handles the global commands
+FUNCTION_BLOCK FB_SignalGenerator
+VAR_IN_OUT
+    stCmd   : ST_GeneratorCommands;
+    aConfig : ARRAY[1..GVL_Param.nCHANNELS] OF ST_ChannelConfig;
+    aStatus : ARRAY[1..GVL_Param.nCHANNELS] OF ST_ChannelStatus;
+END_VAR
+VAR
+    aChannels    : ARRAY[1..GVL_Param.nCHANNELS] OF FB_SignalChannel;
+    aOutputs     : ARRAY[1..GVL_Param.nCHANNELS] OF FB_SimulatedAnalogOutput;
+    bInitialized : BOOL;
+    fDt          : LREAL := GVL_Param.fDEFAULT_DT;      // s, from the task info
+    nCycleTicks  : UDINT;                               // 100 ns
+    i            : INT;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// --- First cycle: inject the outputs and fill in empty channel names ---
+IF NOT bInitialized THEN
+    FOR i := 1 TO GVL_Param.nCHANNELS DO
+        aChannels[i].Output := aOutputs[i];
+        IF aConfig[i].sName = '' THEN
+            aConfig[i].sName := CONCAT(GVL_Param.sCHANNEL_PREFIX, INT_TO_STRING(i));
+        END_IF
+    END_FOR
+    bInitialized := TRUE;
+END_IF
+
+// --- Sample time from the task, never hard-coded ---
+nCycleTicks := TwinCAT_SystemInfoVarList._TaskInfo[GETCURTASKINDEXEX()].CycleTime;
+IF nCycleTicks > 0 THEN
+    fDt := UDINT_TO_LREAL(nCycleTicks) / GVL_Param.fTICKS_PER_SECOND;
+END_IF
+
+// --- Pulse commands ---
+IF stCmd.bSync THEN
+    FOR i := 1 TO GVL_Param.nCHANNELS DO
+        aChannels[i].Sync();
+    END_FOR
+    stCmd.bSync := FALSE;
+END_IF
+
+IF stCmd.bApplyPreset THEN
+    // Preset library follows in Phase 3
+    stCmd.bApplyPreset := FALSE;
+END_IF
+
+IF stCmd.bRunSelfTest THEN
+    // Self-test follows in Phase 3
+    stCmd.bRunSelfTest := FALSE;
+END_IF
+
+// --- Channels ---
+FOR i := 1 TO GVL_Param.nCHANNELS DO
+    aChannels[i](bRun := stCmd.bRun, fDt := fDt, nIndex := i, stConfig := aConfig[i], stStatus => aStatus[i]);
+END_FOR]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>
