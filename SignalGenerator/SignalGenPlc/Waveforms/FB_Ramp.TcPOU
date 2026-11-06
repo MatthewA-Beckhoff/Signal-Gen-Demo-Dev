@@ -1,0 +1,35 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Ramp" Id="{4583c93a-c150-4dea-b473-d2f63d48fbd6}" SpecialFunc="None">
+    <Declaration><![CDATA[// Ramp: rises 0..1 over fRampDuration seconds after the start, then holds 1
+FUNCTION_BLOCK FB_Ramp EXTENDS FB_WaveformBase]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Nothing cyclic]]></ST>
+    </Implementation>
+    <Property Name="Name" Id="{0d958c51-bf9d-41df-8535-4b2e494d43b5}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Name : STRING(20)]]></Declaration>
+      <Get Name="Get" Id="{404840e0-166c-4462-8edd-d0dc06f529aa}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Name := 'Ramp';]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Sample" Id="{5a77bec2-4042-4d64-9043-6d9a1367db17}">
+      <Declaration><![CDATA[METHOD Sample : LREAL
+VAR_IN_OUT CONSTANT
+    stCtx   : ST_SampleContext;
+    stShape : ST_ShapeParams;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF stShape.fRampDuration <= 0.0 THEN
+    Sample := 1.0;
+ELSE
+    Sample := MIN(1.0, stCtx.fElapsed / stShape.fRampDuration);
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

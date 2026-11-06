@@ -1,0 +1,52 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_DriftModifier" Id="{462e4b92-42bf-479c-94e7-6036308b6950}" SpecialFunc="None">
+    <Declaration><![CDATA[// Drift: slow offset that grows at fDriftRate and reverses at +/-fDriftLimit
+FUNCTION_BLOCK FB_DriftModifier EXTENDS FB_ModifierBase
+VAR
+    fDrift     : LREAL;                                 // EU
+    fDirection : LREAL := 1.0;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Nothing cyclic]]></ST>
+    </Implementation>
+    <Method Name="Apply" Id="{b5982c3e-d44d-40f8-aefa-26153d907ba4}">
+      <Declaration><![CDATA[METHOD Apply : LREAL
+VAR_INPUT
+    fValue : LREAL;
+    fDt    : LREAL;
+END_VAR
+VAR_IN_OUT CONSTANT
+    stCfg  : ST_ModifierConfig;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT stCfg.bDrift THEN
+    fDrift := 0.0;
+    fDirection := 1.0;
+    Apply := fValue;
+    RETURN;
+END_IF
+
+fDrift := fDrift + fDirection * stCfg.fDriftRate * fDt;
+IF fDrift >= stCfg.fDriftLimit THEN
+    fDrift := stCfg.fDriftLimit;
+    fDirection := -1.0;
+ELSIF fDrift <= -stCfg.fDriftLimit THEN
+    fDrift := -stCfg.fDriftLimit;
+    fDirection := 1.0;
+END_IF
+
+Apply := fValue + fDrift;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Reset" Id="{a8ff7e40-2bfc-4d73-af18-29a400a64fa8}">
+      <Declaration><![CDATA[// Drift starts again from zero, rising
+METHOD Reset]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[SUPER^.Reset();
+fDrift := 0.0;
+fDirection := 1.0;]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

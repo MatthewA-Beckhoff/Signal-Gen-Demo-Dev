@@ -1,0 +1,199 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SelfTest" Id="{2e006d70-aee6-4422-9ade-87cb642d6ac7}" SpecialFunc="None">
+    <Declaration><![CDATA[// Framework-free self-test: checks every waveform, the PRNG, a modifier and the channel limiter
+// against known values in one cycle. Results go to the summary for the HMI
+FUNCTION_BLOCK FB_SelfTest
+VAR_INPUT
+    bRun : BOOL;                                        // level for one cycle: run all checks now
+END_VAR
+VAR_IN_OUT
+    stSummary : ST_SelfTestSummary;
+END_VAR
+VAR
+    // Own instances, independent of the running channels
+    fbSine       : FB_Sine;
+    fbSquare     : FB_Square;
+    fbTriangle   : FB_Triangle;
+    fbSawtooth   : FB_Sawtooth;
+    fbNoise      : FB_Noise;
+    fbDC         : FB_DC;
+    fbStep       : FB_Step;
+    fbRamp       : FB_Ramp;
+    fbSweep      : FB_Sweep;
+    fbDampedSine : FB_DampedSine;
+    fbArbitrary  : FB_Arbitrary;
+    fbRandomA    : FB_Random;
+    fbRandomB    : FB_Random;
+    fbQuantize   : FB_QuantizeModifier;
+    fbChannel    : FB_SignalChannel;
+    fbOutput     : FB_SimulatedAnalogOutput;
+
+    stCtx          : ST_SampleContext;
+    stShape        : ST_ShapeParams;
+    stDefaultShape : ST_ShapeParams;                    // never written
+    stModCfg       : ST_ModifierConfig;
+    stChannelCfg   : ST_ChannelConfig;
+    stDefaultCfg   : ST_ChannelConfig;                  // never written
+    refSummary     : REFERENCE TO ST_SelfTestSummary;  // lets M_Check write the summary without touching the in-out
+    fAcc           : LREAL;
+    i              : INT;
+END_VAR
+VAR CONSTANT
+    fTEST_DT        : LREAL := 0.00025;                 // s
+    nTEST_SEED      : UDINT := 42;
+    nDRAWS          : INT := 5;
+    nNOISE_SAMPLES  : INT := 100;
+    fSTEP_DELAY     : LREAL := 1.0;
+    fRAMP_DURATION  : LREAL := 2.0;
+    fQUANT_STEP     : LREAL := 0.5;
+    fQUANT_INPUT    : LREAL := 1.26;
+    fQUANT_EXPECTED : LREAL := 1.5;
+    fLIMIT_AMPLITUDE : LREAL := 20.0;                   // above the default +/-10 limit
+    nSETTLE_CYCLES  : INT := 3;                         // channel: Stopped -> Starting -> Running
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF NOT bRun THEN
+    RETURN;
+END_IF
+
+// --- Clear the summary ---
+refSummary REF= stSummary;
+stSummary.nTests := 0;
+stSummary.nPassed := 0;
+stSummary.nFailed := 0;
+stSummary.bDone := FALSE;
+stSummary.bAllPassed := FALSE;
+FOR i := 1 TO GVL_Param.nMAX_SELFTEST_RESULTS DO
+    stSummary.aResults[i].sName := '';
+    stSummary.aResults[i].bPassed := FALSE;
+    stSummary.aResults[i].fExpected := 0.0;
+    stSummary.aResults[i].fActual := 0.0;
+END_FOR
+stShape := stDefaultShape;
+
+// --- Tier 1 waveforms ---
+M_Check('Sine at 25 % = 1', 1.0, M_Sample(fbSine, 0.25, 0.0));
+M_Check('Sine at 50 % = 0', 0.0, M_Sample(fbSine, 0.5, 0.0));
+M_Check('Square 50 % high at 25 %', 1.0, M_Sample(fbSquare, 0.25, 0.0));
+M_Check('Square 50 % low at 75 %', -1.0, M_Sample(fbSquare, 0.75, 0.0));
+M_Check('Triangle peak at 50 %', 1.0, M_Sample(fbTriangle, 0.5, 0.0));
+M_Check('Triangle zero at 25 %', 0.0, M_Sample(fbTriangle, 0.25, 0.0));
+stShape.eSawDirection := E_SawDirection.Rising;
+M_Check('Sawtooth rising at 75 %', 0.5, M_Sample(fbSawtooth, 0.75, 0.0));
+stShape.eSawDirection := E_SawDirection.Falling;
+M_Check('Sawtooth falling at 75 %', -0.5, M_Sample(fbSawtooth, 0.75, 0.0));
+M_Check('DC = 1', 1.0, M_Sample(fbDC, 0.3, 0.0));
+
+// --- Randomness: repeatable and bounded ---
+fbRandomA.Seed(nTEST_SEED);
+fbRandomB.Seed(nTEST_SEED);
+fAcc := 0.0;
+FOR i := 1 TO nDRAWS DO
+    fAcc := fAcc + ABS(fbRandomA.NextUniform() - fbRandomB.NextUniform());
+END_FOR
+M_Check('Same seed, same sequence', 0.0, fAcc);
+
+stShape.nSeed := nTEST_SEED;
+stShape.eNoiseType := E_NoiseType.Uniform;
+fbNoise.Reset();
+fAcc := 0.0;                                            // counts samples outside -1..1
+FOR i := 1 TO nNOISE_SAMPLES DO
+    IF ABS(M_Sample(fbNoise, 0.0, 0.0)) > 1.0 THEN
+        fAcc := fAcc + 1.0;
+    END_IF
+END_FOR
+M_Check('Uniform noise within +/-1', 0.0, fAcc);
+
+// --- Tier 2 waveforms ---
+stShape.fStepDelay := fSTEP_DELAY;
+M_Check('Step before delay = 0', 0.0, M_Sample(fbStep, 0.0, fSTEP_DELAY / 2.0));
+M_Check('Step after delay = 1', 1.0, M_Sample(fbStep, 0.0, fSTEP_DELAY * 1.5));
+stShape.fRampDuration := fRAMP_DURATION;
+M_Check('Ramp midpoint = 0.5', 0.5, M_Sample(fbRamp, 0.0, fRAMP_DURATION / 2.0));
+stShape.eSweepType := E_SweepType.Linear;
+fbSweep.Reset();
+fAcc := M_Sample(fbSweep, 0.0, 0.0);
+M_Check('Sweep starts at start frequency', stShape.fSweepStartHz, fbSweep.InstantFrequency);
+M_Check('Damped sine at t = tau', EXP(-1.0), M_Sample(fbDampedSine, 0.25, stShape.fDecayTime));
+stShape.aPoints[0] := 0.0;
+stShape.aPoints[1] := 1.0;
+stShape.aPoints[2] := 0.0;
+stShape.aPoints[3] := -1.0;
+stShape.nPointCount := 4;
+M_Check('Table interpolation at 12.5 %', 0.5, M_Sample(fbArbitrary, 0.125, 0.0));
+
+// --- Modifier and limiter ---
+stModCfg.bQuantize := TRUE;
+stModCfg.fQuantizeStep := fQUANT_STEP;
+M_Check('Quantize 1.26 to 1.5', fQUANT_EXPECTED, fbQuantize.Apply(fValue := fQUANT_INPUT, fDt := fTEST_DT, stCfg := stModCfg));
+
+stChannelCfg := stDefaultCfg;
+stChannelCfg.bEnable := TRUE;
+stChannelCfg.eWaveform := E_Waveform.DC;
+stChannelCfg.fAmplitude := fLIMIT_AMPLITUDE;
+fbChannel.Output := fbOutput;
+FOR i := 1 TO nSETTLE_CYCLES DO
+    fbChannel(bRun := TRUE, fDt := fTEST_DT, nIndex := 0, stConfig := stChannelCfg);
+END_FOR
+M_Check('Limit clamps 20 to +10', stChannelCfg.fLimitMax, fbChannel.stStatus.fValue);
+M_Check('Raw full scale = 32767', GVL_Param.fRAW_FULL_SCALE, INT_TO_LREAL(fbChannel.stStatus.nRaw));
+fbChannel(bRun := FALSE, fDt := fTEST_DT, nIndex := 0, stConfig := stChannelCfg);
+
+stSummary.bDone := TRUE;
+stSummary.bAllPassed := stSummary.nFailed = 0 AND stSummary.nTests > 0;]]></ST>
+    </Implementation>
+    <Method Name="M_Check" Id="{6b207f97-18be-4888-98da-71fd72c4155b}">
+      <Declaration><![CDATA[// Records one check; passed when |expected - actual| is within GVL_Param.fTEST_TOLERANCE
+METHOD M_Check
+VAR_INPUT
+    sName     : STRING(40);
+    fExpected : LREAL;
+    fActual   : LREAL;
+END_VAR
+VAR
+    n : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT __ISVALIDREF(refSummary) OR refSummary.nTests >= GVL_Param.nMAX_SELFTEST_RESULTS THEN
+    RETURN;
+END_IF
+
+refSummary.nTests := refSummary.nTests + 1;
+n := refSummary.nTests;
+refSummary.aResults[n].sName := sName;
+refSummary.aResults[n].fExpected := fExpected;
+refSummary.aResults[n].fActual := fActual;
+refSummary.aResults[n].bPassed := ABS(fExpected - fActual) <= GVL_Param.fTEST_TOLERANCE;
+
+IF refSummary.aResults[n].bPassed THEN
+    refSummary.nPassed := refSummary.nPassed + 1;
+ELSE
+    refSummary.nFailed := refSummary.nFailed + 1;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Sample" Id="{c4a91b31-c56b-406e-b87b-6bee2608c301}">
+      <Declaration><![CDATA[// Samples a waveform at a given phase and elapsed time with the current stShape
+METHOD M_Sample : LREAL
+VAR_INPUT
+    itfWaveform : I_Waveform;
+    fPhase      : LREAL;
+    fElapsed    : LREAL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[stCtx.fPhase := fPhase;
+stCtx.fElapsed := fElapsed;
+stCtx.fDt := fTEST_DT;
+stCtx.fFrequency := 1.0;
+stCtx.nCycles := 0;
+
+IF itfWaveform <> 0 THEN
+    M_Sample := itfWaveform.Sample(stCtx := stCtx, stShape := stShape);
+ELSE
+    M_Sample := 0.0;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

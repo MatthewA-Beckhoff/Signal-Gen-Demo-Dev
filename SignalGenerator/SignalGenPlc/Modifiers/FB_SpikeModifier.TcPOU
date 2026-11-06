@@ -1,0 +1,61 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SpikeModifier" Id="{0afe578b-658e-4db9-9b88-4d2a8590bb65}" SpecialFunc="None">
+    <Declaration><![CDATA[// Spikes: random events (rate per s) of +/-magnitude lasting nSpikeWidth samples
+FUNCTION_BLOCK FB_SpikeModifier EXTENDS FB_ModifierBase
+VAR
+    nRemaining : INT;                                   // samples left in the current spike
+    fSign      : LREAL := 1.0;
+END_VAR
+VAR CONSTANT
+    nSEED_SALT : UDINT := 2;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Nothing cyclic]]></ST>
+    </Implementation>
+    <Method Name="Apply" Id="{2178d170-1053-428d-8b14-57a44aa2cb28}">
+      <Declaration><![CDATA[METHOD Apply : LREAL
+VAR_INPUT
+    fValue : LREAL;
+    fDt    : LREAL;
+END_VAR
+VAR_IN_OUT CONSTANT
+    stCfg  : ST_ModifierConfig;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_EnsureSeeded(stCfg.nSeed + nSEED_SALT);
+
+IF NOT stCfg.bSpikes THEN
+    nRemaining := 0;
+    Apply := fValue;
+    RETURN;
+END_IF
+
+// Probability of a new spike this sample = rate * dt; random polarity
+IF nRemaining <= 0 AND fbRandom.NextUniform() < stCfg.fSpikeRate * fDt THEN
+    nRemaining := MAX(1, stCfg.nSpikeWidth);
+    IF fbRandom.NextUniform() < 0.5 THEN
+        fSign := -1.0;
+    ELSE
+        fSign := 1.0;
+    END_IF
+END_IF
+
+IF nRemaining > 0 THEN
+    nRemaining := nRemaining - 1;
+    Apply := fValue + fSign * stCfg.fSpikeMagnitude;
+ELSE
+    Apply := fValue;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Reset" Id="{76a74862-8423-49e8-a375-c8c7f9605fb0}">
+      <Declaration><![CDATA[// Ends a running spike and reseeds
+METHOD Reset]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[SUPER^.Reset();
+nRemaining := 0;]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

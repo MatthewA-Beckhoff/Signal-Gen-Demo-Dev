@@ -1,0 +1,144 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_PresetLibrary" Id="{70d0b448-bc3d-4b9a-8b75-7077df783d57}" SpecialFunc="None">
+    <Declaration><![CDATA[// Built-in presets: one command configures all 8 channels (SPEC section 6)
+FUNCTION_BLOCK FB_PresetLibrary
+VAR
+    stDefaultConfig : ST_ChannelConfig;                 // never written: carries the type's initial values
+    i               : INT;
+END_VAR
+VAR CONSTANT
+    fPRESET_AMPLITUDE   : LREAL := 5.0;                 // EU
+    fMAINS_FREQUENCY    : LREAL := 50.0;                // Hz
+    fPHASE_B            : LREAL := 120.0;               // deg
+    fPHASE_C            : LREAL := 240.0;               // deg
+    fGALLERY_FREQUENCY  : LREAL := 1.0;                 // Hz
+    fSENSOR_FREQUENCY   : LREAL := 1.0;                 // Hz
+    fSENSOR_NOISE       : LREAL := 0.2;                 // EU
+    fSENSOR_SPIKE_RATE  : LREAL := 2.0;                 // 1/s
+    fSENSOR_SPIKE_MAG   : LREAL := 3.0;                 // EU
+    nSENSOR_SPIKE_WIDTH : INT := 2;                     // samples
+    fSENSOR_DRIFT_RATE  : LREAL := 0.5;                 // EU/s
+    fSENSOR_DRIFT_LIMIT : LREAL := 1.0;                 // EU
+    fSENSOR_LIMIT       : LREAL := 6.0;                 // EU, so the limiter visibly clips the spikes
+    fSWEEP_START        : LREAL := 1.0;                 // Hz
+    fSWEEP_STOP         : LREAL := 100.0;               // Hz
+    fSWEEP_TIME         : LREAL := 5.0;                 // s
+    fSTEP_DELAY         : LREAL := 1.0;                 // s
+    fRAMP_DURATION      : LREAL := 2.0;                 // s
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Nothing cyclic; the generator calls Apply()]]></ST>
+    </Implementation>
+    <Method Name="Apply" Id="{95b6934b-f112-4af3-8f1d-fd05ac30809b}">
+      <Declaration><![CDATA[// Writes the preset into all channels. AllOff only disables; every other preset starts from defaults
+METHOD Apply
+VAR_INPUT
+    ePreset : E_Preset;
+END_VAR
+VAR_IN_OUT
+    aConfig : ARRAY[1..GVL_Param.nCHANNELS] OF ST_ChannelConfig;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF ePreset = E_Preset.AllOff THEN
+    FOR i := 1 TO GVL_Param.nCHANNELS DO
+        aConfig[i].bEnable := FALSE;
+    END_FOR
+    RETURN;
+END_IF
+
+FOR i := 1 TO GVL_Param.nCHANNELS DO
+    M_Defaults(nIndex := i, stConfig := aConfig[i]);
+END_FOR
+
+CASE ePreset OF
+    E_Preset.ThreePhase50Hz:
+        FOR i := 1 TO 3 DO
+            aConfig[i].bEnable := TRUE;
+            aConfig[i].eWaveform := E_Waveform.Sine;
+            aConfig[i].fFrequency := fMAINS_FREQUENCY;
+            aConfig[i].fAmplitude := fPRESET_AMPLITUDE;
+        END_FOR
+        aConfig[2].fPhase := fPHASE_B;
+        aConfig[3].fPhase := fPHASE_C;
+
+    E_Preset.WaveformGallery:
+        aConfig[1].eWaveform := E_Waveform.Sine;
+        aConfig[2].eWaveform := E_Waveform.Square;
+        aConfig[3].eWaveform := E_Waveform.Triangle;
+        aConfig[4].eWaveform := E_Waveform.Sawtooth;
+        aConfig[5].eWaveform := E_Waveform.Noise;
+        aConfig[6].eWaveform := E_Waveform.DC;
+        FOR i := 1 TO 6 DO
+            aConfig[i].bEnable := TRUE;
+            aConfig[i].fFrequency := fGALLERY_FREQUENCY;
+            aConfig[i].fAmplitude := fPRESET_AMPLITUDE;
+        END_FOR
+
+    E_Preset.NoisySensor:
+        // CH1: the faulty sensor, CH2: the clean reference
+        FOR i := 1 TO 2 DO
+            aConfig[i].bEnable := TRUE;
+            aConfig[i].eWaveform := E_Waveform.Sine;
+            aConfig[i].fFrequency := fSENSOR_FREQUENCY;
+            aConfig[i].fAmplitude := fPRESET_AMPLITUDE;
+        END_FOR
+        aConfig[1].stModifiers.bNoise := TRUE;
+        aConfig[1].stModifiers.eNoiseType := E_NoiseType.Gaussian;
+        aConfig[1].stModifiers.fNoiseAmplitude := fSENSOR_NOISE;
+        aConfig[1].stModifiers.bSpikes := TRUE;
+        aConfig[1].stModifiers.fSpikeRate := fSENSOR_SPIKE_RATE;
+        aConfig[1].stModifiers.fSpikeMagnitude := fSENSOR_SPIKE_MAG;
+        aConfig[1].stModifiers.nSpikeWidth := nSENSOR_SPIKE_WIDTH;
+        aConfig[1].stModifiers.bDrift := TRUE;
+        aConfig[1].stModifiers.fDriftRate := fSENSOR_DRIFT_RATE;
+        aConfig[1].stModifiers.fDriftLimit := fSENSOR_DRIFT_LIMIT;
+        aConfig[1].fLimitMin := -fSENSOR_LIMIT;
+        aConfig[1].fLimitMax := fSENSOR_LIMIT;
+
+    E_Preset.FrequencySweep:
+        aConfig[1].bEnable := TRUE;
+        aConfig[1].eWaveform := E_Waveform.Sweep;
+        aConfig[1].fAmplitude := fPRESET_AMPLITUDE;
+        aConfig[1].stShape.fSweepStartHz := fSWEEP_START;
+        aConfig[1].stShape.fSweepStopHz := fSWEEP_STOP;
+        aConfig[1].stShape.fSweepTime := fSWEEP_TIME;
+        aConfig[1].stShape.eSweepType := E_SweepType.Logarithmic;
+        aConfig[1].stShape.bSweepRepeat := TRUE;
+
+    E_Preset.StepResponse:
+        aConfig[1].bEnable := TRUE;
+        aConfig[1].eWaveform := E_Waveform.Step;
+        aConfig[1].fAmplitude := fPRESET_AMPLITUDE;
+        aConfig[1].stShape.fStepDelay := fSTEP_DELAY;
+        aConfig[2].bEnable := TRUE;
+        aConfig[2].eWaveform := E_Waveform.Ramp;
+        aConfig[2].fAmplitude := fPRESET_AMPLITUDE;
+        aConfig[2].stShape.fRampDuration := fRAMP_DURATION;
+END_CASE]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Defaults" Id="{446208fc-32df-4237-80da-9a51d4cddedc}">
+      <Declaration><![CDATA[// Resets one channel to the type defaults, keeping its name
+METHOD M_Defaults
+VAR_INPUT
+    nIndex : INT;
+END_VAR
+VAR_IN_OUT
+    stConfig : ST_ChannelConfig;
+END_VAR
+VAR
+    sName : STRING(20);
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[sName := stConfig.sName;
+stConfig := stDefaultConfig;
+IF sName = '' THEN
+    stConfig.sName := CONCAT(GVL_Param.sCHANNEL_PREFIX, INT_TO_STRING(nIndex));
+ELSE
+    stConfig.sName := sName;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

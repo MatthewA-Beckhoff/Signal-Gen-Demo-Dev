@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_SelfTestSummary" Id="{8e2528f6-affd-49b0-8899-e4e6899a7547}">
+    <Declaration><![CDATA[// Result of the last self-test run
+TYPE ST_SelfTestSummary :
+STRUCT
+    aResults   : ARRAY[1..GVL_Param.nMAX_SELFTEST_RESULTS] OF ST_SelfTestResult;
+    nTests     : INT;
+    nPassed    : INT;
+    nFailed    : INT;
+    bDone      : BOOL;
+    bAllPassed : BOOL;
+END_STRUCT
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

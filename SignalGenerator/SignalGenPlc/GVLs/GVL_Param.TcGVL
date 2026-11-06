@@ -16,6 +16,8 @@ VAR_GLOBAL CONSTANT
     fTICKS_PER_SECOND  : LREAL := 10000000.0;           // task CycleTime is in 100 ns units
     fGAUSS_SIGMAS      : LREAL := 3.0;                  // Gaussian noise: this many sigma map to +/-1
     sCHANNEL_PREFIX    : STRING := 'CH';                // default channel name prefix
+    nMAX_SELFTEST_RESULTS : INT := 20;
+    fTEST_TOLERANCE    : LREAL := 1.0E-9;               // self-test: |expected - actual| must stay below this
 END_VAR]]></Declaration>
   </GVL>
 </TcPlcObject>

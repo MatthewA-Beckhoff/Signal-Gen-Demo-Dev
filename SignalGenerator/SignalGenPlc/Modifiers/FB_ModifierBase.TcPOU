@@ -1,0 +1,50 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_ModifierBase" Id="{d23937e8-c4fa-4441-b9bb-6c34abf99c3c}" SpecialFunc="None">
+    <Declaration><![CDATA[// Common base of all modifiers: owns a PRNG that is reseeded after Reset or a seed change
+FUNCTION_BLOCK ABSTRACT FB_ModifierBase IMPLEMENTS I_SignalModifier
+VAR
+    fbRandom  : FB_Random;                              // shared by the derived modifiers
+    nLastSeed : UDINT;
+    bReseed   : BOOL := TRUE;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Nothing cyclic; the channel calls Apply()]]></ST>
+    </Implementation>
+    <Method Name="Apply" Id="{bfbd8c65-53b5-43b3-bc88-0114aacb0e6d}">
+      <Declaration><![CDATA[// Every modifier provides its own distortion
+METHOD ABSTRACT Apply : LREAL
+VAR_INPUT
+    fValue : LREAL;
+    fDt    : LREAL;
+END_VAR
+VAR_IN_OUT CONSTANT
+    stCfg  : ST_ModifierConfig;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_EnsureSeeded" Id="{8558bdb6-9f2b-4873-9f6d-b4e36a0ea985}">
+      <Declaration><![CDATA[// Seeds the PRNG once after Reset or whenever the configured seed changes
+METHOD PROTECTED M_EnsureSeeded
+VAR_INPUT
+    nSeed : UDINT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF bReseed OR nSeed <> nLastSeed THEN
+    fbRandom.Seed(nSeed);
+    nLastSeed := nSeed;
+    bReseed := FALSE;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Reset" Id="{5538bfdd-ead2-4795-91fb-62f757b82449}">
+      <Declaration><![CDATA[// Default: request a reseed; stateful modifiers extend this with SUPER^.Reset()
+METHOD Reset]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bReseed := TRUE;]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

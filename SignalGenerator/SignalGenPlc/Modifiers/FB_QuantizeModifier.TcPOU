@@ -1,0 +1,39 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_QuantizeModifier" Id="{9844e155-2971-45c3-911f-7a33bf0c24e2}" SpecialFunc="None">
+    <Declaration><![CDATA[// Quantization: rounds to the nearest multiple of fQuantizeStep (ADC/DAC resolution)
+FUNCTION_BLOCK FB_QuantizeModifier EXTENDS FB_ModifierBase]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Nothing cyclic]]></ST>
+    </Implementation>
+    <Method Name="Apply" Id="{873e018e-1134-4c99-a0c7-75ad27aa557d}">
+      <Declaration><![CDATA[METHOD Apply : LREAL
+VAR_INPUT
+    fValue : LREAL;
+    fDt    : LREAL;
+END_VAR
+VAR_IN_OUT CONSTANT
+    stCfg  : ST_ModifierConfig;
+END_VAR
+VAR
+    fSteps : LREAL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT stCfg.bQuantize OR stCfg.fQuantizeStep <= 0.0 THEN
+    Apply := fValue;
+    RETURN;
+END_IF
+
+// Round half away from zero
+fSteps := fValue / stCfg.fQuantizeStep;
+IF fSteps >= 0.0 THEN
+    fSteps := DINT_TO_LREAL(TRUNC(fSteps + 0.5));
+ELSE
+    fSteps := DINT_TO_LREAL(TRUNC(fSteps - 0.5));
+END_IF
+
+Apply := fSteps * stCfg.fQuantizeStep;]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

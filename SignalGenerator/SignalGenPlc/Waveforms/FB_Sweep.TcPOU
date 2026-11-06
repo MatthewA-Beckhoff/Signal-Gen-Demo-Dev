@@ -1,0 +1,89 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Sweep" Id="{2ae1f50e-be51-4411-bf3c-587cb09a5255}" SpecialFunc="None">
+    <Declaration><![CDATA[// Sweep (chirp): sine whose frequency moves from start to stop over fSweepTime, linear or logarithmic.
+// Owns its phase, so it also publishes the instantaneous frequency through I_FrequencySource
+FUNCTION_BLOCK FB_Sweep EXTENDS FB_WaveformBase IMPLEMENTS I_FrequencySource
+VAR
+    fPhase    : LREAL;                                  // 0..1, integrated here
+    fTime     : LREAL;                                  // s into the current sweep
+    fInstFreq : LREAL;                                  // Hz
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Nothing cyclic]]></ST>
+    </Implementation>
+    <Property Name="InstantFrequency" Id="{a404f928-683f-4a10-9ecc-55e9f9766ae6}">
+      <Declaration><![CDATA[PROPERTY PUBLIC InstantFrequency : LREAL]]></Declaration>
+      <Get Name="Get" Id="{96b8edfb-26b7-4197-a6bb-88f95d9fcce2}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[InstantFrequency := fInstFreq;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="Name" Id="{6e368a0e-0352-4ff3-b83b-c7cbd7d78639}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Name : STRING(20)]]></Declaration>
+      <Get Name="Get" Id="{d8aeb576-4538-4f40-891a-2be12c29647d}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Name := 'Sweep';]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Reset" Id="{d3d9c2d6-26a8-40c7-98b7-84753b0a4a3d}">
+      <Declaration><![CDATA[// Start the sweep again from the start frequency
+METHOD Reset]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fPhase := 0.0;
+fTime := 0.0;
+fInstFreq := 0.0;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Sample" Id="{19ef0996-d520-48b3-85b7-25eefd0b5aa6}">
+      <Declaration><![CDATA[METHOD Sample : LREAL
+VAR_IN_OUT CONSTANT
+    stCtx   : ST_SampleContext;
+    stShape : ST_ShapeParams;
+END_VAR
+VAR
+    fFraction : LREAL;                                  // 0..1 progress through the sweep
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF stShape.fSweepTime > 0.0 THEN
+    fFraction := LIMIT(0.0, fTime / stShape.fSweepTime, 1.0);
+ELSE
+    fFraction := 0.0;                                   // no sweep time: stay at the start frequency
+END_IF
+
+IF stShape.eSweepType = E_SweepType.Logarithmic AND stShape.fSweepStartHz > 0.0 AND stShape.fSweepStopHz > 0.0 THEN
+    fInstFreq := stShape.fSweepStartHz * EXPT(stShape.fSweepStopHz / stShape.fSweepStartHz, fFraction);
+ELSE
+    fInstFreq := stShape.fSweepStartHz + (stShape.fSweepStopHz - stShape.fSweepStartHz) * fFraction;
+END_IF
+IF stCtx.fDt > 0.0 THEN
+    fInstFreq := LIMIT(GVL_Param.fMIN_FREQUENCY, fInstFreq, GVL_Param.fMAX_FREQ_FACTOR / stCtx.fDt);
+END_IF
+
+Sample := SIN(GVL_Param.fTWO_PI * fPhase);
+
+// Integrate the own phase and the sweep clock
+fPhase := fPhase + fInstFreq * stCtx.fDt;
+IF fPhase >= 1.0 THEN
+    fPhase := fPhase - 1.0;
+END_IF
+fTime := fTime + stCtx.fDt;
+IF stShape.fSweepTime > 0.0 AND fTime >= stShape.fSweepTime THEN
+    IF stShape.bSweepRepeat THEN
+        fTime := fTime - stShape.fSweepTime;
+    ELSE
+        fTime := stShape.fSweepTime;                    // hold at the stop frequency
+    END_IF
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

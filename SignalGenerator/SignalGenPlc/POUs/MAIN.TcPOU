@@ -6,7 +6,7 @@ VAR
     fbGenerator : FB_SignalGenerator;
 END_VAR]]></Declaration>
     <Implementation>
-      <ST><![CDATA[fbGenerator(stCmd := GVL_SigGen.stCmd, aConfig := GVL_SigGen.aConfig, aStatus := GVL_SigGen.aStatus);]]></ST>
+      <ST><![CDATA[fbGenerator(stCmd := GVL_SigGen.stCmd, aConfig := GVL_SigGen.aConfig, aStatus := GVL_SigGen.aStatus, stSelfTest := GVL_SigGen.stSelfTest);]]></ST>
     </Implementation>
   </POU>
 </TcPlcObject>

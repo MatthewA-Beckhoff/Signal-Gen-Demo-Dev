@@ -17,12 +17,25 @@ VAR_OUTPUT
 END_VAR
 VAR
     // One static instance of every waveform; the factory hands out an interface to one of them
-    fbSine     : FB_Sine;
-    fbSquare   : FB_Square;
-    fbTriangle : FB_Triangle;
-    fbSawtooth : FB_Sawtooth;
-    fbNoise    : FB_Noise;
-    fbDC       : FB_DC;
+    fbSine       : FB_Sine;
+    fbSquare     : FB_Square;
+    fbTriangle   : FB_Triangle;
+    fbSawtooth   : FB_Sawtooth;
+    fbNoise      : FB_Noise;
+    fbDC         : FB_DC;
+    fbStep       : FB_Step;
+    fbRamp       : FB_Ramp;
+    fbSweep      : FB_Sweep;
+    fbDampedSine : FB_DampedSine;
+    fbArbitrary  : FB_Arbitrary;
+
+    // Modifier chain in its fixed order
+    fbNoiseModifier    : FB_NoiseModifier;
+    fbSpikeModifier    : FB_SpikeModifier;
+    fbDriftModifier    : FB_DriftModifier;
+    fbDropoutModifier  : FB_DropoutModifier;
+    fbQuantizeModifier : FB_QuantizeModifier;
+    bModifiersLinked   : BOOL;
 
     itfWaveform   : I_Waveform;
     itfFreqSource : I_FrequencySource;                  // only valid for waveforms that own their frequency
@@ -32,21 +45,31 @@ VAR
     eActiveWaveform : E_Waveform;
     bWaveformValid  : BOOL;
 
-    eState     : E_ChannelState;
-    fEnvelope  : LREAL;                                 // soft start/stop 0..1
-    fPhaseAcc  : LREAL;                                 // 0..1
-    fNextPhase : LREAL;
+    eState       : E_ChannelState;
+    fEnvelope    : LREAL;                               // soft start/stop 0..1
+    fPhaseAcc    : LREAL;                               // 0..1
+    fNextPhase   : LREAL;
     fPhaseOffset : LREAL;                               // configured phase in turns, -1..1
-    nCycles    : UDINT;
-    stCtx      : ST_SampleContext;
-    fFrequency : LREAL;                                 // clamped configured frequency
-    fSample    : LREAL;                                 // normalized waveform value
-    fValue     : LREAL;                                 // EU
-    bActive    : BOOL;                                  // run request AND channel enabled
-    i          : INT;
+    nCycles      : UDINT;
+    stCtx        : ST_SampleContext;
+    fFrequency   : LREAL;                               // clamped configured frequency
+    fSample      : LREAL;                               // normalized waveform value
+    fValue       : LREAL;                               // EU
+    bActive      : BOOL;                                // run request AND channel enabled
+    i            : INT;
 END_VAR]]></Declaration>
     <Implementation>
-      <ST><![CDATA[// --- Waveform selection (factory); reset the new waveform on a change ---
+      <ST><![CDATA[// --- Modifier chain: noise, spikes, drift, dropout, quantization (limits stay in the channel, last) ---
+IF NOT bModifiersLinked THEN
+    aModifiers[1] := fbNoiseModifier;
+    aModifiers[2] := fbSpikeModifier;
+    aModifiers[3] := fbDriftModifier;
+    aModifiers[4] := fbDropoutModifier;
+    aModifiers[5] := fbQuantizeModifier;
+    bModifiersLinked := TRUE;
+END_IF
+
+// --- Waveform selection (factory); reset the new waveform on a change ---
 IF NOT bWaveformValid OR stConfig.eWaveform <> eActiveWaveform THEN
     itfWaveform := M_SelectWaveform(stConfig.eWaveform);
     eActiveWaveform := stConfig.eWaveform;
@@ -195,14 +218,19 @@ VAR_INPUT
 END_VAR]]></Declaration>
       <Implementation>
         <ST><![CDATA[CASE eWaveform OF
-    E_Waveform.Sine:     M_SelectWaveform := fbSine;
-    E_Waveform.Square:   M_SelectWaveform := fbSquare;
-    E_Waveform.Triangle: M_SelectWaveform := fbTriangle;
-    E_Waveform.Sawtooth: M_SelectWaveform := fbSawtooth;
-    E_Waveform.Noise:    M_SelectWaveform := fbNoise;
-    E_Waveform.DC:       M_SelectWaveform := fbDC;
+    E_Waveform.Sine:       M_SelectWaveform := fbSine;
+    E_Waveform.Square:     M_SelectWaveform := fbSquare;
+    E_Waveform.Triangle:   M_SelectWaveform := fbTriangle;
+    E_Waveform.Sawtooth:   M_SelectWaveform := fbSawtooth;
+    E_Waveform.Noise:      M_SelectWaveform := fbNoise;
+    E_Waveform.DC:         M_SelectWaveform := fbDC;
+    E_Waveform.Step:       M_SelectWaveform := fbStep;
+    E_Waveform.Ramp:       M_SelectWaveform := fbRamp;
+    E_Waveform.Sweep:      M_SelectWaveform := fbSweep;
+    E_Waveform.DampedSine: M_SelectWaveform := fbDampedSine;
+    E_Waveform.Arbitrary:  M_SelectWaveform := fbArbitrary;
 ELSE
-    M_SelectWaveform := 0;                              // not built yet: the channel outputs 0
+    M_SelectWaveform := 0;                              // unknown value: the channel outputs 0
 END_CASE]]></ST>
       </Implementation>
     </Method>

@@ -4,13 +4,16 @@
     <Declaration><![CDATA[// Owns the 8 channels and their outputs, reads dt from the task, handles the global commands
 FUNCTION_BLOCK FB_SignalGenerator
 VAR_IN_OUT
-    stCmd   : ST_GeneratorCommands;
-    aConfig : ARRAY[1..GVL_Param.nCHANNELS] OF ST_ChannelConfig;
-    aStatus : ARRAY[1..GVL_Param.nCHANNELS] OF ST_ChannelStatus;
+    stCmd      : ST_GeneratorCommands;
+    aConfig    : ARRAY[1..GVL_Param.nCHANNELS] OF ST_ChannelConfig;
+    aStatus    : ARRAY[1..GVL_Param.nCHANNELS] OF ST_ChannelStatus;
+    stSelfTest : ST_SelfTestSummary;
 END_VAR
 VAR
     aChannels    : ARRAY[1..GVL_Param.nCHANNELS] OF FB_SignalChannel;
     aOutputs     : ARRAY[1..GVL_Param.nCHANNELS] OF FB_SimulatedAnalogOutput;
+    fbPresets    : FB_PresetLibrary;
+    fbSelfTest   : FB_SelfTest;
     bInitialized : BOOL;
     fDt          : LREAL := GVL_Param.fDEFAULT_DT;      // s, from the task info
     nCycleTicks  : UDINT;                               // 100 ns
@@ -43,14 +46,12 @@ IF stCmd.bSync THEN
 END_IF
 
 IF stCmd.bApplyPreset THEN
-    // Preset library follows in Phase 3
+    fbPresets.Apply(ePreset := stCmd.ePreset, aConfig := aConfig);
     stCmd.bApplyPreset := FALSE;
 END_IF
 
-IF stCmd.bRunSelfTest THEN
-    // Self-test follows in Phase 3
-    stCmd.bRunSelfTest := FALSE;
-END_IF
+fbSelfTest(bRun := stCmd.bRunSelfTest, stSummary := stSelfTest);
+stCmd.bRunSelfTest := FALSE;
 
 // --- Channels ---
 FOR i := 1 TO GVL_Param.nCHANNELS DO

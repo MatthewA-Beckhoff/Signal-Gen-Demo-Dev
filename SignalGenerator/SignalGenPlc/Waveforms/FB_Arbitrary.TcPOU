@@ -1,0 +1,50 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Arbitrary" Id="{3badef54-8f67-4c9e-91b5-ca359d65cb63}" SpecialFunc="None">
+    <Declaration><![CDATA[// Arbitrary: linear interpolation through nPointCount table points spread over one period (periodic)
+FUNCTION_BLOCK FB_Arbitrary EXTENDS FB_WaveformBase]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Nothing cyclic]]></ST>
+    </Implementation>
+    <Property Name="Name" Id="{d7f2d191-89c9-4a13-9a06-a72cdcb3b753}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Name : STRING(20)]]></Declaration>
+      <Get Name="Get" Id="{e5fe7826-b17a-46be-8766-9a3f88e40c5c}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Name := 'Table';]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Sample" Id="{4c2c9fc1-2bad-4443-8dcd-dc442bf78bd3}">
+      <Declaration><![CDATA[METHOD Sample : LREAL
+VAR_IN_OUT CONSTANT
+    stCtx   : ST_SampleContext;
+    stShape : ST_ShapeParams;
+END_VAR
+VAR
+    nCount : INT;
+    nIdx   : INT;
+    nNext  : INT;
+    fPos   : LREAL;                                     // position in table segments
+    fFrac  : LREAL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nCount := LIMIT(0, stShape.nPointCount, GVL_Param.nMAX_TABLE_POINTS);
+
+IF nCount = 0 THEN
+    Sample := 0.0;
+ELSIF nCount = 1 THEN
+    Sample := stShape.aPoints[0];
+ELSE
+    fPos := stCtx.fPhase * INT_TO_LREAL(nCount);
+    nIdx := LIMIT(0, DINT_TO_INT(TRUNC(fPos)), nCount - 1);
+    fFrac := fPos - INT_TO_LREAL(nIdx);
+    nNext := (nIdx + 1) MOD nCount;                     // the last segment returns to the first point
+    Sample := stShape.aPoints[nIdx] + (stShape.aPoints[nNext] - stShape.aPoints[nIdx]) * fFrac;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>
