@@ -175,8 +175,12 @@ code,.mono{font-family:var(--mono)}
 .space .dir{opacity:0;transition:opacity .4s}
 .space .dir.on{opacity:1}
 .space .lg text{font-size:14px;fill:var(--muted);font-weight:400}
-.space .vec{font-family:var(--mono);font-size:16px;background:#1E1F22;color:#E6E6E6;border-radius:8px;padding:12px 14px;min-height:92px;white-space:pre-wrap;line-height:1.45}
+.space .vec{font-family:var(--mono);font-size:15px;background:#1E1F22;color:#E6E6E6;border-radius:8px;padding:12px 14px;min-height:206px;white-space:pre-wrap;line-height:1.35}
 .space .vec b{color:#FF8A8F}
+.space .vec i{font-style:normal;color:#FF8A8F}
+.space .vec .dim{color:#9AA0A6}
+.lrow.seen .n{background:var(--muted)}
+.lrow.seen h4,.lrow.seen p{color:var(--muted)}
 .space .cards{display:grid;gap:12px;margin-top:14px}
 .space .cards .card{padding:12px 20px}
 .space .cards .card h3{font-size:21px;margin-bottom:2px}
@@ -525,15 +529,42 @@ The cost tile shows how cheap a single message is. Costs come from the volume: a
     <div>
       <div class="vec" id="spVec">hover a token…</div>
       <div class="cards">
-        <div class="card"><h3>Letters in, numbers out</h3><p>Each token becomes a long list of numbers (a vector). The model computes with those, never with the letters.</p></div>
+        <div class="card"><h3>Letters in, numbers out</h3><p>Each token becomes a long list of numbers (a vector), each one a score on some aspect of meaning. The model computes with those, never with the letters.</p></div>
         <div class="card"><h3>Close means related</h3><p>Tokens that appear in similar places end up close together: sine next to square, EL3004 next to EL1008.</p></div>
         <div class="card blue"><h3>Directions mean relationships</h3><p>sine → FB_Sine is the same arrow as square → FB_Square. That is how it follows <i>your</i> naming pattern for a waveform it has never seen.</p></div>
       </div>
     </div>
   </div>
-  <aside class="notes">Hover sine, then EL3004, then Monday: the numbers change, the dashed lines show the three nearest neighbours. Point out that the everyday words sit far away from the PLC words.
+  <aside class="notes">Before hovering, read the dark box: example dimensions such as "signal / waveform", "PLC code", "Beckhoff hardware". Each token gets a score on each one.
+Hover sine, then FUNCTION_BLOCK, then EL3004, then Monday: the scores change (sine is high on waveform, FUNCTION_BLOCK on PLC code, EL3004 on hardware, Monday on everyday life), and the dashed lines show the three nearest neighbours. Point out that the everyday words sit far away from the PLC words.
+Be honest about the labels: real models learn their thousands of dimensions on their own, and most have no human-readable name. Researchers do find directions that line up with ideas like "is code" or "is German"; the named ones here stand in for those.
 Press → (or "Show a direction"): four parallel arrows, waveform to its function block. In this space a relationship is a direction, and the same direction holds for a waveform the model has never seen in our project. That is what "follow the existing patterns" in the Phase 6 prompt relies on.
-Keep it to two minutes; the positions and numbers are made up, the idea is real (embeddings). Then on to the chat slide: how these tokens travel back and forth.</aside>
+Keep it to about a minute and a half; the positions and numbers are made up, the idea is real (embeddings). Next slide: what happens to these vectors after this.</aside>
+</section>
+
+<!-- ============================== 9 AFTER THE MEANING SPACE ============================== -->
+<section class="slide" data-section="How LLMs work" data-title="From vectors to the next token" data-plan="14">
+  <h2>After the meaning space: how the next token is made</h2>
+  <div class="cols" style="grid-template-columns:1.4fr 1fr;gap:48px">
+    <div>
+      <div class="lrow seen"><div class="n">1</div><div><h4>Tokenize</h4><p>Text is cut into tokens.</p></div></div>
+      <div class="lrow seen"><div class="n">2</div><div><h4>Embed</h4><p>Each token becomes a vector: its point in the meaning space.</p></div></div>
+      <div class="lrow step" data-step="1"><div class="n">3</div><div><h4>Attention: context shapes meaning</h4><p>Each token looks at the tokens before it and adjusts its vector. "Square" after "FB_" and "duty cycle" means the waveform, not the shape.</p></div></div>
+      <div class="lrow step" data-step="2"><div class="n">4</div><div><h4>Many layers</h4><p>Attention and a learned network, repeated dozens of times. What the model learned in training sits in these weights.</p></div></div>
+      <div class="lrow alt step" data-step="3"><div class="n">5</div><div><h4>Score every possible token</h4><p>The last vector is compared with the whole vocabulary: a probability for each of tens of thousands of tokens.</p></div></div>
+      <div class="lrow alt step" data-step="4"><div class="n">6</div><div><h4>Pick one, append, repeat</h4><p>Usually a likely one, with a little randomness: the step you clicked through earlier. Then the whole pass runs again for the next token.</p></div></div>
+    </div>
+    <div style="display:grid;gap:18px;align-content:start">
+      <div class="card blue step" data-step="5"><h3>Training: once, before release</h3><p>The weights are tuned on huge amounts of text and code until the predictions are good, then refined to follow instructions and use tools.</p></div>
+      <div class="card step" data-step="5"><h3>Using it: every request</h3><p>The weights are frozen. Nothing is learned from your chat; only the context changes. That's why CLAUDE.md and a good prompt matter.</p></div>
+    </div>
+  </div>
+  <aside class="notes">One minute, no maths. Rows 1 and 2 are the last three slides. Press → for each of the rest.
+3, attention: this is the "transformer" people talk about. Every token reads the earlier ones, so a word means different things in different contexts. It is also why a longer context costs more: each new token looks back at everything before it.
+4, layers: the knowledge is not a database; it is spread across billions of weights in these layers.
+5 and 6 bring us back to the next-token slide: a probability for every token, pick one, append it, run the whole thing again.
+Last →, the two cards: training happens once and is the expensive part. At work, the model learns nothing from us, so everything it knows about our project has to be in the context. That's the next slides.
+Q&amp;A only: whether chats are used for future training depends on the account's data settings; within a session, nothing is learned.</aside>
 </section>
 
 <!-- ============================== 9 A CHAT, TURN BY TURN ============================== -->
@@ -1590,7 +1621,13 @@ document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click"
   Object.keys(NAMES).forEach(k => { lg.appendChild(el("circle", { cx: lx + 6, cy: 506, r: 6, fill: COL[k] })); const t = el("text", { x: lx + 18, y: 511 }); t.textContent = NAMES[k]; lg.appendChild(t); lx += 30 + NAMES[k].length * 7.6; });
   svg.appendChild(lg);
   function hash(s){ let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; }
-  function vector(name){ let h = hash(name); const out = []; for (let i = 0; i < 7; i++) { h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; const v = (h % 2000) / 1000 - 1; out.push((v < 0 ? "" : " ") + v.toFixed(2)); } return out; }
+  // Illustrative named dimensions: a base score per group, a little per-token jitter, and a few hand-set overrides.
+  const DIMS = ["signal / waveform", "PLC code", "Beckhoff hardware", "time & frequency", "everyday life"];
+  const BASE = { w: [.92, .25, .08, .70, .06], b: [.80, .92, .12, .45, .02], k: [.08, .95, .18, .10, .03], h: [.18, .35, .95, .12, .05], e: [.03, .02, .03, .35, .92] };
+  const OVR = { frequency: { 3: .97 }, Hz: { 0: .55, 3: .95 }, noise: { 4: .30 }, Monday: { 3: .80 }, holiday: { 3: .70 }, EtherCAT: { 1: .45 }, terminal: { 4: .25 } };
+  const INTRO = "Dimensions we could name, e.g.:\n" + DIMS.map(d => "  · " + d).join("\n") + "\n  <span class=\"dim\">… + thousands more, mostly unnamed</span>\n\nhover a token to see its scores";
+  function dims(name, g){ let h = hash(name); return BASE[g].map((b, i) => { h = Math.imul(h ^ (h >>> 15), 2246822519) >>> 0; const v = OVR[name] && OVR[name][i] !== undefined ? OVR[name][i] : b + ((h % 100) / 100 - .5) * .12; return Math.min(.99, Math.max(.01, v)); }); }
+  vec.innerHTML = INTRO;
   P.forEach(p => {
     const g = el("g", { class: "pt" });
     g.appendChild(el("circle", { cx: X(p[1]), cy: Y(p[2]), r: 16, fill: "transparent" }));
@@ -1603,11 +1640,13 @@ document.querySelectorAll("[data-copy]").forEach(b => b.addEventListener("click"
     svg.querySelectorAll(".pt").forEach(g => g.classList.toggle("sel", g.querySelector("text").textContent === p[0]));
     const nn = P.filter(q => q !== p).map(q => [q, Math.hypot(q[1] - p[1], q[2] - p[2])]).sort((a, b) => a[1] - b[1]).slice(0, 3);
     nn.forEach(([q], i) => { const l = lines[i]; l.setAttribute("x1", X(p[1])); l.setAttribute("y1", Y(p[2])); l.setAttribute("x2", X(q[1])); l.setAttribute("y2", Y(q[2])); l.classList.add("on"); });
-    vec.innerHTML = "<b>" + p[0] + "</b>  →  [" + vector(p[0]).join(",") + ", … a few thousand more ]\nnearest: " + nn.map(([q]) => q[0]).join(", ");
+    const d = dims(p[0], p[3]);
+    vec.innerHTML = "<b>" + p[0] + "</b>  →  a vector\n" + d.map((v, i) => "  " + DIMS[i].padEnd(18) + v.toFixed(2) + " <i>" + "█".repeat(Math.max(1, Math.round(v * 10))) + "</i>").join("\n")
+      + "\n  <span class=\"dim\">… + thousands more, mostly unnamed</span>\nnearest: " + nn.map(([q]) => q[0]).join(", ");
   }
   const dir = on => dirs.classList.toggle("on", on);
   document.getElementById("spDir").onclick = () => { dir(true); slide._step = 1; };
-  document.getElementById("spReset").onclick = () => { dir(false); slide._step = 0; lines.forEach(l => l.classList.remove("on")); svg.querySelectorAll(".pt").forEach(g => g.classList.remove("sel")); vec.textContent = "hover a token…"; };
+  document.getElementById("spReset").onclick = () => { dir(false); slide._step = 0; lines.forEach(l => l.classList.remove("on")); svg.querySelectorAll(".pt").forEach(g => g.classList.remove("sel")); vec.innerHTML = INTRO; };
   slide.addEventListener("step", e => dir(e.detail >= 1));
 })();
 

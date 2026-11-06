@@ -50,16 +50,16 @@ Make the terminal font large (at least 16 pt).
 |---|---|---|---|
 | 0:00 | 1 | Welcome | |
 | 0:02 | 2 | Terminal: `Read docs/PLAN.md and execute Phase 1.` Let the room watch the PLC tree appear for 2–3 minutes, then back to the slides. | none |
-| 0:05–1:02 | 3–31 | Concepts, cost, best practice. Glance at the terminal at the section breaks. | |
-| 1:02 | 32–33 | Live build overview | |
-| 1:04 | 34 | Review Phase 1: PLC tree, `I_Waveform`, `M_SelectWaveform`, `git log --oneline`, `/usage` | |
-| 1:09 | 35 | `Execute Phase 2.` When it asks, approve activation and the writes. After activation it logs the IDE in: switch to TcXaeShell, expand `aStatus[1]` in `GVL_SigGen` and let the room watch the values change as the writes land. When the table appears, open Scope and start recording. | activate, HMI write (preset), ADS writes |
-| 1:17 | 36 | `Execute Phase 3.` In Scope, apply *Noisy sensor* when it is done. | activate, ADS writes |
-| 1:29 | 37 | `Execute Phase 4.` At the end, show LiveView: change a frequency on the Overview, pick channel 3 on the Channel page. | activate, symbol mapping request, HMI writes |
-| 1:37 | 38 | `Execute Phase 5.` Show `docs/USER_GUIDE.md` (Markdown preview) and the Help page in LiveView. | none expected |
-| 1:43 | 39 | Copy the Phase 6 prompt from the slide. At the end: `git diff --stat HEAD~1`, LiveView Channel page (channel 7), Scope. | activate, HMI writes |
-| 1:53 | 40 | Recap: fill in the numbers (see below) | |
-| 1:57 | 41 | Takeaways, Q&A | |
+| 0:05–1:02 | 3–32 | Concepts, cost, best practice. Glance at the terminal at the section breaks. | |
+| 1:02 | 33–34 | Live build overview | |
+| 1:04 | 35 | Review Phase 1: PLC tree, `I_Waveform`, `M_SelectWaveform`, `git log --oneline`, `/usage` | |
+| 1:09 | 36 | `Execute Phase 2.` When it asks, approve activation and the writes. After activation it logs the IDE in: switch to TcXaeShell, expand `aStatus[1]` in `GVL_SigGen` and let the room watch the values change as the writes land. When the table appears, open Scope and start recording. | activate, HMI write (preset), ADS writes |
+| 1:17 | 37 | `Execute Phase 3.` In Scope, apply *Noisy sensor* when it is done. | activate, ADS writes |
+| 1:29 | 38 | `Execute Phase 4.` At the end, show LiveView: change a frequency on the Overview, pick channel 3 on the Channel page. | activate, symbol mapping request, HMI writes |
+| 1:37 | 39 | `Execute Phase 5.` Show `docs/USER_GUIDE.md` (Markdown preview) and the Help page in LiveView. | none expected |
+| 1:43 | 40 | Copy the Phase 6 prompt from the slide. At the end: `git diff --stat HEAD~1`, LiveView Channel page (channel 7), Scope. | activate, HMI writes |
+| 1:53 | 41 | Recap: fill in the numbers (see below) | |
+| 1:57 | 42 | Takeaways, Q&A | |
 
 The presenter window's timer shows the planned clock time for each slide; a phase timer starts with the **Start**
 button on each phase slide.
@@ -75,7 +75,7 @@ button on each phase slide.
 | LiveView shows no values | PLC not running, or Phase 4 hasn't mapped the symbols yet. |
 | Claude asks for something unexpected | Read it out loud and decide. Saying no is part of the demo. |
 
-## Recap numbers (slide 40)
+## Recap numbers (slide 41)
 
 - Wall-clock time: from the Phase 1 prompt to the end of Phase 6.
 - Tokens and API-equivalent cost: `/usage` in Claude Code.
