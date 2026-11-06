@@ -1,0 +1,12 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_Hmi" Id="{3c66a6c4-6457-4337-8416-0b19b4d7804e}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+// HMI channel editor: the Channel page edits one channel through stEdit
+VAR_GLOBAL
+    nSelectedChannel : INT := 1;                        // 1..8
+    stEdit           : ST_ChannelConfig;                // working copy of aConfig[nSelectedChannel]
+    stEditStatus     : ST_ChannelStatus;                // live status of the selected channel
+END_VAR]]></Declaration>
+  </GVL>
+</TcPlcObject>

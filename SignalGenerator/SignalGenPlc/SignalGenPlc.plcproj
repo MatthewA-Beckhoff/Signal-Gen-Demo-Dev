@@ -18,6 +18,9 @@
     <LibraryReferences>{6497a191-6f9e-4f9a-82e0-1a888c2fb112}</LibraryReferences>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="Core\FB_HmiChannelEditor.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="Core\FB_PresetLibrary.TcPOU">
       <SubType>Code</SubType>
     </Compile>
@@ -76,6 +79,9 @@
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="DUTs\ST_ShapeParams.TcDUT">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="GVLs\GVL_Hmi.TcGVL">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="GVLs\GVL_Param.TcGVL">

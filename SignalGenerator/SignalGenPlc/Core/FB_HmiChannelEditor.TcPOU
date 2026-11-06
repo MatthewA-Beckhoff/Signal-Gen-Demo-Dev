@@ -1,0 +1,45 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_HmiChannelEditor" Id="{653eeaf2-d295-4f51-ab72-c01c3e105bf5}" SpecialFunc="None">
+    <Declaration><![CDATA[// Keeps the HMI's working copy (stEdit) and the selected channel's configuration in sync:
+// a new selection loads stEdit, an HMI edit writes back, a change from elsewhere (preset) refreshes stEdit
+FUNCTION_BLOCK FB_HmiChannelEditor
+VAR_IN_OUT
+    nSelectedChannel : INT;
+    stEdit           : ST_ChannelConfig;
+    stEditStatus     : ST_ChannelStatus;
+    aConfig          : ARRAY[1..GVL_Param.nCHANNELS] OF ST_ChannelConfig;
+    aStatus          : ARRAY[1..GVL_Param.nCHANNELS] OF ST_ChannelStatus;
+END_VAR
+VAR
+    nLastChannel   : INT;                               // 0 until the first load
+    stLastSynced   : ST_ChannelConfig;                  // what both sides agreed on last cycle
+    bEditChanged   : BOOL;
+    bConfigChanged : BOOL;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[nSelectedChannel := LIMIT(1, nSelectedChannel, GVL_Param.nCHANNELS);
+
+IF nSelectedChannel <> nLastChannel THEN
+    // Selection changed: load the working copy
+    stEdit := aConfig[nSelectedChannel];
+    stLastSynced := stEdit;
+    nLastChannel := nSelectedChannel;
+ELSE
+    bEditChanged := MEMCMP(ADR(stEdit), ADR(stLastSynced), SIZEOF(stEdit)) <> 0;
+    bConfigChanged := MEMCMP(ADR(aConfig[nSelectedChannel]), ADR(stLastSynced), SIZEOF(stLastSynced)) <> 0;
+    IF bEditChanged THEN
+        // The HMI edited the working copy: write it back (an HMI edit wins over a simultaneous change)
+        aConfig[nSelectedChannel] := stEdit;
+        stLastSynced := stEdit;
+    ELSIF bConfigChanged THEN
+        // Changed elsewhere, e.g. by a preset or the Overview page: refresh the working copy
+        stEdit := aConfig[nSelectedChannel];
+        stLastSynced := stEdit;
+    END_IF
+END_IF
+
+stEditStatus := aStatus[nSelectedChannel];]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>
