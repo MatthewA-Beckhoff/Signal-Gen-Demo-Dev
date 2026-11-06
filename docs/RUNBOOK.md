@@ -10,6 +10,8 @@ Slides: `presentation/LLM_Development_with_Claude.html` (keys: **P** presenter w
       (`git tag -l "checkpoint/*"` lists six).
 - [ ] `.claude/settings.json` = `setup/claude-settings.proposed.json`. Delete `.claude/settings.local.json`:
       it holds "don't ask again" approvals from rehearsals, so activation would no longer prompt on stage.
+- [ ] One restore tested end to end, from the dry-run branch (`dryrun-2`, a throwaway branch):
+      `./scripts/Restore-Checkpoint.ps1 -Tag checkpoint/phase-3 -Activate`. The PLC runs and LiveView shows values.
 - [ ] Claude Code is logged in to the Max plan (`/status`).
 - [ ] Scope configuration `scope/SignalGenerator.tcscopex` is in the repo and opens.
 

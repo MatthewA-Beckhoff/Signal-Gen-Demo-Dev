@@ -5,7 +5,8 @@
 .DESCRIPTION
     Fallback for the live demo when a phase overruns or fails:
       1. closes the open solution in TcXaeShell without saving,
-      2. restores SignalGenerator/, SignalGeneratorHMI/ (and docs/USER_GUIDE.md, scope/ if the tag has them)
+      2. restores SignalGenerator/, SignalGeneratorHMI/, the HMI page generator and symbol list (Phase 6 edits both)
+         (and docs/USER_GUIDE.md, scope/ if the tag has them)
          from the tag and removes untracked files in those folders (ignored files such as Packages/ stay),
       3. commits the restored state on the current branch,
       4. reopens the solution and waits for the HMI engineering server,
@@ -40,7 +41,7 @@ try {
     $dte.Solution.Close($false)
     Start-Sleep -Seconds 3
 
-    $paths = @('SignalGenerator', 'SignalGeneratorHMI')
+    $paths = @('SignalGenerator', 'SignalGeneratorHMI', 'scripts/Build-HmiPages.ps1', 'setup/hmi-symbols.json')
     foreach ($optional in 'docs/USER_GUIDE.md', 'scope') {
         git cat-file -e "${Tag}:$optional" 2>$null
         if ($LASTEXITCODE -eq 0) { $paths += $optional }

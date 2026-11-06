@@ -43,7 +43,7 @@ A generator also makes Phase 6 small: one list entry and three rows for the new 
    `--McpServer:AllowWriteOperations=true --McpServer:RequireExplicitWriteConfirmation=true --McpServer:EnableWriteAuditLog=true
    --McpServer:ValidateWriteValues=true --McpServer:MaxWritesPerMinute=60` (plus `AllowReadOperations`, audit log path).
    Environment variables do not work; the section is `McpServer`, passed as arguments.
-5. Target clean: TwinCAT restarted in Config mode, so no earlier program or persistent data is running.
+5. Target clean: TwinCAT restarted in Config mode, so no earlier program or persistent data is running. Delete `%ProgramData%\Beckhoff\TwinCAT\3.1\Boot\Plc\Port_851.bootdata` as well, otherwise the rehearsal's persistent `aConfig` is loaded into the new program.
 6. Claude Code started fresh in the repo root; `/mcp` shows sysman-mcp, ads-mcp, infosys-search, hmi-designer, hmi-server connected.
 7. TwinCAT Scope configuration `scope/SignalGenerator.tcscopex` ready (8 channels, see SPEC §9).
 8. LiveView open in a browser tab (1920×1080); it shows the empty pages until Phase 4.
@@ -56,7 +56,7 @@ A generator also makes Phase 6 small: one list entry and three rows for the new 
 **Prompt:** `Read docs/PLAN.md and execute Phase 1.`
 
 ### 1.1 Project and task
-- Create PLC project **`SignalGenPlc`** (sysman `create_plc_project`).
+- Create PLC project **`SignalGenPlc`** (sysman `create_plc_project`). The new project has `BootProjectAutostart = false`; set it with sysman `write_treeitem` on the PLC node (itemtype 56): `path` `PlcProjectDef.BootProjectAutostart`, `value` `true`. Without it the activation loads no application and the IDE login asks for a download.
 - Put `PlcTask` on isolated core 2 at **250 µs** with sysman `write_treeitem` (times in 100 ns), in this order:
   1. Real-Time item (`find_treeitems` scope `TIRS`): `ItemSettings.affinity` = `4` (core 2).
   2. Same item: read `path` `RTimeSetDef.CPUs`, then write it back as an `info` block with `BaseTime` = `2500`
@@ -159,7 +159,7 @@ Create interface methods and properties with `Add-TcPlcMember` (sysman can't), t
 
 **Prompt:** `Execute Phase 2.`
 
-1. Before activating, check `SignalGenerator/SignalGenPlc/PlcTask.TcTTO`: `<CycleTime>` (µs) must be 250. If not, fix it
+1. Before activating, check that the PLC node has `PlcProjectDef.BootProjectAutostart = true` (sysman `read_treeitem`) and that `SignalGenerator/SignalGenPlc/PlcTask.TcTTO` has `<CycleTime>` (µs) 250. If not, fix it
    in the file (presenter-approved hand edit). A stale value makes activation fail with
    "build for platform 'TwinCAT RT (x64)' failed" while `plc_build` still reports success.
    Then activate the configuration and restart in RUN (sysman `activate`, `restart_in_run: true`); this needs approval.
