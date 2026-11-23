@@ -77,7 +77,7 @@ button on each phase slide.
 | LiveView shows no values | PLC not running, or Phase 4 hasn't mapped the symbols yet. |
 | Claude asks for something unexpected | Read it out loud and decide. Saying no is part of the demo. |
 
-## Recap numbers (slide 41)
+## Recap numbers (slide 45)
 
 - Wall-clock time: from the Phase 1 prompt to the end of Phase 6.
 - Tokens and API-equivalent cost: `/usage` in Claude Code.
