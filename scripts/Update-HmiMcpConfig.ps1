@@ -67,7 +67,9 @@ if (-not $mcpProcs) { throw 'No HMI MCP server process found. Open the HMI proje
 
 $found = @{}
 foreach ($proc in $mcpProcs) {
-    $mainPy = [regex]::Match($proc.CommandLine, '"([^"]*main\.py)"').Groups[1].Value
+    # Windows only quotes the path when it contains a space.
+    $mainMatch = [regex]::Match($proc.CommandLine, '"([^"]*main\.py)"|(\S+main\.py)')
+    $mainPy = if ($mainMatch.Groups[1].Success) { $mainMatch.Groups[1].Value } else { $mainMatch.Groups[2].Value }
     $fullPath = if ($mainPy) { [IO.Path]::GetFullPath($mainPy) } else { '' }
     if (-not $fullPath.StartsWith($repo, [StringComparison]::OrdinalIgnoreCase)) {
         Write-Verbose "Skipping PID $($proc.ProcessId): not in this repo ($fullPath)"

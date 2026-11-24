@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Triangle" Id="{4fd219c8-fb62-4b16-86db-6e32331f2c7c}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_Triangle
+VAR_INPUT
+END_VAR
+VAR_OUTPUT
+END_VAR
+VAR
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Sample" Id="{997fb12c-75a9-43e0-aa93-e3a9c12959c4}">
+      <Declaration><![CDATA[METHOD Sample : LREAL
+VAR_INPUT
+	fPhase : LREAL;  // 0..1
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF fPhase < 0.25 THEN
+	Sample := 4.0 * fPhase;
+ELSIF fPhase < 0.75 THEN
+	Sample := 2.0 - 4.0 * fPhase
+ELSE
+	Sample := 4.0 * fPhase - 4.0;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>
