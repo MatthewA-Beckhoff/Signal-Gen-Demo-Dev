@@ -1,0 +1,250 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_BuildingController" Id="{7a7f23f3-895b-41e0-9aa2-62f4838f5d8c}" SpecialFunc="None">
+    <Declaration><![CDATA[// Owns the hall calls and the fire recall, runs all cars, and asks the strategies for assignments and parking.
+// Call once per cycle.
+FUNCTION_BLOCK FB_BuildingController
+VAR_INPUT
+	fCycle         : LREAL;  // s
+	bFireAlarm     : BOOL;
+	nAlarmFloor    : INT;
+	bPoolOpen      : BOOL;   // floor 2, for the parking weights
+	bParkingOff    : BOOL;   // idle cars stay where they are
+END_VAR
+VAR_OUTPUT
+	aHallUp        : ARRAY[1..GVL_Const.nFloors] OF ST_HallCall;
+	aHallDown      : ARRAY[1..GVL_Const.nFloors] OF ST_HallCall;
+	aSnapshots     : ARRAY[1..GVL_Const.nCars] OF ST_CarSnapshot;
+	anParkFloor    : ARRAY[1..GVL_Const.nCars] OF INT; // 0 = not idle
+	bFireRecall    : BOOL;
+	nRecallFloor   : INT;       // 0 = no recall
+	eRecallRefusal : E_Refusal; // last recall reset, shown for a short time
+	bStartPlanned  : BOOL;      // for one cycle after the start: anParkFloor holds the start positions
+	bReady         : BOOL;      // accepts calls
+END_VAR
+VAR
+	refCars        : REFERENCE TO ARRAY[1..GVL_Const.nCars] OF FB_CarController;
+	refParams      : REFERENCE TO ST_Parameters;
+	itfDispatcher  : I_DispatchStrategy;
+	itfParking     : I_ParkingStrategy;
+	itfLog         : I_EventSink;
+	fRefusalTime   : LREAL;
+	nFloor         : INT;
+	i              : INT;
+	f              : INT;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF NOT __ISVALIDREF(refCars) OR NOT __ISVALIDREF(refParams) OR itfLog = 0 OR itfDispatcher = 0 OR itfParking = 0 THEN
+	bReady := FALSE;
+	RETURN;
+END_IF
+
+// Start: plan the positions of four idle cars first, then accept calls.
+IF NOT bReady THEN
+	IF bStartPlanned THEN
+		bStartPlanned := FALSE;
+		bReady := TRUE;
+	ELSE
+		FOR i := 1 TO GVL_Const.nCars DO
+			refCars[i].M_GetSnapshot(aSnapshots[i]);
+			aSnapshots[i].bIdle := TRUE;
+		END_FOR
+		bStartPlanned := itfParking.M_Plan(aSnapshots, anParkFloor, bPoolOpen);
+		RETURN;
+	END_IF
+END_IF
+
+// Fire recall: the floor is fixed when the recall starts, and only M_ResetRecall ends it.
+IF bFireAlarm AND NOT bFireRecall THEN
+	bFireRecall := TRUE;
+	nRecallFloor := SEL(nAlarmFloor = GVL_Const.nLobby, GVL_Const.nLobby, GVL_Const.nAlternateRecall);
+	itfLog.M_Log(E_EventCode.RecallStarted, 0, nRecallFloor, nAlarmFloor);
+	M_CancelCalls(FALSE);
+END_IF
+fRefusalTime := MAX(0, fRefusalTime - fCycle);
+IF fRefusalTime = 0 THEN
+	eRecallRefusal := E_Refusal.None;
+END_IF
+
+// Cars
+FOR i := 1 TO GVL_Const.nCars DO
+	FOR f := 1 TO GVL_Const.nFloors DO
+		refCars[i].abHallUp[f] := aHallUp[f].bActive AND aHallUp[f].nCar = i;
+		refCars[i].abHallDown[f] := aHallDown[f].bActive AND aHallDown[f].nCar = i;
+	END_FOR
+	refCars[i](
+		fCycle := fCycle,
+		bFireRecall := bFireRecall,
+		nRecallFloor := nRecallFloor,
+		nParkFloor := SEL(bParkingOff, anParkFloor[i], 0));
+
+	nFloor := refCars[i].nFloor;
+	IF refCars[i].bServedUp THEN
+		aHallUp[nFloor].bActive := FALSE;
+		aHallUp[nFloor].nCar := 0;
+	END_IF
+	IF refCars[i].bServedDown THEN
+		aHallDown[nFloor].bActive := FALSE;
+		aHallDown[nFloor].nCar := 0;
+	END_IF
+	refCars[i].M_GetSnapshot(aSnapshots[i]);
+END_FOR
+
+// Hall calls and parking
+FOR f := 1 TO GVL_Const.nFloors DO
+	IF aHallUp[f].bActive THEN
+		aHallUp[f].fWait := aHallUp[f].fWait + fCycle;
+	END_IF
+	IF aHallDown[f].bActive THEN
+		aHallDown[f].fWait := aHallDown[f].fWait + fCycle;
+	END_IF
+END_FOR
+itfDispatcher.M_Assign(aSnapshots, aHallUp, aHallDown);
+itfParking.M_Plan(aSnapshots, anParkFloor, bPoolOpen);]]></ST>
+    </Implementation>
+    <Method Name="M_CancelCalls" Id="{913c1bc1-0d78-4f45-919a-adb98d9afd76}">
+      <Declaration><![CDATA[// Cancels all hall calls, and the car calls of all cars if asked.
+METHOD M_CancelCalls
+VAR_INPUT
+	bCarCalls : BOOL;
+END_VAR
+VAR
+	n : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF itfLog = 0 OR NOT __ISVALIDREF(refCars) THEN
+	RETURN;
+END_IF
+
+FOR n := 1 TO GVL_Const.nFloors DO
+	IF aHallUp[n].bActive THEN
+		aHallUp[n].bActive := FALSE;
+		aHallUp[n].nCar := 0;
+		itfLog.M_Log(E_EventCode.HallCallCancelled, 0, n, TO_LREAL(E_Direction.Up));
+	END_IF
+	IF aHallDown[n].bActive THEN
+		aHallDown[n].bActive := FALSE;
+		aHallDown[n].nCar := 0;
+		itfLog.M_Log(E_EventCode.HallCallCancelled, 0, n, TO_LREAL(E_Direction.Down));
+	END_IF
+END_FOR
+IF bCarCalls THEN
+	FOR n := 1 TO GVL_Const.nCars DO
+		refCars[n].M_CancelCalls();
+	END_FOR
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Configure" Id="{2b42b098-6224-44ec-a312-5ae30789821e}">
+      <Declaration><![CDATA[// Connects cars, strategies and shared services. FALSE: a required part is missing and all cars stay stopped.
+METHOD M_Configure : BOOL
+VAR_INPUT
+	refCarControllers : REFERENCE TO ARRAY[1..GVL_Const.nCars] OF FB_CarController;
+	itfDispatch       : I_DispatchStrategy;
+	itfParkingPlanner : I_ParkingStrategy;
+	itfEventSink      : I_EventSink;
+	refSettings       : REFERENCE TO ST_Parameters;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[refCars REF= refCarControllers;
+itfDispatcher := itfDispatch;
+itfParking := itfParkingPlanner;
+itfLog := itfEventSink;
+refParams REF= refSettings;
+M_Configure := __ISVALIDREF(refCars) AND __ISVALIDREF(refParams) AND itfDispatcher <> 0 AND itfParking <> 0 AND itfLog <> 0;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_PressHall" Id="{062f38ed-f1c5-4155-a249-c66c90ac7e16}">
+      <Declaration><![CDATA[// Hall button. Pressing a lit button has no effect.
+METHOD M_PressHall : E_Refusal
+VAR_INPUT
+	nButtonFloor : INT;
+	eButton      : E_Direction;
+END_VAR
+VAR
+	refCall : REFERENCE TO ST_HallCall;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_PressHall := E_Refusal.None;
+IF nButtonFloor < 1 OR nButtonFloor > GVL_Const.nFloors OR eButton = E_Direction.None
+	OR (eButton = E_Direction.Down AND nButtonFloor = 1)
+	OR (eButton = E_Direction.Up AND nButtonFloor = GVL_Const.nFloors) THEN
+	M_PressHall := E_Refusal.NoSuchCall;
+ELSIF NOT bReady THEN
+	M_PressHall := E_Refusal.NotReady;
+ELSIF bFireRecall OR bFireAlarm THEN
+	M_PressHall := E_Refusal.FireRecall;
+END_IF
+
+IF M_PressHall <> E_Refusal.None THEN
+	IF itfLog <> 0 THEN
+		itfLog.M_Log(E_EventCode.HallCallRefused, 0, nButtonFloor, TO_LREAL(eButton));
+	END_IF
+	RETURN;
+END_IF
+
+IF eButton = E_Direction.Up THEN
+	refCall REF= aHallUp[nButtonFloor];
+ELSE
+	refCall REF= aHallDown[nButtonFloor];
+END_IF
+IF NOT refCall.bActive THEN
+	refCall.bActive := TRUE;
+	refCall.nCar := 0;
+	refCall.fWait := 0;
+	refCall.fEta := 0;
+	itfLog.M_Log(E_EventCode.HallCallAccepted, 0, nButtonFloor, TO_LREAL(eButton));
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ResetRecall" Id="{b591a9dd-cdb2-4044-9a6d-c3f8ebd6126f}">
+      <Declaration><![CDATA[// Ends the fire recall. Refused while the alarm is still active.
+METHOD M_ResetRecall : E_Refusal]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ResetRecall := E_Refusal.None;
+IF NOT bFireRecall THEN
+	RETURN;
+END_IF
+
+IF bFireAlarm THEN
+	M_ResetRecall := E_Refusal.AlarmActive;
+	eRecallRefusal := M_ResetRecall;
+	fRefusalTime := GVL_Const.fIndicationTime;
+ELSE
+	bFireRecall := FALSE;
+	nRecallFloor := 0;
+	IF itfLog <> 0 THEN
+		itfLog.M_Log(E_EventCode.RecallEnded, 0, 0, 0);
+	END_IF
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_WriteStatus" Id="{7319c5e0-a587-426b-87f5-0334f78c65e5}">
+      <Declaration><![CDATA[// Fills the part of the status that this class and the cars know.
+METHOD M_WriteStatus
+VAR_IN_OUT
+	stStatus : ST_BuildingStatus;
+END_VAR
+VAR
+	n : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR n := 1 TO GVL_Const.nFloors DO
+	stStatus.aFloors[n].stUp := aHallUp[n];
+	stStatus.aFloors[n].stDown := aHallDown[n];
+END_FOR
+IF __ISVALIDREF(refCars) THEN
+	FOR n := 1 TO GVL_Const.nCars DO
+		refCars[n].M_WriteStatus(stStatus.aCars[n]);
+	END_FOR
+END_IF
+stStatus.bReady := bReady;
+stStatus.bFireAlarm := bFireAlarm;
+stStatus.nAlarmFloor := nAlarmFloor;
+stStatus.bFireRecall := bFireRecall;
+stStatus.nRecallFloor := nRecallFloor;
+stStatus.eRecallRefusal := eRecallRefusal;]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

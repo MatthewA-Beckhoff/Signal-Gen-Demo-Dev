@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_CallSet" Id="{b6521bba-999c-4c30-8e4f-76b8d8b38527}">
+    <Declaration><![CDATA[// All stops one car has to make.
+TYPE ST_CallSet :
+STRUCT
+	abCar  : ARRAY[1..GVL_Const.nFloors] OF BOOL; // buttons in the car
+	abUp   : ARRAY[1..GVL_Const.nFloors] OF BOOL; // assigned hall calls
+	abDown : ARRAY[1..GVL_Const.nFloors] OF BOOL;
+END_STRUCT
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

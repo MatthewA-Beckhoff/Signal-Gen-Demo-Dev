@@ -1,0 +1,35 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_CarStatus" Id="{083eac37-63c7-4146-aed7-321f63c59e41}">
+    <Declaration><![CDATA[// Read-only view of a car (ARC-4): the dispatcher and the state publisher see cars only through this.
+INTERFACE I_CarStatus
+]]></Declaration>
+    <Method Name="M_FillState" Id="{44fd04ec-2786-4a49-ba5e-c9427a80cd2f}">
+      <Declaration><![CDATA[// Copies the car's own status fields into the published car state.
+METHOD M_FillState : BOOL
+VAR_IN_OUT
+	stCar : ST_CarState;
+END_VAR
+]]></Declaration>
+    </Method>
+    <Method Name="M_RouteTo" Id="{b186cc73-0db3-437e-9d63-b51b5b5ae629}">
+      <Declaration><![CDATA[// Route of the car to a hall call along its planned stops: stops before it, distance, and whether it must reverse.
+METHOD M_RouteTo : BOOL
+VAR_INPUT
+	nFloor    : INT;
+	eDir      : E_Direction;
+END_VAR
+VAR_OUTPUT
+	nStops    : INT;
+	fDistance : LREAL;     // m
+	bReverse  : BOOL;
+END_VAR
+]]></Declaration>
+    </Method>
+    <Method Name="M_View" Id="{ae5825c3-2793-42b1-9ca0-a5817e196d01}">
+      <Declaration><![CDATA[// Read-only snapshot of the car.
+METHOD M_View : ST_CarView
+]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

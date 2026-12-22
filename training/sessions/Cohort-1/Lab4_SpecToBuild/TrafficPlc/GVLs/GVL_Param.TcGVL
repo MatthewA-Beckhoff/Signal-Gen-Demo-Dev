@@ -1,0 +1,173 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_Param" Id="{82ec5ec0-e22a-4f1b-89c3-b37ad4167788}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL CONSTANT
+	// Signal groups: vehicle arrays are indexed by NEMA phase, ped arrays by crosswalk P2, P4, P6, P8
+	nPHASES : INT := 8;
+	nPEDS : INT := 4;
+	nP2 : INT := 1;
+	nP4 : INT := 2;
+	nP6 : INT := 3;
+	nP8 : INT := 4;
+	nPH_SB_LEFT : INT := 1;
+	nPH_NB_THROUGH : INT := 2;
+	nPH_WB_LEFT : INT := 3;
+	nPH_EB_THROUGH : INT := 4;
+	nPH_NB_LEFT : INT := 5;
+	nPH_SB_THROUGH : INT := 6;
+	nPH_EB_LEFT : INT := 7;
+	nPH_WB_THROUGH : INT := 8;
+	aIS_LEFT : ARRAY[1..nPHASES] OF BOOL := [TRUE, FALSE, TRUE, FALSE, TRUE, FALSE, TRUE, FALSE];
+	aHAS_DETECTOR : ARRAY[1..nPHASES] OF BOOL := [TRUE, FALSE, TRUE, TRUE, TRUE, FALSE, TRUE, TRUE];	// N-S throughs are on recall
+	aIS_NS : ARRAY[1..nPHASES] OF BOOL := [TRUE, TRUE, FALSE, FALSE, TRUE, TRUE, FALSE, FALSE];
+	aOPPOSING_THROUGH : ARRAY[1..nPHASES] OF INT := [2, 0, 4, 0, 6, 0, 8, 0];	// for each left: the through it yields to
+	aPED_THROUGH : ARRAY[1..nPEDS] OF INT := [2, 4, 6, 8];	// parallel through of P2, P4, P6, P8
+	aPED_CROSSING_LEFT : ARRAY[1..nPEDS] OF INT := [1, 3, 5, 7];	// protected left that turns across each crosswalk
+	aPHASE_NAME : ARRAY[1..nPHASES] OF STRING(4) := ['G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8'];
+	aPED_NAME : ARRAY[1..nPEDS] OF STRING(4) := ['P2', 'P4', 'P6', 'P8'];
+	fS_TO_MS : LREAL := 1000.0;
+
+	// Service order (SPEC 4.3)
+	nSTEP_EW_LEFTS : INT := 1;
+	nSTEP_EW_THROUGHS : INT := 2;
+	nSTEP_NS_LEFTS : INT := 3;
+	nCALL_SOURCES : INT := 3;	// manual buttons, simulator, self-test
+	nBUTTONS_PER_CROSSWALK : INT := 2;	// one at each end, both place the same call
+	nPED_BUTTONS : INT := 8;
+
+	// Stages (SPEC 4.2): protected or through greens, row = E_Stage value, column = phase
+	nSTAGE_MAX : INT := 8;
+	aSTAGE_GREEN : ARRAY[0..nSTAGE_MAX, 1..nPHASES] OF BOOL := [
+		FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE, FALSE,	// None
+		FALSE, TRUE,  FALSE, FALSE, FALSE, TRUE,  FALSE, FALSE,	// NsRest   2+6
+		FALSE, TRUE,  FALSE, FALSE, TRUE,  FALSE, FALSE, FALSE,	// Nb       2+5
+		TRUE,  FALSE, FALSE, FALSE, FALSE, TRUE,  FALSE, FALSE,	// Sb       1+6
+		TRUE,  FALSE, FALSE, FALSE, TRUE,  FALSE, FALSE, FALSE,	// NsLefts  1+5
+		FALSE, FALSE, TRUE,  FALSE, FALSE, FALSE, TRUE,  FALSE,	// EwLefts  3+7
+		FALSE, FALSE, FALSE, TRUE,  FALSE, FALSE, TRUE,  FALSE,	// Eb       4+7
+		FALSE, FALSE, TRUE,  FALSE, FALSE, FALSE, FALSE, TRUE,	// Wb       3+8
+		FALSE, FALSE, FALSE, TRUE,  FALSE, FALSE, FALSE, TRUE];	// Ew       4+8
+
+	// Flash pattern (SPEC 6.1); ped heads are dark
+	aFLASH_PATTERN : ARRAY[1..nPHASES] OF E_Indication := [
+		E_Indication.FlashRed, E_Indication.FlashYellow, E_Indication.FlashRed, E_Indication.FlashRed,
+		E_Indication.FlashRed, E_Indication.FlashYellow, E_Indication.FlashRed, E_Indication.FlashRed];
+
+	// Timing (SPEC 5.1), simulated seconds
+	stTIMING_DEFAULT : ST_TimingParams := (fMainMinGreen := 20.0, fSideGreen := 15.0, fLeftGreen := 8.0,
+		fYellow := 4.0, fRedClear := 2.0, fWalk := 7.0, fFlashDontWalk := 15.0);
+	stTIMING_MIN : ST_TimingParams := (fMainMinGreen := 5.0, fSideGreen := 5.0, fLeftGreen := 4.0,
+		fYellow := 3.0, fRedClear := 1.0, fWalk := 4.0, fFlashDontWalk := 5.0);
+	stTIMING_MAX : ST_TimingParams := (fMainMinGreen := 120.0, fSideGreen := 60.0, fLeftGreen := 30.0,
+		fYellow := 6.0, fRedClear := 6.0, fWalk := 30.0, fFlashDontWalk := 40.0);
+	nTIMING_PARAMS : INT := 7;	// fields of ST_TimingParams, in this order:
+	nT_MAIN_MIN_GREEN : INT := 1;
+	nT_SIDE_GREEN : INT := 2;
+	nT_LEFT_GREEN : INT := 3;
+	nT_YELLOW : INT := 4;
+	nT_RED_CLEAR : INT := 5;
+	nT_WALK : INT := 6;
+	nT_FLASH_DONT_WALK : INT := 7;
+	aTIMING_NAME : ARRAY[1..nTIMING_PARAMS] OF STRING(20) := ['Main min green', 'Side green', 'Left arrow green',
+		'Yellow', 'Red clearance', 'Walk', 'Flash DONT WALK'];
+	nTIMING_DECIMALS : INT := 1;	// shown in result messages
+	nPLC_PORT : UINT := 851;	// this runtime, for saving persistent data
+	fSTARTUP_FLASH : LREAL := 10.0;
+	fRECOVERY_ALL_RED : LREAL := 6.0;	// startup and flash exit
+	fTIME_EPS : LREAL := 1.0E-6;	// tolerance when comparing accumulated LREAL times
+
+	// Clock
+	fSPEED_MIN : LREAL := 1.0;
+	fSPEED_MAX : LREAL := 10.0;
+	fTICKS_TO_S : LREAL := 1.0E-7;	// task cycle time is given in 100 ns ticks
+	nBLINK_PERIOD_TICKS : UDINT := 10000000;	// 1 Hz, real time
+	nBLINK_ON_TICKS : UDINT := 5000000;	// 50 % duty
+
+	// Conflict monitor (SPEC 7.2)
+	nMONITOR_CHECKS : INT := 4;
+	fBLINK_HOLD : LREAL := 0.75;	// real s, longer than a blink's off half: no-indication debounce, FYA and WALK hold
+	fBLINK_WINDOW : LREAL := 1.25;	// real s: two lamp changes within this window = blinking
+	fWATCHDOG_TIMEOUT : LREAL := 0.1;	// real s without a heartbeat change
+	fNEVER_AGE : LREAL := 1000.0;	// real s, "not seen" for lamp-age timers
+	fSTALL_TIMEOUT : LREAL := 180.0;	// simulated s with an unchanged non-rest display
+
+	// Fault injection (SPEC 7.4)
+	nINJECT_CONFLICT_PHASE : INT := 4;
+	nINJECT_DOUBLE_PHASE : INT := 2;
+	fSHORT_YELLOW : LREAL := 1.0;	// simulated s
+
+	// Test
+	nTRACE_SIZE : INT := 2000;
+
+	// Simulator (SPEC 8); group indexes address aRate of FB_TrafficSimulator and ST_TrafficCommands.aSimRate
+	nSIM_GROUPS : INT := 3;
+	nSIM_EW_THROUGH : INT := 1;	// phases 4 and 8
+	nSIM_LEFTS : INT := 2;	// phases 1, 3, 5, 7
+	nSIM_PEDS : INT := 3;	// crosswalks P2, P4, P6, P8
+	fSIM_RATE_MAX : LREAL := 6.0;	// calls per minute per input
+	aSIM_RATE_DEFAULT : ARRAY[1..nSIM_GROUPS] OF LREAL := [2.0, 1.0, 1.0];
+	fS_PER_MIN : LREAL := 60.0;
+	nSIM_SEED : UDINT := 2463534242;	// fixed: the same arrivals on every run
+	fRANDOM_RANGE : LREAL := 4294967296.0;	// 2^32, scales a 32-bit random number to (0, 1)
+
+	// Event log and statistics (SPEC 10)
+	nLOG_SIZE : INT := 200;
+	nLOG_CLOCK_SYNC_S : DWORD := 1;	// seconds between wall-clock synchronisations
+	nLOG_CLOCK_OPT : DWORD := 0;	// FB_LocalSystemTime dwOpt: 0 = do not write the RTC (the default 1 would, every sync)
+	nSPEED_DECIMALS : INT := 1;	// shown in log texts
+
+	// Self-test (SPEC 12.2)
+	nSELFTEST_SCENARIOS : INT := 17;
+	aSELFTEST_NAME : ARRAY[1..nSELFTEST_SCENARIOS] OF STRING(40) := [
+		'ST1 No calls, NS rest holds',
+		'ST2 EB/WB through call',
+		'ST3 EB left only (stage Eb)',
+		'ST4 Both E-W lefts + through',
+		'ST5 SB left only from rest',
+		'ST6 Both N-S lefts from rest',
+		'ST7 P2 at rest, EB call in WALK',
+		'ST8 P4 call only',
+		'ST9 All calls at once',
+		'ST10 Left call during its FYA',
+		'ST11 NB left survives E-W service',
+		'ST12 Flash during WALK, held calls',
+		'ST13 Inject conflicting green',
+		'ST14 Inject double indication',
+		'ST15 Inject short yellow',
+		'ST16 Freeze sequencer + stall check',
+		'ST17 Yellow edited during a yellow'];
+	aSELFTEST_CHECK : ARRAY[1..nMONITOR_CHECKS] OF STRING(20) := ['Conflict', 'Indication', 'Clearance', 'Watchdog'];	// expected stMonitor.sCheck of ST13..ST16
+	nSELFTEST_FIRST_INJECTION : INT := 13;	// ST13..ST16 trip the monitor on purpose
+	nSELFTEST_LAST_INJECTION : INT := 16;
+	nSELFTEST_EVENTS : INT := 400;	// observer changes kept per scenario
+	nSELFTEST_DECIMALS : INT := 2;	// shown in result texts
+	nSELFTEST_LOG_SCAN : INT := 40;	// newest event log entries searched by ST10
+	// Observer (signals 1..8 are the heads by phase, 9..12 the crosswalks P2, P4, P6, P8)
+	nOBS_SIGNALS : INT := 12;
+	nOBS_P2 : INT := 9;
+	nOBS_P4 : INT := 10;
+	nOBS_P6 : INT := 11;
+	nOBS_P8 : INT := 12;
+	fOBS_BLINK_HOLD : LREAL := 0.55;	// real s: a lamp dark and lit again within this is blinking; dark for longer is dark
+	fOBS_BLINK_ON : LREAL := 0.5;	// real s: the lit half of a blink, limits how far a flash start is back-dated
+	// Timeouts and waits
+	fSELFTEST_TIMEOUT : LREAL := 600.0;	// simulated s per wait, plus fSELFTEST_TIMING_MARGIN x the sum of the timing values
+	fSELFTEST_TIMING_MARGIN : LREAL := 4.0;
+	fSELFTEST_REST_FACTOR : LREAL := 2.0;	// ST1: NS rest must hold this many times the main minimum green
+	fSELFTEST_SETTLE : LREAL := 1.5;	// real s after a service for blinking signals to be recognised (> blink period)
+	nSELFTEST_SETTLE_CYCLES : INT := 3;	// cycles for a command to reach the outputs and come back
+	nSELFTEST_RESET_PERIOD : INT := 20;	// cycles between recovery resets while waiting for rest
+	nSELFTEST_RESET_GAP : INT := 3;	// cycles between reset attempts after an injection is switched off
+	nSELFTEST_RESET_TRIES : INT := 10;
+	fSELFTEST_CALL_DELAY : LREAL := 2.0;	// ST7: simulated s after WALK starts before the EB call
+	fSELFTEST_YELLOW_DELAY : LREAL := 1.0;	// ST17: simulated s into the yellow before the edit
+	fSELFTEST_YELLOW_STEP : LREAL := 1.0;	// ST17: change of the yellow time, simulated s
+	fSELFTEST_HOLD : LREAL := 2.0;	// ST1, ST10: simulated s NS rest is watched without a change before the verdict
+	// Stall proof (ST16): synthetic steps fed to a local FB_CheckWatchdog
+	nSELFTEST_STALL_STEPS : INT := 200;	// more than fSTALL_TIMEOUT / fSELFTEST_STALL_STEP (181 steps trip it); the rest display must survive all of them
+	fSELFTEST_STALL_STEP : LREAL := 1.0;	// simulated s per synthetic step
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>

@@ -1,0 +1,39 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_LampDriver" Id="{9e379488-ecae-4483-83e5-f219aadf7065}" SpecialFunc="None">
+    <Declaration><![CDATA[// Turns indications into lamps, with one 1 Hz real-time blink shared by all flashing indications.
+FUNCTION_BLOCK FB_LampDriver
+VAR_INPUT
+	nCycleTicks : UDINT;	// real cycle time, 100 ns
+	aIndication : ARRAY[1..GVL_Param.nPHASES] OF E_Indication;
+	aPedIndication : ARRAY[1..GVL_Param.nPEDS] OF E_PedIndication;
+	aPedCountdown : ARRAY[1..GVL_Param.nPEDS] OF INT;
+END_VAR
+VAR_IN_OUT
+	stImage : ST_SignalImage;
+END_VAR
+VAR
+	nBlinkTicks : UDINT;
+	bBlinkOn : BOOL;
+	i : INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[bBlinkOn := nBlinkTicks < GVL_Param.nBLINK_ON_TICKS;
+nBlinkTicks := (nBlinkTicks + nCycleTicks) MOD GVL_Param.nBLINK_PERIOD_TICKS;
+
+FOR i := 1 TO GVL_Param.nPHASES DO
+	IF GVL_Param.aIS_LEFT[i] THEN
+		stImage.aHead[i] := F_LeftLamps(eIndication := aIndication[i], bBlinkOn := bBlinkOn);
+	ELSE
+		stImage.aHead[i] := F_ThroughLamps(eIndication := aIndication[i], bBlinkOn := bBlinkOn);
+	END_IF
+END_FOR
+
+FOR i := 1 TO GVL_Param.nPEDS DO
+	stImage.aPed[i] := F_PedLamps(eIndication := aPedIndication[i], bBlinkOn := bBlinkOn, nCountdown := aPedCountdown[i]);
+END_FOR
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

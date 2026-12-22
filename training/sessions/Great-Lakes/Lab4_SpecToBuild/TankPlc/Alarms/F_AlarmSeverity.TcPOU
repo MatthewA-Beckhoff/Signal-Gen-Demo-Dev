@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_AlarmSeverity" Id="{be91dfb8-cadb-4ac1-b696-1ec06fdee0dd}" SpecialFunc="None">
+    <Declaration><![CDATA[// Severity of an alarm kind (SPEC 7.1).
+FUNCTION F_AlarmSeverity : E_AlarmSeverity
+VAR_INPUT
+	eKind : E_AlarmKind;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[CASE eKind OF
+	E_AlarmKind.HH, E_AlarmKind.LL, E_AlarmKind.SensorFault:
+		F_AlarmSeverity := E_AlarmSeverity.Critical;
+ELSE
+	F_AlarmSeverity := E_AlarmSeverity.Warning;
+END_CASE]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

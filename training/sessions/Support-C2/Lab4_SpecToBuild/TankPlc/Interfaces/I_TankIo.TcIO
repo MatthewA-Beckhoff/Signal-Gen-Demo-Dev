@@ -1,0 +1,45 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_TankIo" Id="{db7f0999-814d-4e48-a977-bbcb1e13bf8e}">
+    <Declaration><![CDATA[// The tank's view of its physical equipment (simulation now, real I/O later)
+INTERFACE I_TankIo
+]]></Declaration>
+    <Property Name="bInletOpen" Id="{d212775e-c1ea-4587-81fd-29a7533ea8b2}">
+      <Declaration><![CDATA[PROPERTY bInletOpen : BOOL]]></Declaration>
+      <Get Name="Get" Id="{9d2cdd12-39bf-456a-af6f-88b469a2d68e}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Property Name="bLevelValid" Id="{88646c29-256a-4114-9071-54af3ea385ce}">
+      <Declaration><![CDATA[PROPERTY bLevelValid : BOOL]]></Declaration>
+      <Get Name="Get" Id="{4d2ef9ae-a972-408f-b1ce-73564430b4b3}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Property Name="bOutletOpen" Id="{059e1a86-dd8d-48f0-9b5b-79971c261139}">
+      <Declaration><![CDATA[PROPERTY bOutletOpen : BOOL]]></Declaration>
+      <Get Name="Get" Id="{b0cd32a3-2962-4048-87db-ced039661069}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Property Name="fLevel" Id="{2550a8a1-fb8c-4574-80ff-12b4fa399b20}">
+      <Declaration><![CDATA[PROPERTY fLevel : LREAL]]></Declaration>
+      <Get Name="Get" Id="{8fd74b3e-1efa-4d62-856b-e914f976cd16}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Method Name="M_SetOutputs" Id="{bbb39641-83fa-4009-81e6-8d07ec9cb3de}">
+      <Declaration><![CDATA[METHOD M_SetOutputs : BOOL
+VAR_INPUT
+END_VAR]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="MAIN" Id="{526c09ea-295d-4e49-9cea-9a734ee80434}" SpecialFunc="None">
+    <Declaration><![CDATA[PROGRAM MAIN
+VAR
+	fbTankManager : FB_TankManager;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[fbTankManager();]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

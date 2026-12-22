@@ -1,0 +1,19 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_ProbeEvent" Id="{78ac6ad7-7014-4110-bede-2b74dd440f08}">
+    <Declaration><![CDATA[// One timestamped probe event.
+TYPE ST_ProbeEvent :
+STRUCT
+	nCycle  : UDINT;		// PLC cycle
+	fTime   : LREAL;		// s sim time
+	nCar    : INT;
+	eEvent  : E_ProbeEvent;
+	nFloor  : INT;
+	fValue  : LREAL;		// meaning per event, see E_ProbeEvent
+	fValue2 : LREAL;
+	fValue3 : LREAL;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

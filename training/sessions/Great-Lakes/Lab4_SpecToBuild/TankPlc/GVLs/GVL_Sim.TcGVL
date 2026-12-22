@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_Sim" Id="{97f0a11f-c52e-4565-ad62-23a02c78a573}">
+    <Declaration><![CDATA[// Simulation-only commands (PLAN D2). Not exposed in the web UI.
+{attribute 'qualified_only'}
+VAR_GLOBAL
+	aSimCmd : ARRAY[1..GVL_Param.nTankCount] OF ST_SimCommand;
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>

@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_ChannelConfig" Id="{2348d48e-05a1-4d96-a95e-f0103f537617}">
+    <Declaration><![CDATA[TYPE ST_ChannelConfig :
+STRUCT
+	bEnable    : BOOL := FALSE;
+	eWaveform  : E_Waveform := E_Waveform.Sine;
+	fFreqHz    : LREAL := 1.0;
+	fAmplitude : LREAL := 1.0;   // peak
+	fOffset    : LREAL := 0.0;
+	fDutyCycle : LREAL := 50.0;  // %, square only
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

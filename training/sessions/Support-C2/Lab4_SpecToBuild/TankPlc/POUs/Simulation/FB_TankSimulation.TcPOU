@@ -1,0 +1,113 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_TankSimulation" Id="{2b4ff210-d745-4335-8eef-3c2e16744fe9}" SpecialFunc="None">
+    <Declaration><![CDATA[// Process model of one tank: integrates the level from valve flows and consumer draw
+FUNCTION_BLOCK FB_TankSimulation IMPLEMENTS I_TankIo
+VAR_INPUT
+	fInflowRate			: LREAL;	// %/s while the inlet is open
+	fOutflowRate		: LREAL;	// %/s while the outlet is open
+	fConsumerDraw		: LREAL;	// %/s while the consumer runs
+	fInitialLevel		: LREAL;	// %, applied on the first cycle
+	bFaultInletStuck	: BOOL;		// inlet stays closed regardless of command
+	bFaultOutletStuck	: BOOL;		// outlet stays closed regardless of command
+	bFaultSensorFrozen	: BOOL;		// reported level stops updating
+END_VAR
+VAR_OUTPUT
+	fProcessLevel		: LREAL;	// true process level, %
+	fDt					: LREAL;	// cycle time used for integration, s
+END_VAR
+VAR
+	bInitDone			: BOOL;
+	bCmdInlet			: BOOL;
+	bCmdOutlet			: BOOL;
+	bCmdConsumer		: BOOL;
+	fReportedLevel		: LREAL;
+	nTaskIdx			: DINT;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[nTaskIdx := GETCURTASKINDEXEX();
+IF nTaskIdx > 0 THEN
+	fDt := UDINT_TO_LREAL(_TaskInfo[nTaskIdx].CycleTime) / GVL_Param.fTaskTimeUnitsPerSecond;
+END_IF
+
+IF NOT bInitDone THEN
+	fProcessLevel := LIMIT(GVL_Param.fLevelMin, fInitialLevel, GVL_Param.fLevelMax);
+	fReportedLevel := fProcessLevel;
+	bInitDone := TRUE;
+ELSE
+	fProcessLevel := fProcessLevel
+		+ (SEL(THIS^.bInletOpen, 0.0, fInflowRate)
+		 - SEL(THIS^.bOutletOpen, 0.0, fOutflowRate)
+		 - SEL(bCmdConsumer, 0.0, fConsumerDraw)) * fDt;
+	fProcessLevel := LIMIT(GVL_Param.fLevelMin, fProcessLevel, GVL_Param.fLevelMax);
+END_IF
+
+IF NOT bFaultSensorFrozen THEN
+	fReportedLevel := fProcessLevel;
+END_IF]]></ST>
+    </Implementation>
+    <Property Name="bInletOpen" Id="{c960478a-363d-4ddb-a7da-8355c881c983}">
+      <Declaration><![CDATA[// Inlet feedback: follows the command unless the inlet-stuck fault is active
+PROPERTY PUBLIC bInletOpen : BOOL]]></Declaration>
+      <Get Name="Get" Id="{23a02943-eca8-43a2-a2b2-1580bde622eb}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[bInletOpen := bCmdInlet AND NOT bFaultInletStuck;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="bLevelValid" Id="{13b9bab0-7cb7-4d35-9e81-6e36509bfdd7}">
+      <Declaration><![CDATA[// Level is valid once the initial level has been applied
+PROPERTY PUBLIC bLevelValid : BOOL]]></Declaration>
+      <Get Name="Get" Id="{668be7d1-972c-42d3-a617-1c12f3c9e4b6}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[bLevelValid := bInitDone;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="bOutletOpen" Id="{1c5d8fa0-93b2-4aac-bf69-5a448b824350}">
+      <Declaration><![CDATA[// Outlet feedback: follows the command unless the outlet-stuck fault is active
+PROPERTY PUBLIC bOutletOpen : BOOL]]></Declaration>
+      <Get Name="Get" Id="{77a02c88-1d8f-4187-a76d-13cd7c0a4090}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[bOutletOpen := bCmdOutlet AND NOT bFaultOutletStuck;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="fLevel" Id="{fd365b75-4dbd-4de0-a504-181361d872aa}">
+      <Declaration><![CDATA[// Reported level, %; held while the sensor-frozen fault is active
+PROPERTY PUBLIC fLevel : LREAL]]></Declaration>
+      <Get Name="Get" Id="{c8838731-36a8-428c-ad7d-36101bdbca35}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[fLevel := fReportedLevel;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="M_SetOutputs" Id="{4352a992-8aba-48b9-9ced-2455a8c781f6}">
+      <Declaration><![CDATA[// Stores the valve and consumer commands; applied by the next FB call
+METHOD M_SetOutputs : BOOL
+VAR_INPUT
+	bInlet			: BOOL;	// open inlet valve
+	bOutlet			: BOOL;	// open outlet valve
+	bConsumerRun	: BOOL;	// consumer draws from the tank
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bCmdInlet := bInlet;
+bCmdOutlet := bOutlet;
+bCmdConsumer := bConsumerRun;
+M_SetOutputs := TRUE;]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

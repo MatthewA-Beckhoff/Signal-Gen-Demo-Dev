@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_Const" Id="{db2ce9ae-8fa3-4ac2-a048-112d753b7861}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL CONSTANT
+	nFloors            : INT := 15;
+	nCars              : INT := 4;
+	nLobby             : INT := 1;
+	nPool              : INT := 2;
+	nAlternateRecall   : INT := 3;        // recall floor when the alarm is on the lobby
+	nEvilFloor         : INT := 13;
+	nPenthouse         : INT := 15;
+
+	nEvents            : UDINT := 500;    // length of the event log
+
+	// Limits that settings can't go below (2010 ADA Standards 407.3)
+	fAdaMinOpen        : LREAL := 3.0;    // s fully open
+	fAdaMinNotify      : LREAL := 5.0;    // s from arrival signal to closing
+	fAdaMinNudge       : LREAL := 20.0;   // s of obstruction before nudging
+
+	fLevelTolerance    : LREAL := 0.005;  // m
+	fPositionTolerance : LREAL := 0.001;  // m, rounding allowance in stopping distance checks
+	fSecondsPerDay     : LREAL := 86400.0;
+
+	fObstructionWidth  : LREAL := 0.3;    // door opening held by a simulated object, 1 = fully open
+	fNudgeRetry        : LREAL := 2.0;    // s between closing pushes
+	fHoldTimeout       : LREAL := 2.0;    // s without a sign of life until a held open button is released
+	fIndicationTime    : LREAL := 2.0;    // s a refusal stays visible
+	fBlockedPenalty    : LREAL := 30.0;   // s added to the estimate of a car whose doors are held or blocked
+END_VAR]]></Declaration>
+  </GVL>
+</TcPlcObject>

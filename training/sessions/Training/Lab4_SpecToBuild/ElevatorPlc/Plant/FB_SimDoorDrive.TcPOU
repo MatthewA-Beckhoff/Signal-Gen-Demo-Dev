@@ -1,0 +1,104 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SimDoorDrive" Id="{1cc6ac44-1141-4b09-92bb-0b0aaf829956}" SpecialFunc="None">
+    <Declaration><![CDATA[// Simulated door operator: position 0..1 moves at the commanded speed; obstruction is a simulation input.
+FUNCTION_BLOCK FB_SimDoorDrive IMPLEMENTS I_DoorDrive
+VAR_INPUT
+	fDt          : LREAL;
+	bObstruction : BOOL;
+END_VAR
+VAR
+	fPos         : LREAL;
+	fCmdSpeed    : LREAL;      // + opening, - closing
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[fPos := LIMIT(GVL_Const.DOOR_CLOSED, fPos + fCmdSpeed * fDt, GVL_Const.DOOR_OPEN);
+]]></ST>
+    </Implementation>
+    <Property Name="FullyClosed" Id="{f7381856-7aac-43f8-ba12-a9a1951df43a}">
+      <Declaration><![CDATA[PROPERTY PUBLIC FullyClosed : BOOL]]></Declaration>
+      <Get Name="Get" Id="{da7e5b60-ef0b-470a-b14f-55a3b9eca835}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[FullyClosed := fPos <= GVL_Const.DOOR_CLOSED + GVL_Const.DOOR_EPSILON;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="FullyOpen" Id="{b713bffb-51ce-43ca-b592-53bbfd9979b0}">
+      <Declaration><![CDATA[PROPERTY PUBLIC FullyOpen : BOOL]]></Declaration>
+      <Get Name="Get" Id="{c0d64d45-c4aa-499c-b714-df60b91dcb0d}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[FullyOpen := fPos >= GVL_Const.DOOR_OPEN - GVL_Const.DOOR_EPSILON;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="M_Close" Id="{7787d255-9992-4dc4-8161-93058efc9f5f}">
+      <Declaration><![CDATA[// Drives the doors closed at fSpeed (door travel fraction per second).
+METHOD M_Close : BOOL
+VAR_INPUT
+	fSpeed : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fCmdSpeed := -ABS(fSpeed);
+M_Close := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Open" Id="{1493bad6-65c3-47a1-a1a6-40dadbd949ae}">
+      <Declaration><![CDATA[// Drives the doors open at fSpeed (door travel fraction per second).
+METHOD M_Open : BOOL
+VAR_INPUT
+	fSpeed : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fCmdSpeed := ABS(fSpeed);
+M_Open := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Stop" Id="{b11d4a09-2c54-40ac-999c-278afacfb4a2}">
+      <Declaration><![CDATA[// Stops the door operator where it is.
+METHOD M_Stop : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fCmdSpeed := 0;
+M_Stop := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="Obstructed" Id="{f3dc9ccd-96c4-48aa-b978-258bf962d6e4}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Obstructed : BOOL]]></Declaration>
+      <Get Name="Get" Id="{4e6a35d8-13c6-44d8-b14e-7487cd292d54}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Obstructed := bObstruction;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="Position" Id="{ba2ed0c8-975a-463d-af70-4ef478e1f31b}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Position : LREAL]]></Declaration>
+      <Get Name="Get" Id="{6d2d6496-d95d-40ac-94a6-4c70ab9d5d5d}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Position := fPos;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+  </POU>
+</TcPlcObject>

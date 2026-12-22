@@ -1,0 +1,194 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_WeightedParkingPlanner" Id="{aa9bc5c2-d930-434f-a0fe-8168a0830b62}" SpecialFunc="None">
+    <Declaration><![CDATA[// Spreads idle cars: for n cars it picks the n floors (never PH) with the lowest weighted travel time to all floors.
+// The full search runs a few combinations per cycle, so the task never overruns.
+FUNCTION_BLOCK FB_WeightedParkingPlanner IMPLEMENTS I_ParkingStrategy
+VAR
+	refParams    : REFERENCE TO ST_Parameters;
+	itfLog       : I_EventSink;
+
+	nIdleSet     : INT := -1; // idle cars of the current plan, one bit per car
+	bPlanPool    : BOOL;
+	stPlanParams : ST_Parameters;
+	bSearching   : BOOL;
+	nCount       : INT;       // idle cars
+	anChoice     : ARRAY[1..GVL_Const.nCars] OF INT; // combination under test, ascending floors
+	anBest       : ARRAY[1..GVL_Const.nCars] OF INT;
+	fBest        : LREAL;
+	afTravel     : ARRAY[0..GVL_Const.nFloors] OF LREAL; // s, by number of floors
+	afWeight     : ARRAY[1..GVL_Const.nFloors] OF LREAL;
+END_VAR
+VAR CONSTANT
+	nPerCycle    : INT := 20;     // combinations per cycle; 4 cars have 1001
+	nLastFloor   : INT := GVL_Const.nPenthouse - 1;
+	fRounding    : LREAL := 1E-9; // ties go to the combination found first, which has the lowest floors
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[;]]></ST>
+    </Implementation>
+    <Method Name="M_Configure" Id="{49d7e1ae-e80a-4a02-beb3-bd1d292f6c4e}">
+      <Declaration><![CDATA[// Connects settings and the event log.
+METHOD M_Configure : BOOL
+VAR_INPUT
+	refSettings  : REFERENCE TO ST_Parameters;
+	itfEventSink : I_EventSink;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[refParams REF= refSettings;
+itfLog := itfEventSink;
+M_Configure := __ISVALIDREF(refParams) AND itfLog <> 0;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Evaluate" Id="{8ce3e0a2-8e82-4320-9801-b5453683486c}">
+      <Declaration><![CDATA[// Rates one combination and moves on to the next. FALSE: that was the last one.
+METHOD PRIVATE M_Evaluate : BOOL
+VAR
+	fCost    : LREAL;
+	fNearest : LREAL;
+	f        : INT;
+	i        : INT;
+	j        : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR f := 1 TO GVL_Const.nFloors DO
+	fNearest := 1E9;
+	FOR i := 1 TO nCount DO
+		fNearest := MIN(fNearest, afTravel[ABS(f - anChoice[i])]);
+	END_FOR
+	fCost := fCost + afWeight[f] * fNearest;
+END_FOR
+IF fCost < fBest - fRounding THEN
+	fBest := fCost;
+	anBest := anChoice;
+END_IF
+
+// Next combination in ascending order
+M_Evaluate := FALSE;
+FOR i := nCount TO 1 BY -1 DO
+	IF anChoice[i] < nLastFloor - (nCount - i) THEN
+		anChoice[i] := anChoice[i] + 1;
+		FOR j := i + 1 TO nCount DO
+			anChoice[j] := anChoice[j - 1] + 1;
+		END_FOR
+		M_Evaluate := TRUE;
+		RETURN;
+	END_IF
+END_FOR]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Match" Id="{05b5023e-9e61-48c0-969c-83c09580d77d}">
+      <Declaration><![CDATA[// Gives the lowest floor to the lowest idle car and so on, so cars don't cross each other.
+METHOD PRIVATE M_Match
+VAR_IN_OUT
+	aCars   : ARRAY[1..GVL_Const.nCars] OF ST_CarSnapshot;
+	anFloor : ARRAY[1..GVL_Const.nCars] OF INT;
+END_VAR
+VAR
+	abDone  : ARRAY[1..GVL_Const.nCars] OF BOOL;
+	nLowest : INT;
+	i       : INT;
+	n       : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR n := 1 TO nCount DO
+	nLowest := 0;
+	FOR i := 1 TO GVL_Const.nCars DO
+		IF aCars[i].bIdle AND NOT abDone[i] THEN
+			IF nLowest = 0 THEN
+				nLowest := i;
+			ELSIF aCars[i].fPosition < aCars[nLowest].fPosition THEN
+				nLowest := i;
+			END_IF
+		END_IF
+	END_FOR
+	IF nLowest = 0 THEN
+		RETURN;
+	END_IF
+	abDone[nLowest] := TRUE;
+	anFloor[nLowest] := anBest[n];
+	itfLog.M_Log(E_EventCode.ParkingPlanned, nLowest, anBest[n], fBest);
+END_FOR]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Plan" Id="{4f97bb1b-5b54-499f-84d6-816993ae9fc2}">
+      <Declaration><![CDATA[// Chooses a parking floor for every idle car (0 for the others). Called once per cycle; TRUE when the plan is complete.
+METHOD M_Plan : BOOL
+VAR_IN_OUT
+	aCars     : ARRAY[1..GVL_Const.nCars] OF ST_CarSnapshot;
+	anFloor   : ARRAY[1..GVL_Const.nCars] OF INT;
+END_VAR
+VAR_INPUT
+	bPoolOpen : BOOL; // floor 2 is open and counts with its own weight
+END_VAR
+VAR
+	nSet      : INT;
+	nIdle     : INT;
+	nTested   : INT;
+	i         : INT;
+	bChanged  : BOOL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_Plan := FALSE;
+IF NOT __ISVALIDREF(refParams) OR itfLog = 0 THEN
+	RETURN;
+END_IF
+
+FOR i := 1 TO GVL_Const.nCars DO
+	IF aCars[i].bIdle THEN
+		nSet := nSet + SHL(1, i - 1);
+		nIdle := nIdle + 1;
+	ELSE
+		anFloor[i] := 0;
+	END_IF
+END_FOR
+
+bChanged := nSet <> nIdleSet OR bPoolOpen <> bPlanPool
+	OR refParams.fWeightLobby <> stPlanParams.fWeightLobby OR refParams.fWeightPool <> stPlanParams.fWeightPool
+	OR refParams.fWeightOther <> stPlanParams.fWeightOther OR refParams.fTopSpeed <> stPlanParams.fTopSpeed
+	OR refParams.fAcceleration <> stPlanParams.fAcceleration OR refParams.fFloorHeight <> stPlanParams.fFloorHeight;
+IF bChanged THEN
+	nIdleSet := nSet;
+	nCount := nIdle;
+	bPlanPool := bPoolOpen;
+	stPlanParams := refParams;
+	M_Start();
+END_IF
+
+WHILE bSearching AND nTested < nPerCycle DO
+	nTested := nTested + 1;
+	bSearching := M_Evaluate();
+	IF NOT bSearching THEN
+		M_Match(aCars := aCars, anFloor := anFloor);
+	END_IF
+END_WHILE
+M_Plan := NOT bSearching;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Start" Id="{e9da5c0d-f8d5-4fb3-987e-18a8a1ae22ca}">
+      <Declaration><![CDATA[// Prepares the tables and the first combination.
+METHOD PRIVATE M_Start
+VAR
+	i : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR i := 0 TO GVL_Const.nFloors DO
+	afTravel[i] := F_TravelTime(i * refParams.fFloorHeight, 0, refParams.fTopSpeed, refParams.fAcceleration);
+END_FOR
+FOR i := 1 TO GVL_Const.nFloors DO
+	afWeight[i] := refParams.fWeightOther;
+END_FOR
+afWeight[GVL_Const.nLobby] := refParams.fWeightLobby;
+IF bPlanPool THEN
+	afWeight[GVL_Const.nPool] := refParams.fWeightPool;
+END_IF
+
+FOR i := 1 TO GVL_Const.nCars DO
+	anChoice[i] := i;
+END_FOR
+fBest := 1E9;
+bSearching := nCount > 0;]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

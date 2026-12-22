@@ -1,0 +1,90 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SimLevelSensor" Id="{a7e5667e-9f86-4a0b-b58d-8544d07ecbd6}" SpecialFunc="None">
+    <Declaration><![CDATA[// Simulated level sensor: true level from the process plus noise; invalid on fault inject.
+FUNCTION_BLOCK FB_SimLevelSensor IMPLEMENTS I_LevelSensor
+VAR
+	itfProcess   : I_TankProcess;
+	bFaultInject : BOOL;
+	bValid       : BOOL;
+	fLevel       : LREAL := GVL_Param.fSTART_LEVEL;   // holds the last valid value while invalid
+	fbNoise      : FB_Random;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Execute" Id="{c44efae8-0d16-4bf8-b67f-b419b27207aa}">
+      <Declaration><![CDATA[// Update the reading.
+METHOD Execute
+VAR_INPUT
+	fDt : LREAL;   // s
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bValid := NOT bFaultInject AND itfProcess <> 0;
+IF bValid THEN
+	fLevel := LIMIT(GVL_Param.fPCT_MIN,
+	                itfProcess.Level + GVL_Param.fSENSOR_NOISE_PCT * fbNoise.NextBipolar(),
+	                GVL_Param.fPCT_MAX);
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="FaultInject" Id="{4e2be6e4-4d27-4c33-98f1-2b0d433f0b99}">
+      <Declaration><![CDATA[// TRUE forces the sensor invalid (simulated fault).
+PROPERTY PUBLIC FaultInject : BOOL]]></Declaration>
+      <Set Name="Set" Id="{6cb10a60-2df9-4576-856a-14e26054bcd3}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[bFaultInject := FaultInject;]]></ST>
+        </Implementation>
+      </Set>
+    </Property>
+    <Property Name="Level" Id="{6ea7b652-9598-4a75-b32a-cf05a81527c4}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Level : LREAL]]></Declaration>
+      <Get Name="Get" Id="{86cda134-7008-428c-9a92-80ced53c369a}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Level := fLevel;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="Process" Id="{1b82890c-3be9-4c52-83d1-ebc19a0ce000}">
+      <Declaration><![CDATA[// Process whose true level is measured.
+PROPERTY PUBLIC Process : I_TankProcess]]></Declaration>
+      <Set Name="Set" Id="{b07c1ba4-99e8-4d26-84c4-3e0f2bff1f45}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[itfProcess := Process;]]></ST>
+        </Implementation>
+      </Set>
+    </Property>
+    <Property Name="Seed" Id="{75159a71-8e41-4974-80cb-840b2df7b6a4}">
+      <Declaration><![CDATA[// Noise seed, so each tank gets its own noise sequence.
+PROPERTY PUBLIC Seed : UDINT]]></Declaration>
+      <Set Name="Set" Id="{feb1cbea-a4de-4e26-a33e-0534f987dd08}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[fbNoise.Seed(Seed);]]></ST>
+        </Implementation>
+      </Set>
+    </Property>
+    <Property Name="Valid" Id="{d5023c82-bb3c-4c38-bc7a-481e318480a4}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Valid : BOOL]]></Declaration>
+      <Get Name="Get" Id="{f200462d-b09f-4453-ab26-5b0a2dc5a941}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Valid := bValid;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+  </POU>
+</TcPlcObject>

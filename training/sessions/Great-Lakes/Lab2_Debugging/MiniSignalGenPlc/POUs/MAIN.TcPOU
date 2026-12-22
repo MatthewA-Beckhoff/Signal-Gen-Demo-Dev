@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="MAIN" Id="{e15892e8-f856-4a65-a3ce-b56fe2a72f06}" SpecialFunc="None">
+    <Declaration><![CDATA[PROGRAM MAIN
+VAR
+	aChannel  : ARRAY[1..3] OF FB_Channel;
+	fbCapture : FB_Capture;
+	fDt       : LREAL;
+	i         : INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[fDt := 0.00025;  // task cycle, s
+
+FOR i := 1 TO 3 DO
+	aChannel[i](fDt := fDt, stCfg := GVL_Config.aChannel[i]);
+	GVL_Status.aOutput[i] := aChannel[i].fOutput;
+	GVL_Status.aRaw[i]    := aChannel[i].nRaw;
+END_FOR
+
+fbCapture();
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

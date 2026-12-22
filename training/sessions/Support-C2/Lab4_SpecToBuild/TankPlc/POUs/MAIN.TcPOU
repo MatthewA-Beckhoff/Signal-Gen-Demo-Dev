@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="MAIN" Id="{c5907f39-f016-439e-9b4d-3d15e5a4921f}" SpecialFunc="None">
+    <Declaration><![CDATA[PROGRAM MAIN
+VAR
+	fbTankManager	: FB_TankManager;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[fbTankManager(
+	astCmd := GVL_Hmi.astCmd,
+	astCfg := GVL_Hmi.astCfg,
+	astStatus := GVL_Hmi.astStatus,
+	bStopAll := GVL_Hmi.bStopAll,
+	bResetAll := GVL_Hmi.bResetAll);]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

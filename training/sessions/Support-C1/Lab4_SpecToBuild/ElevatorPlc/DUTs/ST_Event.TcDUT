@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_Event" Id="{b7223261-2b7c-4f8f-8645-789cc5ca54a0}">
+    <Declaration><![CDATA[TYPE ST_Event :
+STRUCT
+	nNumber : UDINT;       // running number, 1 = first event since PLC start
+	nCar    : INT;         // 0 = building or test bench
+	nFloor  : INT;
+	fTime   : LREAL;       // s since PLC start
+	fValue  : LREAL;       // meaning depends on the code
+	eCode   : E_EventCode;
+END_STRUCT
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

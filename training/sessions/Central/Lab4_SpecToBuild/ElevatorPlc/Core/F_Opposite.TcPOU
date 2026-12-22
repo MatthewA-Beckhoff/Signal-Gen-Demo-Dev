@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_Opposite" Id="{42fdcf0e-9b8f-4046-9c3b-771f3535ccdd}" SpecialFunc="None">
+    <Declaration><![CDATA[// The opposite travel direction (None stays None).
+FUNCTION F_Opposite : E_Direction
+VAR_INPUT
+	eDir : E_Direction;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[CASE eDir OF
+E_Direction.Up:
+	F_Opposite := E_Direction.Down;
+E_Direction.Down:
+	F_Opposite := E_Direction.Up;
+ELSE
+	F_Opposite := E_Direction.None;
+END_CASE
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

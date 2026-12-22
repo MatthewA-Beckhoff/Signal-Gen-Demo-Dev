@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="E_ControllerMode" Id="{2f10a8b6-9a19-44d9-b3db-7ee1bd039375}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+TYPE E_ControllerMode :
+(
+	Startup := 0,
+	Normal := 1,
+	FlashEntry := 2,
+	Flash := 3,
+	FlashExit := 4,
+	Fault := 5
+);
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

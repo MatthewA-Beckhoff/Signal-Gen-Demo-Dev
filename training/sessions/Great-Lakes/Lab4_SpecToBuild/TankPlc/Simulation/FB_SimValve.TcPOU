@@ -1,0 +1,67 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SimValve" Id="{8dd1a1a3-bc49-47cc-9727-e1ba157aaffb}" SpecialFunc="None">
+    <Declaration><![CDATA[// Simulated inlet valve: the position follows the command at the full-stroke rate.
+FUNCTION_BLOCK FB_SimValve IMPLEMENTS I_Valve
+VAR
+	fCommand  : LREAL;
+	fPosition : LREAL;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Close" Id="{39a6f747-add6-45ca-86fa-4e89af71b380}">
+      <Declaration><![CDATA[// Close at once, without stroke time: the simulated valve state at PLC start (SPEC 6.3).
+METHOD Close
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fCommand := GVL_Param.fPCT_MIN;
+fPosition := GVL_Param.fPCT_MIN;]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="Command" Id="{c0c560f6-ac32-4892-8f9d-3ecd3d1b254f}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Command : LREAL]]></Declaration>
+      <Get Name="Get" Id="{ec376734-aa6f-4367-9515-ed8177b1a77f}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Command := fCommand;]]></ST>
+        </Implementation>
+      </Get>
+      <Set Name="Set" Id="{652c8784-8145-4dd0-9684-fcae7ce2d71a}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[fCommand := LIMIT(GVL_Param.fPCT_MIN, Command, GVL_Param.fPCT_MAX);]]></ST>
+        </Implementation>
+      </Set>
+    </Property>
+    <Method Name="Execute" Id="{bb13a48f-dd7a-4412-9786-33c8aab4249d}">
+      <Declaration><![CDATA[// Move the position toward the command without overshoot.
+METHOD Execute
+VAR_INPUT
+	fDt : LREAL;   // s
+END_VAR
+VAR
+	fStep : LREAL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fStep := GVL_Param.fPCT_MAX / GVL_Param.fVALVE_STROKE_S * fDt;
+fPosition := fPosition + LIMIT(-fStep, fCommand - fPosition, fStep);]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="Position" Id="{4be346a1-2195-49aa-9179-d025b7d8ad09}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Position : LREAL]]></Declaration>
+      <Get Name="Get" Id="{e768f97a-99e3-41e3-9551-0655dce03819}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Position := fPosition;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+  </POU>
+</TcPlcObject>

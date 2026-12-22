@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_CallSource" Id="{0afc5cef-20ca-42cf-99f9-8ff65d06f740}">
+    <Declaration><![CDATA[// Anything that places calls: manual buttons, the traffic simulator, the self-test.
+INTERFACE I_CallSource
+]]></Declaration>
+    <Property Name="Enabled" Id="{11b99df9-a675-4244-949c-e7d472a2e639}">
+      <Declaration><![CDATA[// A disabled source consumes its inputs but places no calls (the self-test disables the others).
+PROPERTY Enabled : BOOL
+]]></Declaration>
+      <Get Name="Get" Id="{2372727f-2eac-422d-9798-b07cfde5d9f7}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+      <Set Name="Set" Id="{0c613267-d821-4f09-b6be-155cbfaf895c}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Set>
+    </Property>
+    <Method Name="Poll" Id="{aa4210d4-498e-4394-abfc-86a196f1650a}">
+      <Declaration><![CDATA[// Sets the request flags of every new call from this source in this cycle (never clears a flag).
+METHOD Poll
+VAR_IN_OUT
+	aVehRequest : ARRAY[1..GVL_Param.nPHASES] OF BOOL;
+	aPedRequest : ARRAY[1..GVL_Param.nPEDS] OF BOOL;
+END_VAR
+]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

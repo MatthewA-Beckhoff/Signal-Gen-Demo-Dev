@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_PidTuning" Id="{836b2197-48e0-4a69-8a28-e5f385ee47a0}">
+    <Declaration><![CDATA[TYPE ST_PidTuning :
+STRUCT
+	fKp : LREAL := GVL_Param.fDEF_KP;   // proportional gain, % valve per % level
+	fTn : LREAL := GVL_Param.fDEF_TN;   // integral time, s
+	fTv : LREAL := GVL_Param.fDEF_TV;   // derivative time, s
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

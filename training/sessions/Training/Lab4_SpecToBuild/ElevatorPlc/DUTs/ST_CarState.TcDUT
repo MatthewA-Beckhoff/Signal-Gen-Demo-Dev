@@ -1,0 +1,31 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_CarState" Id="{0e17ccd9-e191-4c22-9e47-5ed822a1bd97}">
+    <Declaration><![CDATA[TYPE ST_CarState :
+STRUCT
+	nFloor            : INT;             // IND-5
+	fPosition         : LREAL;           // m above floor 1
+	fVelocity         : LREAL;           // m/s
+	fAccel            : LREAL;           // m/s²
+	eDirection        : E_Direction;
+	eCarState         : E_CarState;
+	eDoorState        : E_DoorState;
+	fDoorPosition     : LREAL;           // 0 closed .. 1 open
+	bDoorCreak        : BOOL;
+	fLoadKg           : LREAL;
+	bFullLoad         : BOOL;
+	bOverload         : BOOL;
+	bObstructed       : BOOL;
+	bExpress          : BOOL;
+	nParkTarget       : INT;
+	nNextStop         : INT;             // floor the car is heading for, 0 = none
+	nStopCount        : UDINT;           // stops with door opening
+	aCarCall          : ARRAY[1..GVL_Const.MAX_FLOORS] OF BOOL;
+	bAuthorised       : BOOL;            // car panel holds a valid penthouse authorisation
+	nEvilArrivalCount : UDINT;           // EVIL-2
+	stLastTrip        : ST_TripRecord;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

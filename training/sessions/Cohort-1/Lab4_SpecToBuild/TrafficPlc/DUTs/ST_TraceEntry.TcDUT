@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_TraceEntry" Id="{e4c5f023-a604-4a50-a75f-d29b2098473a}">
+    <Declaration><![CDATA[// One output change. nLamps: head n bits (n-1)*4 + 0 red, 1 yellow, 2 FYA, 3 green; ped k bits 32+(k-1)*2 + 0 don't walk, 1 walk.
+TYPE ST_TraceEntry :
+STRUCT
+	fSimTime : LREAL;
+	fRealTime : LREAL;
+	nLamps : LWORD;
+	nMode : INT;
+	nStage : INT;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

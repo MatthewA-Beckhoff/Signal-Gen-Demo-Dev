@@ -1,0 +1,253 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_TrafficGenerator" Id="{42fcda75-0e3f-45aa-b7bf-8337b67024cb}" SpecialFunc="None">
+    <Declaration><![CDATA[// Simulated passengers. They press the same buttons as people do, board and leave through fully open doors,
+// and add their weight to the car. Call once per cycle.
+FUNCTION_BLOCK FB_TrafficGenerator
+VAR_INPUT
+	fCycle     : LREAL;  // s
+	bEnable    : BOOL;   // new passengers appear; those under way always finish their trip
+	fRate      : LREAL;  // passengers per minute
+	bPoolOpen  : BOOL;
+	bStop      : BOOL;   // fire recall: everybody leaves
+END_VAR
+VAR_OUTPUT
+	anWaiting  : ARRAY[1..GVL_Const.nFloors] OF INT;
+	anRiding   : ARRAY[1..GVL_Const.nCars] OF INT;
+	nWaiting   : INT;
+	nRiding    : INT;
+	nCreated   : UDINT;
+	nServed    : UDINT;  // reached their floor
+	fLongest   : LREAL;  // s, longest complete journey
+END_VAR
+VAR
+	aPassengers : ARRAY[1..nPool] OF ST_Passenger;
+	afBusy      : ARRAY[1..GVL_Const.nCars] OF LREAL; // s until the next person fits through the door
+	fbRandom    : FB_Random;
+	refParams   : REFERENCE TO ST_Parameters;
+	refStatus   : REFERENCE TO ST_BuildingStatus;
+	refCars     : REFERENCE TO ARRAY[1..GVL_Const.nCars] OF ST_CarCommands;
+	refHallUp   : REFERENCE TO ARRAY[1..GVL_Const.nFloors] OF BOOL;
+	refHallDown : REFERENCE TO ARRAY[1..GVL_Const.nFloors] OF BOOL;
+	itfLog      : I_EventSink;
+	bConfigured : BOOL;
+	i           : INT;
+END_VAR
+VAR CONSTANT
+	nPool       : INT := 60;
+	fStepTime   : LREAL := 0.6;  // s one person needs to pass the door
+	fRetryTime  : LREAL := 1.5;  // s before pressing a button again
+	fPerMinute  : LREAL := 60.0;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF NOT bConfigured THEN
+	RETURN;
+END_IF
+
+IF bEnable AND NOT bStop AND fbRandom.M_Next() < fRate / fPerMinute * fCycle THEN
+	M_Create();
+END_IF
+
+FOR i := 1 TO GVL_Const.nCars DO
+	afBusy[i] := MAX(0, afBusy[i] - fCycle);
+END_FOR
+
+// People leave before others board.
+FOR i := 1 TO nPool DO
+	IF aPassengers[i].eState = E_PassengerState.Riding THEN
+		M_Ride(aPassengers[i]);
+	END_IF
+END_FOR
+FOR i := 1 TO nPool DO
+	IF aPassengers[i].eState = E_PassengerState.Waiting THEN
+		M_Wait(aPassengers[i]);
+	END_IF
+END_FOR
+
+nWaiting := 0;
+nRiding := 0;
+FOR i := 1 TO GVL_Const.nFloors DO
+	anWaiting[i] := 0;
+END_FOR
+FOR i := 1 TO GVL_Const.nCars DO
+	anRiding[i] := 0;
+END_FOR
+FOR i := 1 TO nPool DO
+	IF aPassengers[i].eState = E_PassengerState.Waiting THEN
+		anWaiting[aPassengers[i].nFrom] := anWaiting[aPassengers[i].nFrom] + 1;
+		nWaiting := nWaiting + 1;
+	ELSIF aPassengers[i].eState = E_PassengerState.Riding THEN
+		anRiding[aPassengers[i].nCar] := anRiding[aPassengers[i].nCar] + 1;
+		nRiding := nRiding + 1;
+	END_IF
+END_FOR]]></ST>
+    </Implementation>
+    <Method Name="M_Configure" Id="{ed12fb6e-85f7-4694-ad7d-2a1a3bbb8f73}">
+      <Declaration><![CDATA[// Connects the displays passengers look at and the buttons they press.
+METHOD M_Configure : BOOL
+VAR_INPUT
+	refSettings    : REFERENCE TO ST_Parameters;
+	refDisplays    : REFERENCE TO ST_BuildingStatus;
+	refCarButtons  : REFERENCE TO ARRAY[1..GVL_Const.nCars] OF ST_CarCommands;
+	refUpButtons   : REFERENCE TO ARRAY[1..GVL_Const.nFloors] OF BOOL;
+	refDownButtons : REFERENCE TO ARRAY[1..GVL_Const.nFloors] OF BOOL;
+	itfEventSink   : I_EventSink;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[refParams REF= refSettings;
+refStatus REF= refDisplays;
+refCars REF= refCarButtons;
+refHallUp REF= refUpButtons;
+refHallDown REF= refDownButtons;
+itfLog := itfEventSink;
+bConfigured := __ISVALIDREF(refParams) AND __ISVALIDREF(refStatus) AND __ISVALIDREF(refCars)
+	AND __ISVALIDREF(refHallUp) AND __ISVALIDREF(refHallDown) AND itfLog <> 0;
+M_Configure := bConfigured;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Create" Id="{4bc3db47-602a-4985-a8dc-8ecafc35d124}">
+      <Declaration><![CDATA[// Adds one passenger if the pool has a free place.
+METHOD PRIVATE M_Create
+VAR
+	n     : INT;
+	nFrom : INT;
+	nTo   : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nFrom := M_RandomFloor();
+nTo := M_RandomFloor();
+IF nFrom = nTo THEN
+	RETURN;
+END_IF
+
+FOR n := 1 TO nPool DO
+	IF aPassengers[n].eState = E_PassengerState.Free THEN
+		aPassengers[n].eState := E_PassengerState.Waiting;
+		aPassengers[n].nFrom := nFrom;
+		aPassengers[n].nTo := nTo;
+		aPassengers[n].eDirection := SEL(nTo > nFrom, E_Direction.Down, E_Direction.Up);
+		aPassengers[n].nCar := 0;
+		aPassengers[n].fTime := 0;
+		aPassengers[n].fRetry := 0;
+		nCreated := nCreated + 1;
+		RETURN;
+	END_IF
+END_FOR]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RandomFloor" Id="{57bf4dd4-914b-4c36-9bb2-71757790ad3f}">
+      <Declaration><![CDATA[// Random floor, favouring floors 1 and 2. Floor 2 is left out while it is closed.
+METHOD PRIVATE M_RandomFloor : INT
+VAR
+	fPool : LREAL;
+	fPick : LREAL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fPool := SEL(bPoolOpen, 0, refParams.fWeightPool);
+fPick := fbRandom.M_Next() * (refParams.fWeightLobby + fPool + (GVL_Const.nFloors - 2) * refParams.fWeightOther);
+IF fPick < refParams.fWeightLobby THEN
+	M_RandomFloor := GVL_Const.nLobby;
+ELSIF fPick < refParams.fWeightLobby + fPool THEN
+	M_RandomFloor := GVL_Const.nPool;
+ELSE
+	M_RandomFloor := MIN(GVL_Const.nFloors, 3 + TRUNC_INT((fPick - refParams.fWeightLobby - fPool) / refParams.fWeightOther));
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Ride" Id="{5c18a1d8-78df-433c-9e86-583c78b8c675}">
+      <Declaration><![CDATA[// Riding passenger: leave at the destination, or wherever the doors open when the car is taken out of normal use.
+METHOD PRIVATE M_Ride
+VAR_IN_OUT
+	stPerson : ST_Passenger;
+END_VAR
+VAR
+	refCar : REFERENCE TO ST_CarStatus;
+	bLit   : BOOL;
+	bThere : BOOL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[refCar REF= refStatus.aCars[stPerson.nCar];
+stPerson.fTime := stPerson.fTime + fCycle;
+stPerson.fRetry := MAX(0, stPerson.fRetry - fCycle);
+bLit := refCar.abCalls[stPerson.nTo];
+bThere := refCar.eState = E_CarState.Stopped AND refCar.nFloor = stPerson.nTo;
+
+IF refCar.eState = E_CarState.Stopped AND refCar.eDoor = E_DoorState.Open AND refCar.fDoorOpening >= 1 THEN
+	IF bThere OR bStop OR (refCar.eMode <> E_CarMode.Normal AND NOT bLit) THEN
+		IF afBusy[stPerson.nCar] <= 0 THEN
+			afBusy[stPerson.nCar] := fStepTime;
+			stPerson.eState := E_PassengerState.Free;
+			IF bThere THEN
+				nServed := nServed + 1;
+				fLongest := MAX(fLongest, stPerson.fTime);
+				itfLog.M_Log(E_EventCode.PassengerServed, stPerson.nCar, stPerson.nTo, stPerson.fTime);
+			END_IF
+		END_IF
+		RETURN;
+	END_IF
+END_IF
+
+// Press the button, and again if the call was lost (fault reset, doors closed too soon, credential expired).
+IF NOT bLit AND NOT bStop AND stPerson.fRetry <= 0 THEN
+	stPerson.fRetry := fRetryTime;
+	IF stPerson.nTo = GVL_Const.nPool AND NOT bPoolOpen THEN
+		stPerson.nTo := GVL_Const.nLobby; // closed in the meantime
+	END_IF
+	IF stPerson.nTo = GVL_Const.nPenthouse THEN
+		refCars[stPerson.nCar].bCredential := TRUE;
+	END_IF
+	refCars[stPerson.nCar].abFloor[stPerson.nTo] := TRUE;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Wait" Id="{0b966ca1-cc28-4a5b-b994-6e3e4140a9aa}">
+      <Declaration><![CDATA[// Waiting passenger: board a car that serves the right direction, otherwise press the hall button.
+METHOD PRIVATE M_Wait
+VAR_IN_OUT
+	stPerson : ST_Passenger;
+END_VAR
+VAR
+	bCarHere : BOOL;
+	bLit     : BOOL;
+	n        : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF bStop THEN
+	stPerson.eState := E_PassengerState.Free; // takes the stairs
+	RETURN;
+END_IF
+stPerson.fTime := stPerson.fTime + fCycle;
+stPerson.fRetry := MAX(0, stPerson.fRetry - fCycle);
+
+FOR n := 1 TO GVL_Const.nCars DO
+	IF refStatus.aCars[n].eState = E_CarState.Stopped AND refStatus.aCars[n].nFloor = stPerson.nFrom
+		AND refStatus.aCars[n].eMode = E_CarMode.Normal AND refStatus.aCars[n].eLantern = stPerson.eDirection THEN
+		bCarHere := TRUE;
+		IF refStatus.aCars[n].eDoor = E_DoorState.Open AND refStatus.aCars[n].fDoorOpening >= 1 AND afBusy[n] <= 0
+			AND refStatus.aCars[n].fLoad + refParams.fPassengerMass <= refParams.fRatedLoad THEN
+			stPerson.eState := E_PassengerState.Riding;
+			stPerson.nCar := n;
+			stPerson.fRetry := 0;
+			afBusy[n] := fStepTime;
+			RETURN;
+		END_IF
+	END_IF
+END_FOR
+
+IF stPerson.eDirection = E_Direction.Up THEN
+	bLit := refStatus.aFloors[stPerson.nFrom].stUp.bActive;
+ELSE
+	bLit := refStatus.aFloors[stPerson.nFrom].stDown.bActive;
+END_IF
+IF NOT bCarHere AND NOT bLit AND stPerson.fRetry <= 0 THEN
+	stPerson.fRetry := fRetryTime;
+	IF stPerson.eDirection = E_Direction.Up THEN
+		refHallUp[stPerson.nFrom] := TRUE;
+	ELSE
+		refHallDown[stPerson.nFrom] := TRUE;
+	END_IF
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

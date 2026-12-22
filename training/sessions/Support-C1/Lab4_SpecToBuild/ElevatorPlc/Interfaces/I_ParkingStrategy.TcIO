@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_ParkingStrategy" Id="{df13c14f-a31f-49a8-8be5-bc867766ecd1}">
+    <Declaration><![CDATA[INTERFACE I_ParkingStrategy
+]]></Declaration>
+    <Method Name="M_Plan" Id="{fa4cd34f-fddd-4a0f-9d4a-31ed18bb8a73}">
+      <Declaration><![CDATA[// Chooses a parking floor for every idle car (0 for the others). Called once per cycle; TRUE when the plan is complete.
+METHOD M_Plan : BOOL
+VAR_IN_OUT
+	aCars     : ARRAY[1..GVL_Const.nCars] OF ST_CarSnapshot;
+	anFloor   : ARRAY[1..GVL_Const.nCars] OF INT;
+END_VAR
+VAR_INPUT
+	bPoolOpen : BOOL; // floor 2 is open and counts with its own weight
+END_VAR]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_CommandAck" Id="{93278573-4974-4741-810b-590ad7b3e16f}">
+    <Declaration><![CDATA[TYPE ST_CommandAck :
+STRUCT
+	nSeq    : UDINT;                          // sequence number of the last processed command
+	eResult : E_CommandResult;
+	sReason : STRING(GVL_Const.REASON_LEN);
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

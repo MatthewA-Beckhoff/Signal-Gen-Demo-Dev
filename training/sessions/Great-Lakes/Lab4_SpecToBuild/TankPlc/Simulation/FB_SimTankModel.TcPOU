@@ -1,0 +1,52 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SimTankModel" Id="{8a0a98f4-999c-42f2-b696-0a953b2f3a00}" SpecialFunc="None">
+    <Declaration><![CDATA[// Tank model: integrator of inflow minus outflow, clamped 0-100 %.
+FUNCTION_BLOCK FB_SimTankModel IMPLEMENTS I_TankProcess
+VAR
+	fLevel : LREAL := GVL_Param.fSTART_LEVEL;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Execute" Id="{ab5ad925-1a0a-4d75-ab4c-be4fae3919ce}">
+      <Declaration><![CDATA[// Integrate one step; inlet and outflow in % of max inflow.
+METHOD Execute
+VAR_INPUT
+	fInlet   : LREAL;
+	fOutflow : LREAL;
+	fDt      : LREAL;   // s
+END_VAR
+VAR
+	fMaxRate : LREAL;   // %/s at 100 % net inflow
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fMaxRate := GVL_Param.fPCT_MAX / GVL_Param.fFILL_TIME_S;
+fLevel := LIMIT(GVL_Param.fPCT_MIN,
+                fLevel + (fInlet - fOutflow) / GVL_Param.fPCT_MAX * fMaxRate * fDt,
+                GVL_Param.fPCT_MAX);]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="Level" Id="{a4a75e4b-b97c-4ba6-9cfc-c1e46a67b3b8}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Level : LREAL]]></Declaration>
+      <Get Name="Get" Id="{d53e1f11-9821-460f-94bc-adfd5109dd68}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Level := fLevel;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="SetLevel" Id="{8b726638-93f7-4005-b92c-56ff0c71cf5e}">
+      <Declaration><![CDATA[// Set the level (startup, simulation command); clamped 0-100 %.
+METHOD SetLevel
+VAR_INPUT
+	fLevel : LREAL;   // %
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[THIS^.fLevel := LIMIT(GVL_Param.fPCT_MIN, fLevel, GVL_Param.fPCT_MAX);]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

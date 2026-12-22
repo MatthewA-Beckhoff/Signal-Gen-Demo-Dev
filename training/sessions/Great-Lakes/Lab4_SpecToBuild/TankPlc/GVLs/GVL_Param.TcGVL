@@ -1,0 +1,43 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_Param" Id="{5a2c825f-6655-4ba8-a5ec-dd988274fc71}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL CONSTANT
+	// Plant size: the only place the tank count is defined
+	nTankCount         : INT := 4;
+	nALARM_COUNT       : INT := 6;
+
+	// Simulation
+	fFILL_TIME_S       : LREAL := 60.0;    // s, 0 -> 100 % with valve fully open and no outflow
+	fVALVE_STROKE_S    : LREAL := 5.0;     // s, full valve stroke
+	fSENSOR_NOISE_PCT  : LREAL := 0.2;     // %, peak sensor noise
+	fSTART_LEVEL       : LREAL := 50.0;    // %, level after every PLC start
+	fPCT_MIN           : LREAL := 0.0;
+	fPCT_MAX           : LREAL := 100.0;
+	nNOISE_SEED        : UDINT := 16#2545F491;
+
+	// Setting defaults (first start and invalid persistent data)
+	fDEF_SETPOINT      : LREAL := 50.0;
+	fDEF_LL            : LREAL := 10.0;
+	fDEF_L             : LREAL := 20.0;
+	fDEF_H             : LREAL := 80.0;
+	fDEF_HH            : LREAL := 90.0;
+	fDEF_HYST          : LREAL := 2.0;
+	fDEF_DEV_BAND      : LREAL := 10.0;
+	fDEF_DEV_DELAY     : LREAL := 30.0;    // s
+	fDEF_KP            : LREAL := 5.0;
+	fDEF_TN            : LREAL := 20.0;    // s
+	fDEF_TV            : LREAL := 0.0;     // s
+
+	// Status filters and controller
+	fRATE_FILTER_S     : LREAL := 2.0;     // s, PT1 time constant of the level-rate filters
+	fRATE_STABLE_BAND  : LREAL := 0.05;    // %/s, |rate| below this = stable
+	fPID_DFILTER_S     : LREAL := 0.5;     // s, PT1 time constant of the PID derivative
+	fTASK_TICK_S       : LREAL := 1.0E-7;  // s per unit of _TaskInfo.CycleTime (100 ns)
+
+	// Marks a persistent settings element as initialised (PLAN D4); change it to force defaults
+	nSETTINGS_SIGNATURE : UDINT := 16#7A4B0001;
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>

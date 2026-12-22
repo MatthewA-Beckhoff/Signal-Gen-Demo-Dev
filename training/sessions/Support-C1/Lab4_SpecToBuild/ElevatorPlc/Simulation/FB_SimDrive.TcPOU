@@ -1,0 +1,199 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SimDrive" Id="{7eaa677f-5bc6-49b5-a279-141fbdaf603d}" SpecialFunc="None">
+    <Declaration><![CDATA[// Simulated drive: trapezoidal profile that ends exactly on the target. Call once per cycle.
+FUNCTION_BLOCK FB_SimDrive IMPLEMENTS I_Drive
+VAR_INPUT
+	fCycle        : LREAL;        // s
+	fAcceleration : LREAL := 1.0; // m/s2, used from the next start on
+END_VAR
+VAR
+	itfDoor        : I_Door;      // door contact in the safety chain
+	fPosition      : LREAL;
+	fVelocity      : LREAL;       // signed, up is positive
+	bMoving        : BOOL;
+	// Active profile, along the direction of travel
+	fSign          : LREAL;
+	fStart         : LREAL;
+	fTarget        : LREAL;
+	fStartSpeed    : LREAL;
+	fPeakSpeed     : LREAL;
+	fActiveAcc     : LREAL := 1.0;
+	fAccDistance   : LREAL;
+	fDistance      : LREAL;
+	fAccTime       : LREAL;
+	fCruiseTime    : LREAL;
+	fBrakeTime     : LREAL;
+	fTime          : LREAL;
+	fRemaining     : LREAL;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF NOT bMoving THEN
+	fVelocity := 0;
+	RETURN;
+END_IF
+
+fTime := fTime + fCycle;
+fRemaining := fAccTime + fCruiseTime + fBrakeTime - fTime;
+
+IF fRemaining <= 0 THEN
+	fPosition := fTarget;
+	fVelocity := 0;
+	bMoving := FALSE;
+ELSIF fTime < fAccTime THEN
+	fPosition := fStart + fSign * (fStartSpeed * fTime + fActiveAcc * fTime * fTime / 2);
+	fVelocity := fSign * (fStartSpeed + fActiveAcc * fTime);
+ELSIF fRemaining > fBrakeTime THEN
+	fPosition := fStart + fSign * (fAccDistance + fPeakSpeed * (fTime - fAccTime));
+	fVelocity := fSign * fPeakSpeed;
+ELSE
+	fPosition := fStart + fSign * (fDistance - fActiveAcc * fRemaining * fRemaining / 2);
+	fVelocity := fSign * fActiveAcc * fRemaining;
+END_IF]]></ST>
+    </Implementation>
+    <Property Name="IsStandstill" Id="{0dfe564b-6ca6-4ff0-b82e-6ef32e425028}">
+      <Declaration><![CDATA[PROPERTY PUBLIC IsStandstill : BOOL]]></Declaration>
+      <Get Name="Get" Id="{a9d6aa40-b73f-41a9-99ea-272fb365af48}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[IsStandstill := NOT bMoving;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="M_Configure" Id="{3e367c44-73db-47ca-9b12-32fd508212c2}">
+      <Declaration><![CDATA[// Connects the door contact. Without it the drive never moves.
+METHOD M_Configure
+VAR_INPUT
+	itfDoorContact : I_Door;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[itfDoor := itfDoorContact;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_MoveTo" Id="{d97761de-3645-42b9-8322-5ca1a35ff86d}">
+      <Declaration><![CDATA[// Starts or retargets a trip. FALSE: refused (doors not closed, or target within the stopping distance).
+METHOD M_MoveTo : BOOL
+VAR_INPUT
+	fTargetPosition : LREAL; // m
+	fMaxSpeed       : LREAL; // m/s
+END_VAR
+VAR
+	fNewSign     : LREAL;
+	fNewDistance : LREAL;
+	fSpeed       : LREAL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_MoveTo := FALSE;
+IF itfDoor = 0 OR fMaxSpeed <= 0 THEN
+	RETURN;
+END_IF
+IF NOT itfDoor.IsFullyClosed THEN
+	RETURN;
+END_IF
+
+fSpeed := ABS(fVelocity);
+IF bMoving AND fSpeed > 0 THEN
+	fNewSign := fSign;
+ELSE
+	fActiveAcc := fAcceleration;
+	fNewSign := SEL(fTargetPosition < fPosition, 1.0, -1.0);
+END_IF
+
+fNewDistance := (fTargetPosition - fPosition) * fNewSign;
+// A target behind the moving car is never reachable, not even within the tolerance.
+IF fNewDistance < 0 OR fNewDistance < fSpeed * fSpeed / (2 * fActiveAcc) - GVL_Const.fPositionTolerance THEN
+	RETURN;
+END_IF
+
+fSign := fNewSign;
+fDistance := fNewDistance;
+fStart := fPosition;
+fTarget := fTargetPosition;
+fStartSpeed := fSpeed;
+fPeakSpeed := MAX(fSpeed, MIN(fMaxSpeed, SQRT(fActiveAcc * fDistance + fSpeed * fSpeed / 2)));
+fAccDistance := (fPeakSpeed * fPeakSpeed - fSpeed * fSpeed) / (2 * fActiveAcc);
+fAccTime := (fPeakSpeed - fSpeed) / fActiveAcc;
+fBrakeTime := fPeakSpeed / fActiveAcc;
+fCruiseTime := 0;
+IF fPeakSpeed > 0 THEN
+	fCruiseTime := MAX(0, (fDistance - fAccDistance - fPeakSpeed * fPeakSpeed / (2 * fActiveAcc)) / fPeakSpeed);
+END_IF
+fTime := 0;
+bMoving := fDistance > 0;
+M_MoveTo := TRUE;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Place" Id="{094de9a6-b354-41d4-93f7-7f46279795d6}">
+      <Declaration><![CDATA[// Simulation only: puts a stopped, closed car at a position without a trip.
+METHOD M_Place : BOOL
+VAR_INPUT
+	fNewPosition : LREAL; // m
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_Place := FALSE;
+IF bMoving OR itfDoor = 0 THEN
+	RETURN;
+END_IF
+IF itfDoor.IsFullyClosed THEN
+	fPosition := fNewPosition;
+	M_Place := TRUE;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Stop" Id="{152f42a1-4d0c-4299-89da-50c34491bedf}">
+      <Declaration><![CDATA[// Brakes to standstill at the normal deceleration, wherever that is.
+METHOD M_Stop]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT bMoving THEN
+	RETURN;
+END_IF
+
+fStartSpeed := ABS(fVelocity);
+fPeakSpeed := fStartSpeed;
+fStart := fPosition;
+fDistance := fStartSpeed * fStartSpeed / (2 * fActiveAcc);
+fTarget := fStart + fSign * fDistance;
+fAccDistance := 0;
+fAccTime := 0;
+fCruiseTime := 0;
+fBrakeTime := fStartSpeed / fActiveAcc;
+fTime := 0;]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="Position" Id="{26fe2ea2-5288-46ac-8b04-c6e79921902a}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Position : LREAL]]></Declaration>
+      <Get Name="Get" Id="{db43a224-b720-4764-a4b2-3194a4f00f1a}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Position := fPosition;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="StoppingDistance" Id="{c45337d2-15e0-4cd9-a248-6c573a3172ad}">
+      <Declaration><![CDATA[PROPERTY PUBLIC StoppingDistance : LREAL]]></Declaration>
+      <Get Name="Get" Id="{08dd6f97-64cd-4159-99eb-74034704d0a9}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[StoppingDistance := fVelocity * fVelocity / (2 * fActiveAcc);]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="Velocity" Id="{13469d51-d7e0-49bc-9bf9-8eb324da459e}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Velocity : LREAL]]></Declaration>
+      <Get Name="Get" Id="{969c82ad-ebfb-4e62-8a23-0d502ecf9e8e}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Velocity := fVelocity;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+  </POU>
+</TcPlcObject>

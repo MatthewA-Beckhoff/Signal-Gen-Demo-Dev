@@ -1,0 +1,91 @@
+
+DOOR-3 Held Door Open survives the dwell and a car call to the standing floor (21.0 s)
+| check                               | measured                            | expected | result |
+|-------------------------------------|-------------------------------------|----------|--------|
+| doors open                          | Open                                | Open     | PASS   |
+| Door Open press (hold)              | Accepted                            | Accepted | PASS   |
+| car call 5 at the standing floor    | Accepted                            | Accepted | PASS   |
+| doors while held (tDwell + 2 s PLC) | Open                                | Open     | PASS   |
+| Door Open release                   | Accepted                            | Accepted | PASS   |
+| doors closed after release          | Closed                              | Closed   | PASS   |
+| clean-up                            | idle, 15 floors, no calls, defaults | clean    | PASS   |
+  note: hold observed for 5.0 s PLC time
+
+T-10 Penthouse: PIN, express up, auth timeout, express down (97.2 s)
+| check                                        | measured                                 | expected                    | result |
+|----------------------------------------------|------------------------------------------|-----------------------------|--------|
+| penthouse active                             | 10                                       | 10                          | PASS   |
+| no authorisation pending at start            | none                                     | none                        | PASS   |
+| car call PH (10) without PIN                 | Rejected 'penthouse needs authorisation' | Rejected ('…authoris…')     | PASS   |
+| EnterPin car 1 wrong PIN                     | Rejected 'wrong PIN'                     | Rejected                    | PASS   |
+| nWrongPinCount                               | +1                                       | +1                          | PASS   |
+| car 1 bAuthorised after wrong PIN            | false                                    | false                       | PASS   |
+| car call PH after wrong PIN                  | Rejected 'penthouse needs authorisation' | Rejected                    | PASS   |
+| EnterPin car 1 correct PIN                   | Accepted                                 | Accepted                    | PASS   |
+| car 1 bAuthorised                            | true                                     | true                        | PASS   |
+| car call PH with PIN                         | Accepted                                 | Accepted                    | PASS   |
+| authorisation consumed                       | false                                    | false                       | PASS   |
+| PH car call lamp                             | true                                     | true                        | PASS   |
+| hall calls 3, 5, 7 Up registered             | 3 of 3                                   | 3                           | PASS   |
+| car call 5 while express                     | Rejected 'car in express service'        | Rejected                    | PASS   |
+| car 1 bExpress during the trip               | true                                     | true                        | PASS   |
+| car 1 trip                                   | 1 → 10                                   | 1 → 10 (non-stop)           | PASS   |
+| intermediate hall calls assigned to car 1    | no                                       | no                          | PASS   |
+| car 1 chimes at 3, 5, 7                      | +0, +0, +0                               | +0, +0, +0                  | PASS   |
+| car 1 stops with door opening                | +1                                       | +1 (PH only)                | PASS   |
+| car 1 bExpress after arrival                 | false                                    | false                       | PASS   |
+| intermediate hall calls served by other cars | all                                      | all                         | PASS   |
+| EnterPin car 2 (timeout test)                | Accepted                                 | Accepted                    | PASS   |
+| authorisation expired                        | yes                                      | yes                         | PASS   |
+| auth valid for (PLC cycles)                  | 999…999 (9.99…9.99 s)                    | 1000 ± 1 (10.0 s ± 1 cycle) | PASS   |
+| nAuthTimeouts                                | +1                                       | +1                          | PASS   |
+| hall call PH (10) Down without PIN           | Rejected 'penthouse needs authorisation' | Rejected ('…authoris…')     | PASS   |
+| EnterPin hall panel wrong PIN                | Rejected 'wrong PIN'                     | Rejected                    | PASS   |
+| nWrongPinCount                               | +1                                       | +1                          | PASS   |
+| EnterPin hall panel correct PIN              | Accepted                                 | Accepted                    | PASS   |
+| bHallAuthorised                              | true                                     | true                        | PASS   |
+| hall call PH Down with PIN                   | Accepted                                 | Accepted                    | PASS   |
+| hall authorisation consumed                  | false                                    | false                       | PASS   |
+| PH hall call assigned                        | car 1                                    | a car                       | PASS   |
+| car 1 empty, no car calls                    | load 0 kg, car calls 0                   | 0 kg, 0                     | PASS   |
+| hall call 12 Down on the way                 | Accepted                                 | Accepted                    | PASS   |
+| car 1 trip                                   | 15 → 10                                  | 15 → 10 (non-stop)          | PASS   |
+| car 1 bExpress on the way to PH              | true                                     | true                        | PASS   |
+| car 1 lantern Down at PH, chime              | Down, +1                                 | Down, +1                    | PASS   |
+| hall call 12 assigned to car 1               | no                                       | no                          | PASS   |
+| car 1 chime at 12                            | +0                                       | +0                          | PASS   |
+| car 1 stops with door opening                | +1                                       | +1 (PH only)                | PASS   |
+| car 1 car call 1 after pickup                | Accepted                                 | Accepted                    | PASS   |
+| car 1 at the lobby, bExpress                 | floor 1, false                           | floor 1, FALSE              | PASS   |
+| clean-up                                     | idle, 15 floors, no calls, defaults      | clean                       | PASS   |
+
+T-11 Idle parking with nFloors = 10 (61.8 s)
+| check                                            | measured                            | expected                      | result |
+|--------------------------------------------------|-------------------------------------|-------------------------------|--------|
+| ApplyConfig nFloors 10                           | Accepted, nFloorsActive 10          | Accepted, 10                  | PASS   |
+| penthouse active                                 | 10                                  | 10                            | PASS   |
+| parking moves finished                           | cars 3, 1, 4 parked                 | some cars park, then all idle | PASS   |
+| parked floors (cars 1…4)                         | 1, 3, 3, 9                          | lobby included                | PASS   |
+| penthouse never a parking floor                  | none at PH                          | none at PH                    | PASS   |
+| one parking floor per car                        | 3                                   | 4                             | FAIL   |
+| all floors in range                              | yes                                 | 1…10                          | PASS   |
+| doors closed during parking (samples not closed) | 0                                   | 0                             | PASS   |
+| cars stop at their nParkTarget                   | car 1→1, car 3→3, car 4→9           | all                           | PASS   |
+| door openings during parking                     | none                                | none                          | PASS   |
+| evil-arrival events during parking               | none                                | none                          | PASS   |
+| nParkTarget after parking                        | 0, 0, 0, 0                          | 0 (none)                      | PASS   |
+| cars already on a parking floor stay             | cars 2                              | stay                          | PASS   |
+| total parking travel (floors)                    | 6                                   | NaN (minimum)                 | FAIL   |
+| no further moves for 7 s                         | none                                | none                          | PASS   |
+| car 4 park move from 2                           | target 9                            | Parking                       | PASS   |
+| hall call 8 Up during park move                  | Accepted                            | Accepted                      | PASS   |
+| park move cancelled                              | after 0.19 s                        | ≤ 1.0 s                       | PASS   |
+| hall call assigned to                            | car 4                               | car 4                         | PASS   |
+| car 4 serves the call                            | floor 8, chime +1                   | floor 8, chime +1             | PASS   |
+| clean-up                                         | idle, 15 floors, no calls, defaults | clean                         | PASS   |
+  note: first Parking state 4.86 s (PLC) after tParkDelay := 5 s (cars were idle before)
+
+Summary
+  PASS  DOOR-3   Held Door Open survives the dwell and a car call to the standing floor (7 checks)
+  PASS  T-10     Penthouse: PIN, express up, auth timeout, express down (44 checks)
+  FAIL  T-11     Idle parking with nFloors = 10 (21 checks)

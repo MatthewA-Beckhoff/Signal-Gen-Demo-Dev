@@ -1,0 +1,11 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_AckRequest" Id="{31493a3a-fe58-4b13-ba34-3b77da9f4cfd}">
+    <Declaration><![CDATA[TYPE ST_AckRequest :
+STRUCT
+	nAlarmMask : WORD;   // bit n = E_AlarmKind n; the PLC clears the bits it handled
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

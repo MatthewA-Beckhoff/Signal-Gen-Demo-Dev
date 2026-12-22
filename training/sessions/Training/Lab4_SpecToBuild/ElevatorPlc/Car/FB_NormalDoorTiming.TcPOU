@@ -1,0 +1,35 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_NormalDoorTiming" Id="{6f16ddb2-47c7-4b08-a43b-22dee24ebaac}" SpecialFunc="None">
+    <Declaration><![CDATA[// Door timing of an ordinary floor.
+FUNCTION_BLOCK FB_NormalDoorTiming IMPLEMENTS I_FloorDoorTiming
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Property Name="Creak" Id="{2f25d2ee-f78e-4885-b20e-3763243020c3}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Creak : BOOL]]></Declaration>
+      <Get Name="Get" Id="{beef5c1e-91f6-43e6-a225-8541605eb2c9}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Creak := FALSE;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="OpenTimeFactor" Id="{d9a0585f-77ba-4f08-97bb-7211cbfd096f}">
+      <Declaration><![CDATA[PROPERTY PUBLIC OpenTimeFactor : LREAL]]></Declaration>
+      <Get Name="Get" Id="{866232c0-1864-4383-b98d-588ccdde0009}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[OpenTimeFactor := GVL_Const.NORMAL_DOOR_TIME_FACTOR;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+  </POU>
+</TcPlcObject>

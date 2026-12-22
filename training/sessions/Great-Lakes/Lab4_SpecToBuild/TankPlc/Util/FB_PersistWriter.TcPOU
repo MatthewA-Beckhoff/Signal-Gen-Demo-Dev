@@ -1,0 +1,45 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_PersistWriter" Id="{ae543372-b1b1-44af-81b0-df3198951a9a}" SpecialFunc="None">
+    <Declaration><![CDATA[// Writes the PLC's persistent data to the boot file on request, one write at a time (PLAN D5).
+FUNCTION_BLOCK FB_PersistWriter
+VAR_OUTPUT
+	bBusy       : BOOL;
+	bError      : BOOL;    // last write failed
+	nErrId      : UDINT;   // ADS error of the last failed write
+	nWriteCount : UDINT;   // successful writes since the PLC started
+END_VAR
+VAR
+	fbWrite  : WritePersistentData;
+	bPending : BOOL;
+END_VAR
+VAR CONSTANT
+	nPLC_PORT : T_AmsPort := 851;
+	sLOCAL    : T_AmsNetId := '';
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF NOT bBusy AND bPending THEN
+	bPending := FALSE;
+	bBusy := TRUE;
+	fbWrite(NETID := sLOCAL, PORT := nPLC_PORT, START := TRUE);
+ELSIF bBusy THEN
+	fbWrite(NETID := sLOCAL, PORT := nPLC_PORT, START := FALSE);
+	IF NOT fbWrite.BUSY THEN
+		bBusy := FALSE;
+		bError := fbWrite.ERR;
+		nErrId := fbWrite.ERRID;
+		IF NOT fbWrite.ERR THEN
+			nWriteCount := nWriteCount + 1;
+		END_IF
+	END_IF
+END_IF]]></ST>
+    </Implementation>
+    <Method Name="Trigger" Id="{afe408b9-52de-41a2-ae60-81a261f9a67b}">
+      <Declaration><![CDATA[// Request a write; it starts when the previous one has finished.
+METHOD Trigger]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bPending := TRUE;]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

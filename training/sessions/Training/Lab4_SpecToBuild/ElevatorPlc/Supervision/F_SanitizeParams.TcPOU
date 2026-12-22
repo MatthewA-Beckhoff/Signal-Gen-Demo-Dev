@@ -1,0 +1,126 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_SanitizeParams" Id="{54aa22dc-76a4-4f59-b9a8-2589d8a8a7b7}" SpecialFunc="None">
+    <Declaration><![CDATA[// Clamps invalid parameters (PLAN "Parameters", MOT-3) and records each clamp in the diagnostics.
+// Returns the number of values clamped in this call.
+FUNCTION F_SanitizeParams : UDINT
+VAR_INPUT
+	fDt     : LREAL;      // task cycle time, s
+END_VAR
+VAR_IN_OUT
+	stParam : ST_Param;
+	stDiag  : ST_Diagnostics;
+END_VAR
+VAR
+	stDefault : ST_Param; // carries the default values
+	nClamped  : UDINT;
+	sField    : STRING(GVL_Const.REASON_LEN);
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Configuration
+IF stParam.nFloors < GVL_Const.MIN_FLOORS OR stParam.nFloors > GVL_Const.MAX_FLOORS THEN
+	stParam.nFloors := LIMIT(GVL_Const.MIN_FLOORS, stParam.nFloors, GVL_Const.MAX_FLOORS);
+	nClamped := nClamped + 1;
+	sField := 'nFloors out of range';
+END_IF
+IF stParam.nPenthouseFloor < GVL_Const.NO_FLOOR THEN
+	stParam.nPenthouseFloor := GVL_Const.NO_FLOOR;
+	nClamped := nClamped + 1;
+	sField := 'nPenthouseFloor < 0';
+END_IF
+IF F_RequirePositive(stParam.fFloorHeight, stDefault.fFloorHeight) THEN
+	nClamped := nClamped + 1;
+	sField := 'fFloorHeight <= 0';
+END_IF
+
+// Penthouse access
+IF LEN(stParam.sPenthousePin) = 0 THEN
+	stParam.sPenthousePin := stDefault.sPenthousePin;
+	nClamped := nClamped + 1;
+	sField := 'sPenthousePin empty';
+END_IF
+IF F_RequirePositiveTime(stParam.tAuthTimeout, stDefault.tAuthTimeout) THEN
+	nClamped := nClamped + 1;
+	sField := 'tAuthTimeout = 0';
+END_IF
+
+// Dispatching
+IF stParam.nPriorityMax < 0 THEN
+	stParam.nPriorityMax := stDefault.nPriorityMax;
+	nClamped := nClamped + 1;
+	sField := 'nPriorityMax < 0';
+END_IF
+IF NOT (stParam.fPriorityCostWeight >= 0) THEN
+	stParam.fPriorityCostWeight := stDefault.fPriorityCostWeight;
+	nClamped := nClamped + 1;
+	sField := 'fPriorityCostWeight < 0';
+END_IF
+IF F_TimeToSeconds(stParam.tDispatchInterval) < fDt THEN
+	stParam.tDispatchInterval := stDefault.tDispatchInterval;
+	nClamped := nClamped + 1;
+	sField := 'tDispatchInterval < cycle time';
+END_IF
+
+// Doors
+IF F_RequirePositiveTime(stParam.tDoorOpen, stDefault.tDoorOpen) THEN
+	nClamped := nClamped + 1;
+	sField := 'tDoorOpen = 0';
+END_IF
+IF F_RequirePositiveTime(stParam.tDoorClose, stDefault.tDoorClose) THEN
+	nClamped := nClamped + 1;
+	sField := 'tDoorClose = 0';
+END_IF
+IF F_RequirePositiveTime(stParam.tDwell, stDefault.tDwell) THEN
+	nClamped := nClamped + 1;
+	sField := 'tDwell = 0';
+END_IF
+IF F_RequirePositive(stParam.fLevelTolerance, stDefault.fLevelTolerance) THEN
+	nClamped := nClamped + 1;
+	sField := 'fLevelTolerance <= 0';
+END_IF
+
+// Motion
+IF F_RequirePositive(stParam.fRatedSpeed, stDefault.fRatedSpeed) THEN
+	nClamped := nClamped + 1;
+	sField := 'fRatedSpeed <= 0';
+END_IF
+IF F_RequirePositive(stParam.fAccel, stDefault.fAccel) THEN
+	nClamped := nClamped + 1;
+	sField := 'fAccel <= 0';
+END_IF
+IF F_RequirePositive(stParam.fJerk, stDefault.fJerk) THEN
+	nClamped := nClamped + 1;
+	sField := 'fJerk <= 0';
+END_IF
+IF F_RequirePositive(stParam.fGLimit, stDefault.fGLimit) THEN
+	nClamped := nClamped + 1;
+	sField := 'fGLimit <= 0';
+	stDiag.bGLimitClamped := TRUE;
+ELSIF stParam.fGLimit > GVL_Const.G_LIMIT_CEILING THEN
+	stParam.fGLimit := GVL_Const.G_LIMIT_CEILING;
+	nClamped := nClamped + 1;
+	sField := 'fGLimit > G_LIMIT_CEILING';
+	stDiag.bGLimitClamped := TRUE;
+END_IF
+
+// Load
+IF F_RequirePositive(stParam.fRatedLoad, stDefault.fRatedLoad) THEN
+	nClamped := nClamped + 1;
+	sField := 'fRatedLoad <= 0';
+END_IF
+IF NOT (stParam.fFullLoadPercent >= 0 AND stParam.fFullLoadPercent <= GVL_Const.PERCENT_FULL_SCALE) THEN
+	stParam.fFullLoadPercent := stDefault.fFullLoadPercent;
+	nClamped := nClamped + 1;
+	sField := 'fFullLoadPercent out of 0..100';
+END_IF
+
+IF nClamped > 0 THEN
+	stDiag.nParamClampCount := stDiag.nParamClampCount + nClamped;
+	stDiag.sLastParamClamp := sField;
+END_IF
+F_SanitizeParams := nClamped;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

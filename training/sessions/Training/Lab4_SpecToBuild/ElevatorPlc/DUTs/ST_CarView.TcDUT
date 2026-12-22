@@ -1,0 +1,27 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_CarView" Id="{fa21c648-7f19-4bb6-81be-d9f32003e242}">
+    <Declaration><![CDATA[// Read-only snapshot of a car, returned by I_CarStatus.M_View.
+TYPE ST_CarView :
+STRUCT
+	nFloor          : INT;            // IND-5
+	fPosition       : LREAL;          // m
+	eDirection      : E_Direction;
+	eCarState       : E_CarState;
+	eDoorState      : E_DoorState;
+	bMoving         : BOOL;
+	bDoorsClosed    : BOOL;           // closed and locked
+	bAtFloor        : BOOL;           // stopped within fLevelTolerance of nFloor
+	bIdle           : BOOL;           // stopped, doors closed, no calls or assignments
+	bFullLoad       : BOOL;
+	bOverload       : BOOL;
+	bExpress        : BOOL;
+	fLoadRatio      : LREAL;          // load / rated load
+	nCommittedStop  : INT;            // floor the car is decelerating for, 0 = none (DSP-4)
+	nParkTarget     : INT;
+	bHasCarCalls    : BOOL;           // at least one registered car call (PH-5 eligibility)
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -1,0 +1,131 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_StatusWriter" Id="{02819e22-0b51-4b19-b50f-27ce6c93e4e0}" SpecialFunc="None">
+    <Declaration><![CDATA[// Copies the read-only views (I_CarStatus, I_HallCallStatus) and the group results into GVL_Status at the end of
+// every cycle, so the HTML bridge gets everything with one ADS read.
+FUNCTION_BLOCK FB_StatusWriter
+VAR_INPUT
+	fSimTime           : LREAL;
+	nCycle             : UDINT;
+	fTimeScale         : LREAL;
+	nCallsServed       : UDINT;
+	fAvgWait           : LREAL;
+	fMaxWait           : LREAL;
+	nViolationCount    : UDINT;
+	eFirstViolation    : E_Violation;
+	nFirstViolationCar : INT;
+	stTask             : ST_TaskStatus;
+END_VAR
+VAR_IN_OUT CONSTANT
+	stScenario         : ST_ScenarioStatus;
+END_VAR
+VAR CONSTANT
+	fMM_PER_M          : LREAL := 1000.0;
+END_VAR
+VAR
+	aCars              : ARRAY[1..GVL_Param.nCARS] OF I_CarStatus;
+	itfHallCalls       : I_HallCallStatus;
+	nCar               : INT;
+	nFloor             : INT;
+	n                  : INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Configuration (constant; written every cycle so it is valid from the first cycle after any restart).
+GVL_Status.stConfig.nFloors := GVL_Param.nFLOORS;
+GVL_Status.stConfig.nCars := GVL_Param.nCARS;
+GVL_Status.stConfig.nLobby := GVL_Param.nLOBBY;
+GVL_Status.stConfig.fFloorHeight := GVL_Param.fFLOOR_HEIGHT;
+GVL_Status.stConfig.fTimeScaleMin := GVL_Param.fTIME_SCALE_MIN;
+GVL_Status.stConfig.fTimeScaleMax := GVL_Param.fTIME_SCALE_MAX;
+GVL_Status.stConfig.nScenarios := GVL_Test.nSCENARIOS;
+FOR nFloor := 1 TO GVL_Param.nFLOORS DO
+	GVL_Status.stConfig.aFloorLabel[nFloor] := GVL_Param.aFLOOR_LABEL[nFloor];
+	GVL_Status.stConfig.aFloorTheme[nFloor] := GVL_Param.aFLOOR_THEME[nFloor];
+END_FOR
+FOR n := 1 TO GVL_Test.nSCENARIOS DO
+	GVL_Status.stConfig.aScenarioName[n] := GVL_Test.aSCENARIO_NAME[n];
+END_FOR
+
+GVL_Status.stStatus.fSimTime := fSimTime;
+GVL_Status.stStatus.nCycle := nCycle;
+GVL_Status.stStatus.fTimeScale := fTimeScale;
+GVL_Status.stStatus.stTask := stTask;
+GVL_Status.stStatus.stScenario := stScenario;
+
+FOR nCar := 1 TO GVL_Param.nCARS DO
+	IF aCars[nCar] <> 0 THEN
+		GVL_Status.stStatus.aCar[nCar].nFloor := aCars[nCar].Floor;
+		GVL_Status.stStatus.aCar[nCar].sFloorLabel := GVL_Param.aFLOOR_LABEL[LIMIT(1, aCars[nCar].Floor, GVL_Param.nFLOORS)];
+		GVL_Status.stStatus.aCar[nCar].fPositionMm := aCars[nCar].Position * fMM_PER_M;
+		GVL_Status.stStatus.aCar[nCar].fVelocity := aCars[nCar].Velocity;
+		GVL_Status.stStatus.aCar[nCar].eDirection := aCars[nCar].Direction;
+		GVL_Status.stStatus.aCar[nCar].eAnnounced := aCars[nCar].AnnouncedDirection;
+		GVL_Status.stStatus.aCar[nCar].eState := aCars[nCar].State;
+		GVL_Status.stStatus.aCar[nCar].eDoorState := aCars[nCar].DoorState;
+		GVL_Status.stStatus.aCar[nCar].fDoorPosition := aCars[nCar].DoorPosition;
+		GVL_Status.stStatus.aCar[nCar].bDoorsClosedLocked := aCars[nCar].DoorsClosedLocked;
+		GVL_Status.stStatus.aCar[nCar].bLevel := aCars[nCar].Level;
+		GVL_Status.stStatus.aCar[nCar].bBuzzer := aCars[nCar].Buzzer;
+		GVL_Status.stStatus.aCar[nCar].bAvailable := aCars[nCar].Available;
+		GVL_Status.stStatus.aCar[nCar].bOutOfService := aCars[nCar].OutOfService;
+		GVL_Status.stStatus.aCar[nCar].bObstructed := aCars[nCar].Obstructed;
+		GVL_Status.stStatus.aCar[nCar].fHeldOpenTime := aCars[nCar].HeldOpenTime;
+		GVL_Status.stStatus.aCar[nCar].nCommittedStops := aCars[nCar].CommittedStops;
+		GVL_Status.stStatus.aCar[nCar].nNextStop := aCars[nCar].NextStop;
+		FOR nFloor := 1 TO GVL_Param.nFLOORS DO
+			GVL_Status.stStatus.aCar[nCar].aCarCallLamp[nFloor] := aCars[nCar].CarCall(nFloor);
+		END_FOR
+	END_IF
+END_FOR
+
+IF itfHallCalls <> 0 THEN
+	FOR nFloor := 1 TO GVL_Param.nFLOORS DO
+		GVL_Status.stStatus.stGroup.aHallUpLamp[nFloor] := itfHallCalls.Registered(nFloor, E_Direction.Up);
+		GVL_Status.stStatus.stGroup.aHallDownLamp[nFloor] := itfHallCalls.Registered(nFloor, E_Direction.Down);
+		GVL_Status.stStatus.stGroup.aHallUpCar[nFloor] := itfHallCalls.AssignedCar(nFloor, E_Direction.Up);
+		GVL_Status.stStatus.stGroup.aHallDownCar[nFloor] := itfHallCalls.AssignedCar(nFloor, E_Direction.Down);
+		FOR nCar := 1 TO GVL_Param.nCARS DO
+			GVL_Status.stStatus.aCar[nCar].aHallUpAssigned[nFloor] := GVL_Status.stStatus.stGroup.aHallUpCar[nFloor] = nCar;
+			GVL_Status.stStatus.aCar[nCar].aHallDownAssigned[nFloor] := GVL_Status.stStatus.stGroup.aHallDownCar[nFloor] = nCar;
+		END_FOR
+	END_FOR
+END_IF
+
+GVL_Status.stStatus.stGroup.nCallsServed := nCallsServed;
+GVL_Status.stStatus.stGroup.fAvgWait := fAvgWait;
+GVL_Status.stStatus.stGroup.fMaxWait := fMaxWait;
+GVL_Status.stStatus.stGroup.nViolationCount := nViolationCount;
+GVL_Status.stStatus.stGroup.eFirstViolation := eFirstViolation;
+GVL_Status.stStatus.stGroup.nFirstViolationCar := nFirstViolationCar;
+]]></ST>
+    </Implementation>
+    <Method Name="SetCar" Id="{0cacbf7c-299a-48ad-ac1c-d1e80439e907}">
+      <Declaration><![CDATA[// Wires the read-only view of one car.
+METHOD SetCar
+VAR_INPUT
+	nCar   : INT;
+	itfCar : I_CarStatus;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nCar >= 1 AND nCar <= GVL_Param.nCARS THEN
+	aCars[nCar] := itfCar;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="SetHallCalls" Id="{f4e4f725-60e1-4fe4-882c-2f6e406e36ab}">
+      <Declaration><![CDATA[// Wires the read-only view of the hall calls.
+METHOD SetHallCalls
+VAR_INPUT
+	itfHallCalls : I_HallCallStatus;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[THIS^.itfHallCalls := itfHallCalls;
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,519 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MiniSignalGen · Web HMI</title>
+<style>
+  :root {
+    color-scheme: light;
+    --page: #f4f4f2;
+    --surface-1: #ffffff;
+    --surface-2: #f0f0ee;
+    --border: #dddddb;
+    --grid: #ececea;
+    --axis: #b5b5b2;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --accent: #257de0;
+    --series-1: #257de0;  /* blue   */
+    --series-2: #f47230;  /* orange */
+    --series-3: #00b894;  /* aqua   */
+    --good: #0aac23;
+    --warning: #fbb315;
+    --critical: #dc3c3d;
+    --dirty: #fff4d6;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) {
+      color-scheme: dark;
+      --page: #111111; --surface-1: #191919; --surface-2: #222222; --border: #333333;
+      --grid: #262626; --axis: #4a4a4a; --text-primary: #efefef; --text-secondary: #9c9c9c;
+      --accent: #338ced; --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --dirty: #3a3018;
+    }
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --page: #111111; --surface-1: #191919; --surface-2: #222222; --border: #333333;
+    --grid: #262626; --axis: #4a4a4a; --text-primary: #efefef; --text-secondary: #9c9c9c;
+    --accent: #338ced; --series-1: #338ced; --series-2: #e76624; --series-3: #00a888; --dirty: #3a3018;
+  }
+
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--page); color: var(--text-primary);
+         font: 14px/1.4 "Segoe UI", system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+           padding: 12px 20px; background: var(--surface-1); border-bottom: 1px solid var(--border); }
+  header h1 { font-size: 17px; margin: 0 12px 0 0; font-weight: 600; }
+  .spacer { flex: 1; }
+  .pill { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px;
+          background: var(--surface-2); font-size: 12px; color: var(--text-secondary); }
+  .pill .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--axis); }
+  .pill.good .dot { background: var(--good); } .pill.bad .dot { background: var(--critical); }
+  .pill.warn .dot { background: var(--warning); }
+  main { padding: 16px 20px 40px; display: grid; gap: 16px; max-width: 1400px; margin: 0 auto; }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 10px; padding: 14px 16px; }
+  .card h2 { font-size: 14px; margin: 0; font-weight: 600; }
+  .card-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .muted { color: var(--text-secondary); font-size: 12px; }
+  .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+
+  .chart-wrap { position: relative; height: 300px; }
+  .chart-wrap canvas { width: 100%; height: 100%; display: block; }
+  .tooltip { position: absolute; pointer-events: none; background: var(--surface-1); border: 1px solid var(--border);
+             border-radius: 6px; padding: 6px 9px; font-size: 12px; box-shadow: 0 2px 8px rgb(0 0 0 / .15);
+             display: none; white-space: nowrap; z-index: 2; }
+  .tooltip .sw, .legend .sw { display: inline-block; width: 14px; height: 2px; vertical-align: middle; margin-right: 6px; border-radius: 1px; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: var(--text-secondary); }
+
+  .tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-top: 10px; }
+  .tile { background: var(--surface-2); border-radius: 8px; padding: 8px 12px; }
+  .tile .label { font-size: 12px; color: var(--text-secondary); display: flex; align-items: center; gap: 6px; }
+  .tile .value { font-size: 22px; font-variant-numeric: tabular-nums; font-weight: 600; }
+  .tile .raw { font-size: 12px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+
+  .channels { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+  .ch-swatch { width: 10px; height: 10px; border-radius: 50%; }
+  .field { display: grid; grid-template-columns: 110px 1fr 92px; gap: 8px; align-items: center; margin: 8px 0; }
+  .field label { color: var(--text-secondary); font-size: 13px; }
+  .field .plc { font-size: 12px; color: var(--text-secondary); text-align: right; font-variant-numeric: tabular-nums; }
+  input[type=number] { width: 100%; padding: 5px 7px; border: 1px solid var(--border); border-radius: 6px;
+                       background: var(--surface-1); color: var(--text-primary); font: inherit; font-variant-numeric: tabular-nums; }
+  input.dirty, .seg.dirty { background: var(--dirty); }
+  input:disabled { opacity: .45; }
+  .numwrap { display: grid; grid-template-columns: 1fr 86px; gap: 8px; align-items: center; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .seg { display: inline-flex; border: 1px solid var(--border); border-radius: 6px; overflow: hidden; }
+  .seg label { padding: 4px 10px; cursor: pointer; font-size: 13px; color: var(--text-primary); }
+  .seg input { display: none; }
+  .seg input:checked + span { font-weight: 600; color: var(--accent); }
+  .seg label + label { border-left: 1px solid var(--border); }
+  button { font: inherit; padding: 6px 14px; border-radius: 6px; border: 1px solid var(--border);
+           background: var(--surface-2); color: var(--text-primary); cursor: pointer; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  select { font: inherit; padding: 5px 7px; border-radius: 6px; border: 1px solid var(--border);
+           background: var(--surface-1); color: var(--text-primary); }
+  .switch { display: inline-flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; }
+  .switch input { width: 34px; height: 18px; appearance: none; background: var(--axis); border-radius: 999px; position: relative; cursor: pointer; margin: 0; }
+  .switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: left .15s; }
+  .switch input:checked { background: var(--accent); }
+  .switch input:checked::after { left: 18px; }
+  .msg { font-size: 12px; min-height: 16px; }
+  .msg.err { color: var(--critical); } .msg.ok { color: var(--good); }
+
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; font-size: 13px; margin-top: 12px; }
+  th, td { padding: 6px 10px; border-bottom: 1px solid var(--border); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--text-secondary); font-weight: 500; font-size: 12px; }
+  .banner { padding: 8px 12px; border-radius: 8px; background: var(--surface-2); font-size: 13px; display: none; }
+  .banner.show { display: block; }
+</style>
+</head>
+<body>
+<header>
+  <h1>MiniSignalGen</h1>
+  <span class="pill" id="pillConn"><span class="dot"></span><span id="txtConn">Bridge: connecting…</span></span>
+  <span class="pill" id="pillPlc"><span class="dot"></span><span id="txtPlc">PLC: —</span></span>
+  <span class="muted" id="txtTarget"></span>
+  <span class="spacer"></span>
+  <label class="switch" title="Writes change live PLC values. Leave off to monitor only.">
+    <input type="checkbox" id="armWrites"> <span>Allow writes</span>
+  </label>
+  <button id="btnTheme" title="Toggle light/dark">◐ Theme</button>
+</header>
+
+<main>
+  <div class="banner" id="banner"></div>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Live outputs</h2>
+      <span class="muted" id="liveNote"></span>
+      <span class="spacer"></span>
+      <div class="legend" id="legendLive"></div>
+      <select id="selWindow" title="Time window">
+        <option value="2">2 s</option><option value="5" selected>5 s</option><option value="10">10 s</option>
+      </select>
+      <button id="btnPause">Pause</button>
+    </div>
+    <div class="chart-wrap"><canvas id="cvLive"></canvas><div class="tooltip" id="ttLive"></div></div>
+    <div class="tiles" id="tiles"></div>
+  </section>
+
+  <section class="channels" id="channels"></section>
+
+  <section class="card">
+    <div class="card-head">
+      <h2>Capture (1 sample per PLC cycle × divider)</h2>
+      <span class="spacer"></span>
+      <label class="muted" for="selDivider">Divider</label>
+      <select id="selDivider">
+        <option value="1">1 (2 s window)</option>
+        <option value="10">10 (20 s window)</option>
+        <option value="80">80 (160 s window)</option>
+      </select>
+      <button class="primary" id="btnCapture">Run capture</button>
+    </div>
+    <div class="msg" id="capMsg">Records 2000 samples of each channel inside the PLC (FB_Capture), the same as tools/Invoke-Capture.ps1. Needs "Allow writes" because it writes GVL_Capture.bStart and nDivider.</div>
+    <div class="chart-wrap"><canvas id="cvCap"></canvas><div class="tooltip" id="ttCap"></div></div>
+    <table id="capTable" hidden>
+      <thead><tr><th>Channel</th><th>Freq (Hz)</th><th>Max (V)</th><th>Min (V)</th><th>Mean (V)</th><th>High time (%)</th><th>Largest step (V)</th></tr></thead>
+      <tbody></tbody>
+    </table>
+  </section>
+</main>
+
+<template id="tplChannel">
+  <div class="card ch">
+    <div class="card-head">
+      <span class="ch-swatch"></span><h2 class="ch-title"></h2>
+      <span class="spacer"></span>
+      <label class="switch"><input type="checkbox" data-k="bEnable"> <span>Enabled</span></label>
+    </div>
+    <div class="field"><label>Waveform</label>
+      <div class="seg" data-k="eWaveform">
+        <label><input type="radio" value="0"><span>Sine</span></label>
+        <label><input type="radio" value="1"><span>Square</span></label>
+        <label><input type="radio" value="2"><span>Triangle</span></label>
+      </div><span class="plc" data-plc="eWaveform"></span></div>
+    <div class="field"><label>Frequency (Hz)</label>
+      <div class="numwrap"><input type="range" data-r="fFreqHz" min="0.1" max="20" step="0.1"><input type="number" data-k="fFreqHz" min="0.001" max="100" step="0.1"></div>
+      <span class="plc" data-plc="fFreqHz"></span></div>
+    <div class="field"><label>Amplitude (V pk)</label>
+      <div class="numwrap"><input type="range" data-r="fAmplitude" min="0" max="10" step="0.1"><input type="number" data-k="fAmplitude" min="0" max="10" step="0.1"></div>
+      <span class="plc" data-plc="fAmplitude"></span></div>
+    <div class="field"><label>Offset (V)</label>
+      <div class="numwrap"><input type="range" data-r="fOffset" min="-10" max="10" step="0.1"><input type="number" data-k="fOffset" min="-10" max="10" step="0.1"></div>
+      <span class="plc" data-plc="fOffset"></span></div>
+    <div class="field"><label>Duty cycle (%)</label>
+      <div class="numwrap"><input type="range" data-r="fDutyCycle" min="0" max="100" step="1"><input type="number" data-k="fDutyCycle" min="0" max="100" step="1"></div>
+      <span class="plc" data-plc="fDutyCycle"></span></div>
+    <div class="row">
+      <button class="primary btn-apply">Apply</button>
+      <button class="btn-revert">Revert</button>
+      <span class="msg"></span>
+    </div>
+  </div>
+</template>
+
+<script>
+'use strict';
+const NCH = 3;
+const WAVES = ['Sine', 'Square', 'Triangle'];
+const FIELDS = ['bEnable', 'eWaveform', 'fFreqHz', 'fAmplitude', 'fOffset', 'fDutyCycle'];
+const LIMITS = { fFreqHz: [0.001, 100], fAmplitude: [0, 10], fOffset: [-10, 10], fDutyCycle: [0, 100] };
+const $ = (id) => document.getElementById(id);
+const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+const seriesColor = (i) => css(`--series-${i + 1}`);
+const fmt = (v, d = 3) => (v === null || v === undefined || !Number.isFinite(v)) ? '—' : v.toFixed(d);
+
+let S = { connected: false, plcState: null, config: null, readOnly: false };
+
+// ---------------- Chart ----------------
+class LineChart {
+  constructor(canvas, tooltip, { xLabel = 's', xFormat = (x) => x.toFixed(2) } = {}) {
+    this.cv = canvas; this.tt = tooltip; this.ctx = canvas.getContext('2d');
+    this.series = []; this.x0 = 0; this.x1 = 1; this.hoverX = null;
+    this.xLabel = xLabel; this.xFormat = xFormat;
+    new ResizeObserver(() => this.draw()).observe(canvas);
+    canvas.addEventListener('mousemove', (e) => { this.hoverX = e.offsetX; this.draw(); });
+    canvas.addEventListener('mouseleave', () => { this.hoverX = null; this.tt.style.display = 'none'; this.draw(); });
+  }
+  // series: [{name, color, xs:Float64Array|[], ys:[]}]
+  set(series, x0, x1) { this.series = series; this.x0 = x0; this.x1 = x1; this.draw(); }
+
+  yRange() {
+    let lo = Infinity, hi = -Infinity;
+    for (const s of this.series) for (let i = 0; i < s.ys.length; i++) {
+      const xv = s.xs[i]; if (xv < this.x0 || xv > this.x1) continue;
+      const v = s.ys[i]; if (v < lo) lo = v; if (v > hi) hi = v;
+    }
+    if (!Number.isFinite(lo)) { lo = -1; hi = 1; }
+    const span = Math.max(hi - lo, 1); lo -= span * 0.08; hi += span * 0.08;
+    const step = niceStep((hi - lo) / 5);
+    return { lo: Math.floor(lo / step) * step, hi: Math.ceil(hi / step) * step, step };
+  }
+
+  draw() {
+    const dpr = window.devicePixelRatio || 1, W = this.cv.clientWidth, H = this.cv.clientHeight;
+    if (!W || !H) return;
+    if (this.cv.width !== W * dpr || this.cv.height !== H * dpr) { this.cv.width = W * dpr; this.cv.height = H * dpr; }
+    const c = this.ctx; c.setTransform(dpr, 0, 0, dpr, 0, 0); c.clearRect(0, 0, W, H);
+    const L = 46, R = 74, T = 10, B = 26, pw = W - L - R, ph = H - T - B;
+    const { lo, hi, step } = this.yRange();
+    const X = (x) => L + (x - this.x0) / (this.x1 - this.x0 || 1) * pw;
+    const Y = (y) => T + (hi - y) / (hi - lo) * ph;
+
+    // grid + axes (recessive)
+    c.font = '11px Segoe UI, system-ui, sans-serif'; c.fillStyle = css('--text-secondary');
+    c.strokeStyle = css('--grid'); c.lineWidth = 1; c.textAlign = 'right'; c.textBaseline = 'middle';
+    for (let v = lo; v <= hi + step / 2; v += step) {
+      const y = Math.round(Y(v)) + 0.5; c.beginPath(); c.moveTo(L, y); c.lineTo(L + pw, y); c.stroke();
+      c.fillText(`${+v.toFixed(3)} V`, L - 6, y);
+    }
+    if (lo < 0 && hi > 0) { c.strokeStyle = css('--axis'); const y = Math.round(Y(0)) + 0.5; c.beginPath(); c.moveTo(L, y); c.lineTo(L + pw, y); c.stroke(); }
+    const xs = niceStep((this.x1 - this.x0) / 8);
+    c.textAlign = 'center'; c.textBaseline = 'top'; c.strokeStyle = css('--grid');
+    for (let x = Math.ceil(this.x0 / xs) * xs; x <= this.x1 + 1e-9; x += xs) {
+      const px = Math.round(X(x)) + 0.5; c.beginPath(); c.moveTo(px, T); c.lineTo(px, T + ph); c.stroke();
+      c.fillText(`${this.xFormat(x)} ${this.xLabel}`, px, T + ph + 6);
+    }
+
+    // series: 2px lines, clipped to plot
+    c.save(); c.beginPath(); c.rect(L, T, pw, ph); c.clip();
+    const ends = [];
+    for (const s of this.series) {
+      c.strokeStyle = s.color; c.lineWidth = 2; c.lineJoin = 'round'; c.beginPath();
+      let started = false, lastY = null;
+      for (let i = 0; i < s.ys.length; i++) {
+        if (s.xs[i] < this.x0 - 1e-9 || s.xs[i] > this.x1 + 1e-9) continue;
+        const px = X(s.xs[i]), py = Y(s.ys[i]);
+        if (!started) { c.moveTo(px, py); started = true; } else c.lineTo(px, py);
+        lastY = py;
+      }
+      c.stroke();
+      if (lastY !== null) ends.push({ name: s.name, y: lastY });
+    }
+    c.restore();
+
+    // direct end labels, nudged apart (text in text ink; the color tick carries identity)
+    ends.sort((a, b) => a.y - b.y);
+    for (let i = 1; i < ends.length; i++) if (ends[i].y - ends[i - 1].y < 14) ends[i].y = ends[i - 1].y + 14;
+    c.textAlign = 'left'; c.textBaseline = 'middle';
+    for (const e of ends) {
+      const s = this.series.find((q) => q.name === e.name);
+      c.fillStyle = s.color; c.fillRect(L + pw + 6, e.y - 1, 8, 2);
+      c.fillStyle = css('--text-primary'); c.fillText(e.name, L + pw + 18, e.y);
+    }
+
+    // crosshair + tooltip
+    if (this.hoverX !== null && this.hoverX >= L && this.hoverX <= L + pw && this.series.length) {
+      const xv = this.x0 + (this.hoverX - L) / pw * (this.x1 - this.x0);
+      c.strokeStyle = css('--axis'); c.beginPath(); c.moveTo(this.hoverX + 0.5, T); c.lineTo(this.hoverX + 0.5, T + ph); c.stroke();
+      let html = `<div class="muted">${this.xFormat(xv)} ${this.xLabel}</div>`;
+      for (const s of this.series) {
+        const i = nearest(s.xs, xv); if (i < 0) continue;
+        const px = X(s.xs[i]), py = Y(s.ys[i]);
+        c.fillStyle = css('--surface-1'); c.beginPath(); c.arc(px, py, 6, 0, 7); c.fill();
+        c.fillStyle = s.color; c.beginPath(); c.arc(px, py, 4, 0, 7); c.fill();
+        html += `<div><span class="sw" style="background:${s.color}"></span>${s.name}: <b>${s.ys[i].toFixed(3)} V</b></div>`;
+      }
+      this.tt.innerHTML = html; this.tt.style.display = 'block';
+      const tw = this.tt.offsetWidth;
+      this.tt.style.left = `${this.hoverX + 14 + tw > W ? this.hoverX - tw - 14 : this.hoverX + 14}px`;
+      this.tt.style.top = `${T + 6}px`;
+    }
+  }
+}
+function niceStep(raw) {
+  const p = Math.pow(10, Math.floor(Math.log10(raw))), f = raw / p;
+  return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+}
+function nearest(xs, x) {
+  let lo = 0, hi = xs.length - 1; if (hi < 0) return -1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (xs[m] < x) lo = m; else hi = m; }
+  return Math.abs(xs[lo] - x) <= Math.abs(xs[hi] - x) ? lo : hi;
+}
+function chName(i) {
+  const cfg = S.config && S.config[i];
+  return `Ch ${i + 1}${cfg ? ' ' + (WAVES[cfg.eWaveform] ?? '?') : ''}`;
+}
+
+// ---------------- Live trend ----------------
+const live = { t: [], v: [[], [], []], raw: [null, null, null], paused: false, t0: null };
+const chartLive = new LineChart($('cvLive'), $('ttLive'));
+const MAX_LIVE_S = 10;
+
+function onSamples(batch) {
+  for (const s of batch) {
+    if (live.t0 === null) live.t0 = s.t;
+    live.t.push((s.t - live.t0) / 1000);
+    for (let i = 0; i < NCH; i++) live.v[i].push(s.out[i]);
+    if (s.raw) live.raw = s.raw;
+  }
+  const tEnd = live.t[live.t.length - 1];
+  let cut = 0; while (cut < live.t.length && live.t[cut] < tEnd - MAX_LIVE_S - 1) cut++;
+  if (cut) { live.t.splice(0, cut); for (const a of live.v) a.splice(0, cut); }
+  updateTiles(batch[batch.length - 1]);
+}
+function renderLive() {
+  if (!live.paused && live.t.length) {
+    const win = Number($('selWindow').value), tEnd = live.t[live.t.length - 1];
+    chartLive.set([0, 1, 2].map((i) => ({ name: chName(i), color: seriesColor(i), xs: live.t, ys: live.v[i] })), tEnd - win, tEnd);
+  }
+  requestAnimationFrame(renderLive);
+}
+function buildTiles() {
+  $('tiles').innerHTML = [0, 1, 2].map((i) => `
+    <div class="tile"><div class="label"><span class="ch-swatch" style="background:var(--series-${i + 1})"></span><span id="tileName${i}">Ch ${i + 1}</span></div>
+    <div class="value" id="tileV${i}">—</div><div class="raw" id="tileR${i}">raw —</div></div>`).join('');
+}
+function updateTiles(s) {
+  for (let i = 0; i < NCH; i++) {
+    $(`tileV${i}`).textContent = `${fmt(s.out[i], 3)} V`;
+    $(`tileR${i}`).textContent = `raw ${s.raw ? s.raw[i] : '—'}`;
+    $(`tileName${i}`).textContent = chName(i);
+  }
+}
+function buildLegend(el) {
+  el.innerHTML = [0, 1, 2].map((i) => `<span><span class="sw" style="background:var(--series-${i + 1})"></span>${chName(i)}</span>`).join('');
+}
+
+// ---------------- Channel controls ----------------
+const chUi = [];
+function buildChannels() {
+  const tpl = $('tplChannel');
+  for (let i = 0; i < NCH; i++) {
+    const node = tpl.content.firstElementChild.cloneNode(true);
+    node.querySelector('.ch-swatch').style.background = `var(--series-${i + 1})`;
+    node.querySelectorAll('.seg input').forEach((r) => (r.name = `wave${i}`));
+    const ui = { node, dirty: new Set(), msg: node.querySelector('.msg') };
+    chUi.push(ui);
+
+    node.querySelector('[data-k=bEnable]').addEventListener('change', () => markDirty(i, 'bEnable'));
+    node.querySelectorAll('.seg input').forEach((r) => r.addEventListener('change', () => { markDirty(i, 'eWaveform'); syncDutyEnabled(i); }));
+    for (const k of Object.keys(LIMITS)) {
+      const num = node.querySelector(`input[data-k=${k}]`), rng = node.querySelector(`input[data-r=${k}]`);
+      num.addEventListener('input', () => { rng.value = num.value; markDirty(i, k); });
+      rng.addEventListener('input', () => { num.value = rng.value; markDirty(i, k); });
+    }
+    node.querySelector('.btn-apply').addEventListener('click', () => applyChannel(i));
+    node.querySelector('.btn-revert').addEventListener('click', () => { ui.dirty.clear(); fillChannel(i, true); });
+    $('channels').appendChild(node);
+  }
+}
+function markDirty(i, k) {
+  chUi[i].dirty.add(k);
+  const el = k === 'eWaveform' ? chUi[i].node.querySelector('.seg') : chUi[i].node.querySelector(`input[data-k=${k}]`);
+  el.classList.add('dirty'); chUi[i].msg.textContent = 'Not applied yet'; chUi[i].msg.className = 'msg';
+}
+function readWave(i) { const r = chUi[i].node.querySelector('.seg input:checked'); return r ? Number(r.value) : null; }
+function syncDutyEnabled(i) {
+  const isSquare = readWave(i) === 1;
+  chUi[i].node.querySelectorAll('[data-k=fDutyCycle],[data-r=fDutyCycle]').forEach((e) => (e.disabled = !isSquare));
+}
+// Copy PLC values into the inputs, skipping fields the user is editing.
+function fillChannel(i, force = false) {
+  const cfg = S.config && S.config[i]; if (!cfg) return;
+  const ui = chUi[i], n = ui.node;
+  n.querySelector('.ch-title').textContent = chName(i);
+  for (const k of FIELDS) {
+    const plc = n.querySelector(`[data-plc=${k}]`);
+    if (plc) plc.textContent = k === 'eWaveform' ? `PLC: ${WAVES[cfg[k]] ?? cfg[k]}` : `PLC: ${+Number(cfg[k]).toFixed(3)}`;
+    if (ui.dirty.has(k) && !force) continue;
+    if (k === 'bEnable') n.querySelector('[data-k=bEnable]').checked = !!cfg[k];
+    else if (k === 'eWaveform') { const r = n.querySelector(`.seg input[value="${cfg[k]}"]`); if (r) r.checked = true; n.querySelector('.seg').classList.remove('dirty'); }
+    else { const v = +Number(cfg[k]).toFixed(4); n.querySelector(`input[data-k=${k}]`).value = v; n.querySelector(`input[data-r=${k}]`).value = v; n.querySelector(`input[data-k=${k}]`).classList.remove('dirty'); }
+  }
+  if (force) { n.querySelectorAll('.dirty').forEach((e) => e.classList.remove('dirty')); ui.msg.textContent = ''; }
+  syncDutyEnabled(i);
+}
+async function applyChannel(i) {
+  const ui = chUi[i], n = ui.node, body = {};
+  for (const k of ui.dirty) {
+    if (k === 'bEnable') body[k] = n.querySelector('[data-k=bEnable]').checked;
+    else if (k === 'eWaveform') body[k] = readWave(i);
+    else {
+      const v = Number(n.querySelector(`input[data-k=${k}]`).value), [lo, hi] = LIMITS[k];
+      if (!Number.isFinite(v) || v < lo || v > hi) { showMsg(ui.msg, `${k} must be ${lo}..${hi}`, true); return; }
+      body[k] = v;
+    }
+  }
+  if (!Object.keys(body).length) { showMsg(ui.msg, 'Nothing changed'); return; }
+  try {
+    const r = await postJson(`/api/channel/${i + 1}`, body);
+    S.config = r.config; ui.dirty.clear(); fillChannel(i, true);
+    showMsg(ui.msg, `Written: ${Object.keys(r.written).join(', ')}`, false, true);
+  } catch (e) { showMsg(ui.msg, e.message, true); }
+}
+function showMsg(el, text, err = false, ok = false) { el.textContent = text; el.className = `msg${err ? ' err' : ok ? ' ok' : ''}`; }
+
+// ---------------- Capture ----------------
+const chartCap = new LineChart($('cvCap'), $('ttCap'));
+async function runCapture() {
+  const div = Number($('selDivider').value);
+  $('btnCapture').disabled = true;
+  showMsg($('capMsg'), `Capturing… about ${(2000 * div * 0.001).toFixed(0)} s on a 1 ms task`);
+  try {
+    const r = await postJson('/api/capture', { divider: div });
+    const dt = r.samplePeriod, xs = Array.from({ length: r.count }, (_, k) => k * dt);
+    chartCap.set(r.channels.map((ys, i) => ({ name: chName(i), color: seriesColor(i), xs, ys })), 0, xs[xs.length - 1] || 1);
+    const tb = $('capTable').querySelector('tbody');
+    tb.innerHTML = r.channels.map((ys, i) => {
+      const st = stats(ys, dt);
+      return `<tr><td><span class="ch-swatch" style="display:inline-block;background:var(--series-${i + 1});margin-right:6px"></span>${chName(i)}</td>
+        <td>${fmt(st.freq, 3)}</td><td>${fmt(st.max, 4)}</td><td>${fmt(st.min, 4)}</td><td>${fmt(st.mean, 4)}</td><td>${fmt(st.high, 1)}</td><td>${fmt(st.maxStep, 4)}</td></tr>`;
+    }).join('');
+    $('capTable').hidden = false;
+    showMsg($('capMsg'), `${r.count} samples, sample period ${(dt * 1000).toFixed(3)} ms (divider ${r.divider})`, false, true);
+  } catch (e) { showMsg($('capMsg'), e.message, true); }
+  updateWriteControls();
+}
+// Same method as tools/Invoke-Capture.ps1: rising mid-level crossings with interpolation.
+function stats(v, dt) {
+  let min = Infinity, max = -Infinity, sum = 0, maxStep = 0;
+  for (let k = 0; k < v.length; k++) { min = Math.min(min, v[k]); max = Math.max(max, v[k]); sum += v[k]; if (k) maxStep = Math.max(maxStep, Math.abs(v[k] - v[k - 1])); }
+  const mid = (max + min) / 2, cross = [];
+  for (let k = 1; k < v.length; k++) if (v[k - 1] < mid && v[k] >= mid) cross.push((k - 1 + (mid - v[k - 1]) / (v[k] - v[k - 1])) * dt);
+  let freq = null, high = null;
+  if (cross.length >= 2) {
+    freq = (cross.length - 1) / (cross[cross.length - 1] - cross[0]);
+    const a = Math.ceil(cross[0] / dt), b = Math.floor(cross[cross.length - 1] / dt);
+    let h = 0; for (let k = a; k < b; k++) if (v[k] >= mid) h++;
+    if (b > a) high = 100 * h / (b - a);
+  }
+  return { min, max, mean: sum / v.length, maxStep, freq, high };
+}
+
+// ---------------- Bridge connection ----------------
+async function postJson(url, body) {
+  const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await res.json().catch(() => ({ error: res.statusText }));
+  if (!res.ok || j.ok === false) throw new Error(j.error || res.statusText);
+  return j;
+}
+function onState(st) {
+  const first = !S.config && st.config;
+  S = st;
+  setPill('pillConn', 'txtConn', st.connected ? 'good' : 'bad', st.connected ? 'ADS connected' : 'ADS disconnected');
+  const run = st.plcState === 'Run';
+  setPill('pillPlc', 'txtPlc', !st.connected ? '' : run ? 'good' : 'warn', `PLC: ${st.plcState ?? '—'}`);
+  $('txtTarget').textContent = `${st.target}${st.readOnly ? ' · read-only bridge' : ''}`;
+  $('liveNote').textContent = `trend sampled every ${st.liveCycleMs} ms over ADS. Use Capture for 1 ms resolution`;
+  const b = $('banner');
+  if (st.lastError) { b.textContent = `⚠ ${st.lastError}`; b.classList.add('show'); } else b.classList.remove('show');
+  for (let i = 0; i < NCH; i++) fillChannel(i);
+  buildLegend($('legendLive'));
+  if (first) for (let i = 0; i < NCH; i++) fillChannel(i, true);
+  updateWriteControls();
+}
+function setPill(pill, txt, cls, text) { $(pill).className = `pill ${cls}`; $(txt).textContent = text; }
+function updateWriteControls() {
+  const can = $('armWrites').checked && S.connected && !S.readOnly;
+  document.querySelectorAll('.btn-apply').forEach((b) => (b.disabled = !can));
+  $('btnCapture').disabled = !can || S.captureBusy;
+  $('armWrites').disabled = S.readOnly;
+}
+function connectStream() {
+  const es = new EventSource('/api/stream');
+  es.addEventListener('state', (e) => onState(JSON.parse(e.data)));
+  es.addEventListener('samples', (e) => onSamples(JSON.parse(e.data)));
+  es.onerror = () => { setPill('pillConn', 'txtConn', 'bad', 'Bridge offline'); setPill('pillPlc', 'txtPlc', '', 'PLC: —'); };
+}
+
+// ---------------- Init ----------------
+$('btnPause').addEventListener('click', () => { live.paused = !live.paused; $('btnPause').textContent = live.paused ? 'Resume' : 'Pause'; });
+$('armWrites').addEventListener('change', updateWriteControls);
+$('btnCapture').addEventListener('click', runCapture);
+$('btnTheme').addEventListener('click', () => {
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  const cur = document.documentElement.dataset.theme || (dark ? 'dark' : 'light');
+  document.documentElement.dataset.theme = cur === 'dark' ? 'light' : 'dark';
+  chartLive.draw(); chartCap.draw(); buildLegend($('legendLive'));
+});
+buildTiles(); buildChannels(); buildLegend($('legendLive')); updateWriteControls();
+connectStream(); requestAnimationFrame(renderLive);
+</script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_TankStatus" Id="{1445fce8-e673-441b-9bc9-86d6d3997b85}">
+    <Declaration><![CDATA[TYPE ST_TankStatus :
+STRUCT
+	nTank             : INT;
+	eMode             : E_TankMode;
+	fLevel            : LREAL;   // measured, %
+	fLevelTrue        : LREAL;   // simulation, %
+	bSensorValid      : BOOL;
+	fSetpoint         : LREAL;
+	fValveCmd         : LREAL;
+	fValvePos         : LREAL;
+	bValveForced      : BOOL;
+	fDemand           : LREAL;
+	bOutflowInhibited : BOOL;
+	fManualValve      : LREAL;
+	bFaultInject      : BOOL;
+	fLevelRate        : LREAL;   // %/s, filtered
+	eFlowTrend        : E_FlowTrend;
+	fPidOutput        : LREAL;
+	stSettings        : ST_TankSettings;   // active settings, for the UI
+	aAlarms           : ARRAY[0..GVL_Param.nALARM_COUNT - 1] OF ST_AlarmStatus;
+	bAnyUnacked       : BOOL;
+	eWorstSeverity    : E_AlarmSeverity;
+	eReject           : E_RejectCode;
+	sRejectText       : STRING(80);
+	nRequestCounter   : UDINT;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

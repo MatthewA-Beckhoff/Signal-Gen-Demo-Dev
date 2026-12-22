@@ -1,0 +1,43 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_Alarm" Id="{57eae837-6ead-4465-8c21-878543967dd3}">
+    <Declaration><![CDATA[INTERFACE I_Alarm
+]]></Declaration>
+    <Method Name="Acknowledge" Id="{918fbb58-ae5a-4624-8c76-bfa5a012e7bf}">
+      <Declaration><![CDATA[// Acknowledge and confirm the EventLogger alarm.
+METHOD Acknowledge]]></Declaration>
+    </Method>
+    <Method Name="Evaluate" Id="{27c846cf-d21e-45a7-9729-0120c1312e49}">
+      <Declaration><![CDATA[// Raise or clear from the input; keeps the EventLogger in sync.
+METHOD Evaluate
+VAR_IN_OUT CONSTANT
+	stIn : ST_AlarmInput;
+END_VAR]]></Declaration>
+    </Method>
+    <Method Name="Init" Id="{67ea2c4e-265e-4896-ad44-86a6a693a40f}">
+      <Declaration><![CDATA[// Create the EventLogger alarm (once, first cycle).
+METHOD Init : BOOL
+VAR_INPUT
+	nTank : INT;
+END_VAR]]></Declaration>
+    </Method>
+    <Property Name="Raised" Id="{69d2ef63-8e8e-4229-8d8c-10df32b64d32}">
+      <Declaration><![CDATA[// Condition active (with hysteresis); drives the interlocks.
+PROPERTY Raised : BOOL]]></Declaration>
+      <Get Name="Get" Id="{0043a2b5-d59c-4904-8faf-e496515acba4}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Property Name="Status" Id="{b967bd98-4a5a-4dc6-a7f0-ebbcee4f4683}">
+      <Declaration><![CDATA[// State for the gateway.
+PROPERTY Status : ST_AlarmStatus]]></Declaration>
+      <Get Name="Get" Id="{f871a986-f541-4726-8956-16ab09699371}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+  </Itf>
+</TcPlcObject>

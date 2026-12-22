@@ -1,0 +1,43 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_HallCallStatus" Id="{52d80782-2594-436d-9368-4ca466f27b0c}">
+    <Declaration><![CDATA[INTERFACE I_HallCallStatus
+]]></Declaration>
+    <Method Name="AssignedCar" Id="{7569b4e8-73ed-4792-9502-0664d947e5ef}">
+      <Declaration><![CDATA[// Car the hall call is assigned to, 0 = none.
+METHOD AssignedCar : INT
+VAR_INPUT
+	nFloor : INT;
+	eDir   : E_Direction;
+END_VAR
+]]></Declaration>
+    </Method>
+    <Method Name="AssignedEta" Id="{b724489d-72aa-46ea-aa54-87477473eb32}">
+      <Declaration><![CDATA[// Estimated arrival (s) of the assigned car at the moment of assignment.
+METHOD AssignedEta : LREAL
+VAR_INPUT
+	nFloor : INT;
+	eDir   : E_Direction;
+END_VAR
+]]></Declaration>
+    </Method>
+    <Method Name="Registered" Id="{580cabb6-b3f7-485b-8ab4-cde72ddb4b41}">
+      <Declaration><![CDATA[// TRUE while the hall call is registered (lamp lit).
+METHOD Registered : BOOL
+VAR_INPUT
+	nFloor : INT;
+	eDir   : E_Direction;
+END_VAR
+]]></Declaration>
+    </Method>
+    <Method Name="RegisterTime" Id="{e2625bb3-4ca4-4c80-b7df-001dd282afff}">
+      <Declaration><![CDATA[// Sim time (s) at which the hall call was registered.
+METHOD RegisterTime : LREAL
+VAR_INPUT
+	nFloor : INT;
+	eDir   : E_Direction;
+END_VAR
+]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

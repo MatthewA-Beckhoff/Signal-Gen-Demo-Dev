@@ -1,0 +1,66 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_ManualCalls" Id="{928568c5-76dd-4c44-9774-874549959159}" SpecialFunc="None">
+    <Declaration><![CDATA[// Call buttons on the HMI (or written over ADS): each TRUE written to a button is one press.
+FUNCTION_BLOCK FB_ManualCalls IMPLEMENTS I_CallSource
+VAR
+	bEnabled : BOOL := TRUE;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Property Name="Enabled" Id="{f079b12d-f2af-426a-9e2b-79b3e7064aac}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Enabled : BOOL]]></Declaration>
+      <Get Name="Get" Id="{480554cb-e277-4c2d-a538-e05cb66e2c4c}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Enabled := bEnabled;
+]]></ST>
+        </Implementation>
+      </Get>
+      <Set Name="Set" Id="{098af45d-c0b9-45c5-90af-fa0d9f25391c}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[bEnabled := Enabled;
+]]></ST>
+        </Implementation>
+      </Set>
+    </Property>
+    <Method Name="Poll" Id="{04249bf9-cdb8-475e-9ce3-3b23290e8cee}">
+      <Declaration><![CDATA[// Turns button presses into requests and resets the buttons.
+METHOD Poll
+VAR_IN_OUT
+	aVehRequest : ARRAY[1..GVL_Param.nPHASES] OF BOOL;
+	aPedRequest : ARRAY[1..GVL_Param.nPEDS] OF BOOL;
+END_VAR
+VAR
+	i : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR i := 1 TO GVL_Param.nPHASES DO
+	IF GVL_Traffic.aVehButton[i] THEN
+		GVL_Traffic.aVehButton[i] := FALSE;
+		IF bEnabled THEN
+			aVehRequest[i] := TRUE;
+		END_IF
+	END_IF
+END_FOR
+FOR i := 1 TO GVL_Param.nPED_BUTTONS DO
+	IF GVL_Traffic.aPedButton[i] THEN
+		GVL_Traffic.aPedButton[i] := FALSE;
+		IF bEnabled THEN
+			aPedRequest[(i - 1) / GVL_Param.nBUTTONS_PER_CROSSWALK + 1] := TRUE;
+		END_IF
+	END_IF
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

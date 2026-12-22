@@ -1,0 +1,97 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_ParkingManager" Id="{ca3f751c-1d46-4a85-97d1-388703079f40}" SpecialFunc="None">
+    <Declaration><![CDATA[// Idle parking (PARK-1..4): a car idle with closed doors for tParkDelay becomes a candidate; the strategy picks the
+// parking floors and the manager sends the cars there through I_CarCommand. Cars that are parking or parked (and not
+// moved since) keep their floor in the matching, so every car gets its own parking floor (PARK-2/3). Idle cars that
+// are not ready yet take part too and reserve their floor.
+FUNCTION_BLOCK FB_ParkingManager
+VAR_INPUT
+	fDt         : LREAL;                                          // s
+	aStatus     : ARRAY[1..GVL_Const.NUM_CARS] OF I_CarStatus;    // wired once by MAIN
+	aCommand    : ARRAY[1..GVL_Const.NUM_CARS] OF I_CarCommand;   // wired once by MAIN
+	itfStrategy : I_ParkingStrategy;
+	nConfigRevision : UDINT;                                      // + 1 per accepted ApplyConfig
+END_VAR
+VAR
+	aIdleTime   : ARRAY[1..GVL_Const.NUM_CARS] OF LREAL;          // s idle with doors closed at the same floor
+	aLastFloor  : ARRAY[1..GVL_Const.NUM_CARS] OF INT;
+	aParked     : ARRAY[1..GVL_Const.NUM_CARS] OF BOOL;           // parking or parked, not moved since
+	aReady      : ARRAY[1..GVL_Const.NUM_CARS] OF BOOL;           // idle for tParkDelay (PARK-1)
+	aCandidate  : ARRAY[1..GVL_Const.NUM_CARS] OF BOOL;           // takes part in the matching
+	aCarFloor   : ARRAY[1..GVL_Const.NUM_CARS] OF INT;
+	aTarget     : ARRAY[1..GVL_Const.NUM_CARS] OF INT;
+	stView      : ST_CarView;
+	nCar        : INT;
+	bAny        : BOOL;
+	nLastRevision : UDINT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[bAny := FALSE;
+FOR nCar := 1 TO GVL_Const.NUM_CARS DO
+	aReady[nCar] := FALSE;
+	aCandidate[nCar] := FALSE;
+	IF aStatus[nCar] <> 0 THEN
+		stView := aStatus[nCar].M_View();
+		IF stView.nParkTarget <> GVL_Const.NO_FLOOR THEN
+			// on its way to a parking floor: that floor is taken
+			aIdleTime[nCar] := 0;
+			aParked[nCar] := TRUE;
+			aCarFloor[nCar] := stView.nParkTarget;
+			aLastFloor[nCar] := stView.nParkTarget;
+			aCandidate[nCar] := TRUE;
+		ELSIF stView.bIdle AND stView.bAtFloor THEN
+			IF stView.nFloor = aLastFloor[nCar] THEN
+				aIdleTime[nCar] := aIdleTime[nCar] + fDt;
+			ELSE
+				aIdleTime[nCar] := 0;          // placed elsewhere: the delay starts again
+				aParked[nCar] := FALSE;
+			END_IF
+			aCarFloor[nCar] := stView.nFloor;
+			aLastFloor[nCar] := stView.nFloor;
+			aReady[nCar] := aIdleTime[nCar] >= F_TimeToSeconds(GVL_Param.stParam.tParkDelay) - GVL_Const.POSITION_EPSILON;
+			// every idle car takes part, ready or not, so the matching never depends on the order cars become ready;
+			// only ready cars are sent (below)
+			aCandidate[nCar] := TRUE;
+		ELSE
+			aIdleTime[nCar] := 0;
+			aParked[nCar] := FALSE;
+			aCarFloor[nCar] := stView.nFloor;
+			aLastFloor[nCar] := stView.nFloor;
+		END_IF
+		bAny := bAny OR (aReady[nCar] AND NOT aParked[nCar]);
+	END_IF
+END_FOR
+IF nConfigRevision <> nLastRevision THEN
+	nLastRevision := nConfigRevision;  // new configuration: parked cars may sit on floors that are no longer slots
+	bAny := TRUE;
+END_IF
+IF NOT bAny OR itfStrategy = 0 THEN
+	RETURN;
+END_IF
+
+IF itfStrategy.M_Targets(nFloors := GVL_Param.nFloorsApplied, nPenthouse := F_PenthouseFloor(),
+	aCarFloor := aCarFloor, aCandidate := aCandidate, aKeep := aParked, aTarget := aTarget)
+THEN
+	FOR nCar := 1 TO GVL_Const.NUM_CARS DO
+		// parked on a floor that is no longer a parking floor (e.g. after Apply): parks again
+		IF aParked[nCar] AND aLastFloor[nCar] = aCarFloor[nCar] AND aTarget[nCar] <> aCarFloor[nCar] AND aStatus[nCar] <> 0 THEN
+			stView := aStatus[nCar].M_View();
+			IF stView.nParkTarget = GVL_Const.NO_FLOOR THEN
+				aParked[nCar] := FALSE;
+			END_IF
+		END_IF
+		IF aReady[nCar] AND NOT aParked[nCar] AND aTarget[nCar] <> GVL_Const.NO_FLOOR THEN
+			IF aTarget[nCar] = aCarFloor[nCar] THEN
+				aParked[nCar] := TRUE;             // already on its parking floor (PARK-3)
+			ELSIF aCommand[nCar] <> 0 THEN
+				aCommand[nCar].M_Park(nFloor := aTarget[nCar]);
+			END_IF
+		END_IF
+	END_FOR
+END_IF
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

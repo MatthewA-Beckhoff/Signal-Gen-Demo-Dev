@@ -1,0 +1,31 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_ThroughLamps" Id="{f9961265-9351-4acf-aa91-d456675c5b9d}" SpecialFunc="None">
+    <Declaration><![CDATA[// Lamps of a three-section through head for one indication.
+FUNCTION F_ThroughLamps : ST_HeadLamps
+VAR_INPUT
+	eIndication : E_Indication;
+	bBlinkOn : BOOL;
+END_VAR
+VAR
+	stLamps : ST_HeadLamps;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[CASE eIndication OF
+	E_Indication.Red:
+		stLamps.bRed := TRUE;
+	E_Indication.Yellow:
+		stLamps.bYellow := TRUE;
+	E_Indication.Green:
+		stLamps.bGreen := TRUE;
+	E_Indication.FlashYellow:
+		stLamps.bYellow := bBlinkOn;
+	E_Indication.FlashRed:
+		stLamps.bRed := bBlinkOn;
+END_CASE
+F_ThroughLamps := stLamps;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

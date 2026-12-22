@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_SelfCheck" Id="{ca89409f-62f6-40bd-9ca8-2ffb8d1ca93d}">
+    <Declaration><![CDATA[// Safety monitor self-check: command and the code each forced case produced.
+TYPE ST_SelfCheck :
+STRUCT
+	bStart    : BOOL;		// command, cleared by the PLC
+	bDone     : BOOL;
+	bPassed   : BOOL;		// every case produced its expected code
+	aExpected : ARRAY[1..GVL_Test.nSELF_CHECK_CASES] OF E_Violation;
+	aTripped  : ARRAY[1..GVL_Test.nSELF_CHECK_CASES] OF E_Violation;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="E_ProfilePhase" Id="{61a234dd-23fe-4c8a-9201-cebcc519621f}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+TYPE E_ProfilePhase :
+(
+	Idle       := 0,
+	Accelerate := 1,     // from standstill up to and at rated speed
+	Brake      := 2      // solved braking profile to the target
+) INT;
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

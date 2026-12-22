@@ -1,0 +1,49 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_Param" Id="{20953cfa-838f-4231-bff8-ebc780374496}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL CONSTANT
+	// Building
+	nFLOORS             : INT := 13;
+	nCARS               : INT := 2;
+	nLOBBY              : INT := 1;
+	fFLOOR_HEIGHT       : LREAL := 3.5;		// m, uniform
+	aFLOOR_LABEL        : ARRAY[1..GVL_Param.nFLOORS] OF STRING(7) := ['1', '2', '3', '4', '5', '6', '7', '8', '9', '10', '11', '12', '13'];
+	aFLOOR_THEME        : ARRAY[1..GVL_Param.nFLOORS] OF E_FloorTheme := [12(E_FloorTheme.Normal), E_FloorTheme.Evil];
+
+	// Hoist
+	fRATED_SPEED        : LREAL := 1.6;		// m/s
+	fACCEL              : LREAL := 1.0;		// m/s², acceleration and deceleration
+	fLEVEL_TOL          : LREAL := 0.005;	// m
+	fSPEED_TOL          : LREAL := 0.001;	// m/s above rated speed before the monitor trips
+
+	// Doors
+	fDOOR_OPEN_TIME     : LREAL := 2.0;		// s, closed to fully open
+	fDOOR_CLOSE_TIME    : LREAL := 2.0;		// s, fully open to closed
+	fDOOR_FULL_POS      : LREAL := 100.0;	// %, fully open
+	fDWELL_HALL         : LREAL := 3.0;		// s, stop that serves a hall call
+	fDWELL_CAR          : LREAL := 2.0;		// s, car-call-only stop
+	fMIN_OPEN_TIME      : LREAL := 1.0;		// s after fully open before Door Close acts
+	fNUDGE_DELAY        : LREAL := 20.0;	// s held open beyond the dwell
+	fNUDGE_SPEED_FACTOR : LREAL := 0.5;		// of the normal closing speed
+
+	// Group
+	fREASSIGN_DELAY     : LREAL := 10.0;	// s held open beyond the dwell before hall calls move
+	fPARK_DELAY         : LREAL := 10.0;	// s idle before returning to the lobby
+	fCOST_TIE_TOL       : LREAL := 0.001;	// s, dispatcher costs closer than this are equal
+
+	// Buttons and clock
+	fTAP_TIME           : LREAL := 0.2;		// s sim time until a Tap is released
+	fTIME_SCALE_MIN     : LREAL := 1.0;
+	fTIME_SCALE_MAX     : LREAL := 10.0;
+	fTIME_EPS           : LREAL := 1.0E-9;	// s, rounding margin for sim-time comparisons
+	fPOS_EPS            : LREAL := 1.0E-9;	// m or %, rounding margin for end positions
+
+	// Car panel: floor buttons 1..nFLOORS, then Door Open and Door Close
+	nBTN_DOOR_OPEN      : INT := GVL_Param.nFLOORS + 1;
+	nBTN_DOOR_CLOSE     : INT := GVL_Param.nFLOORS + 2;
+	nCAR_BUTTONS        : INT := GVL_Param.nFLOORS + 2;
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>

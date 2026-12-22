@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_TankProcess" Id="{37fa3d8a-00ad-4f63-8964-d0e9eaf65407}">
+    <Declaration><![CDATA[INTERFACE I_TankProcess
+]]></Declaration>
+    <Method Name="Execute" Id="{4da8972a-c3d1-4546-82fe-205928aca7a3}">
+      <Declaration><![CDATA[// Integrate one step; inlet and outflow in % of max inflow.
+METHOD Execute
+VAR_INPUT
+	fInlet   : LREAL;
+	fOutflow : LREAL;
+	fDt      : LREAL;   // s
+END_VAR]]></Declaration>
+    </Method>
+    <Property Name="Level" Id="{f24c36f7-0fd5-4cf7-96df-6d3cac8f3b85}">
+      <Declaration><![CDATA[// True level, %.
+PROPERTY Level : LREAL]]></Declaration>
+      <Get Name="Get" Id="{c7443d7f-cd3a-495d-ba82-3acc6d63a751}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Method Name="SetLevel" Id="{cb3d7da5-c48a-4586-a254-6bbd990a6ccc}">
+      <Declaration><![CDATA[// Set the level (startup, simulation command).
+METHOD SetLevel
+VAR_INPUT
+	fLevel : LREAL;   // %
+END_VAR]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

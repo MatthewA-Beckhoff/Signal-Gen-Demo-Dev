@@ -1,0 +1,94 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_FlowTimeoutAlarm" Id="{4f4c53d8-5d3d-425e-8ed5-83e1144b877f}" SpecialFunc="None">
+    <Declaration><![CDATA[// Latches FillTimeout or DrainTimeout when a commanded valve does not move the level
+// by fTimeoutMinChange within tFlowTimeout. Not supervised while both valves are open.
+FUNCTION_BLOCK FB_FlowTimeoutAlarm IMPLEMENTS I_Alarm
+VAR
+	eLatched	: E_TankAlarm := E_TankAlarm.None;	// latched timeout kind
+	eWatch		: E_TankAlarm := E_TankAlarm.None;	// direction being supervised
+	eDirection	: E_TankAlarm := E_TankAlarm.None;
+	fRefLevel	: LREAL;	// level at the start of the current window, %
+	fbTimer		: TON;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Property Name="bActive" Id="{5c6a99a7-866a-447f-94c4-bfa450479ba7}">
+      <Declaration><![CDATA[// Alarm is latched
+PROPERTY PUBLIC bActive : BOOL]]></Declaration>
+      <Get Name="Get" Id="{f1581dbf-c525-4b97-9aa6-f0f2386f6547}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[bActive := eLatched <> E_TankAlarm.None;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="eAlarm" Id="{4149248f-fd01-4a53-943d-a37137c2518c}">
+      <Declaration><![CDATA[// Latched kind: FillTimeout or DrainTimeout (None while not latched)
+PROPERTY PUBLIC eAlarm : E_TankAlarm]]></Declaration>
+      <Get Name="Get" Id="{4d826cb0-f123-44ac-bc80-692d5921afe2}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[eAlarm := eLatched;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="M_Evaluate" Id="{96c0dfee-1d6e-41a1-8082-07826bc63cf9}">
+      <Declaration><![CDATA[// Supervises level progress while exactly one valve is commanded open
+METHOD M_Evaluate : BOOL
+VAR_INPUT
+	fLevel		: LREAL;			// measured level, %
+	bInletCmd	: BOOL;				// inlet commanded open
+	bOutletCmd	: BOOL;				// outlet commanded open
+	stCfg		: ST_TankConfig;	// active configuration
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF bInletCmd AND NOT bOutletCmd THEN
+	eDirection := E_TankAlarm.FillTimeout;
+ELSIF bOutletCmd AND NOT bInletCmd THEN
+	eDirection := E_TankAlarm.DrainTimeout;
+ELSE
+	eDirection := E_TankAlarm.None;
+END_IF
+
+IF eDirection <> eWatch THEN
+	eWatch := eDirection;
+	fRefLevel := fLevel;
+	fbTimer(IN := FALSE);
+END_IF
+
+IF eWatch = E_TankAlarm.None THEN
+	fbTimer(IN := FALSE);
+ELSE
+	IF (eWatch = E_TankAlarm.FillTimeout AND fLevel - fRefLevel >= stCfg.fTimeoutMinChange)
+		OR (eWatch = E_TankAlarm.DrainTimeout AND fRefLevel - fLevel >= stCfg.fTimeoutMinChange)
+	THEN
+		fRefLevel := fLevel;
+		fbTimer(IN := FALSE);
+	END_IF
+	fbTimer(IN := TRUE, PT := stCfg.tFlowTimeout);
+	IF fbTimer.Q AND eLatched = E_TankAlarm.None THEN
+		eLatched := eWatch;
+	END_IF
+END_IF
+
+M_Evaluate := eLatched <> E_TankAlarm.None;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Reset" Id="{8511dd94-399f-4419-9f96-c274cea314bc}">
+      <Declaration><![CDATA[// Clears the latch and restarts supervision; a timeout has no lasting condition, so always TRUE
+METHOD M_Reset : BOOL]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[eLatched := E_TankAlarm.None;
+eWatch := E_TankAlarm.None;
+fbTimer(IN := FALSE);
+M_Reset := TRUE;]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

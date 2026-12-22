@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_AlarmStatus" Id="{24fa4372-947f-4ccd-bd1a-cfc686676723}">
+    <Declaration><![CDATA[TYPE ST_AlarmStatus :
+STRUCT
+	eKind       : E_AlarmKind;
+	eState      : E_AlarmState;
+	eSeverity   : E_AlarmSeverity;
+	bRaised     : BOOL;
+	nTimeRaised : ULINT;   // FILETIME, UTC, 100 ns since 1601
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

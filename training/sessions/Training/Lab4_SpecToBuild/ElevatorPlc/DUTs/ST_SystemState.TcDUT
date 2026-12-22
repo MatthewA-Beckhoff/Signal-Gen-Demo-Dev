@@ -1,0 +1,19 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_SystemState" Id="{da436bb7-6a96-4d5c-9d01-1b153550ed06}">
+    <Declaration><![CDATA[TYPE ST_SystemState :
+STRUCT
+	nHeartbeat         : UDINT;      // + 1 per PLC cycle
+	nConfigRevision    : UDINT;      // + 1 per accepted ApplyConfig
+	nFloorsActive      : INT;
+	nPenthouseActive   : INT;        // 0 = disabled
+	fFloorHeightActive : LREAL;      // m
+	fCycleTime         : LREAL;      // s
+	aCar               : ARRAY[1..GVL_Const.NUM_CARS] OF ST_CarState;
+	aHall              : ARRAY[1..GVL_Const.MAX_FLOORS] OF ST_HallState;
+	stDiag             : ST_Diagnostics;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

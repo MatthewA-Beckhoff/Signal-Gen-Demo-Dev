@@ -1,0 +1,181 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_HallCallRegistry" Id="{7498f134-f605-4908-a0a7-d364d50e10b4}" SpecialFunc="None">
+    <Declaration><![CDATA[// Registered hall calls: lamps, registration time and the one car each call is assigned to.
+// Holding the assignment in one place makes "at most one car per call" true by construction.
+FUNCTION_BLOCK FB_HallCallRegistry IMPLEMENTS I_HallCalls
+VAR_INPUT
+	fSimTime : LREAL;		// s, timestamp for new registrations
+END_VAR
+VAR CONSTANT
+	nDIRS    : INT := 2;	// Up, Down (index = E_Direction value)
+END_VAR
+VAR
+	aCalls   : ARRAY[1..GVL_Param.nFLOORS, 1..nDIRS] OF ST_HallCall;
+	aButtons : ARRAY[1..GVL_Param.nFLOORS, 1..nDIRS] OF I_Button;
+	nFloor   : INT;
+	nDir     : INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[FOR nFloor := 1 TO GVL_Param.nFLOORS DO
+	FOR nDir := 1 TO nDIRS DO
+		IF aButtons[nFloor, nDir] <> 0 THEN
+			IF aButtons[nFloor, nDir].Pressed AND NOT aCalls[nFloor, nDir].bRegistered THEN
+				aCalls[nFloor, nDir].bRegistered := TRUE;
+				aCalls[nFloor, nDir].nCar := 0;
+				aCalls[nFloor, nDir].fRegTime := fSimTime;
+				aCalls[nFloor, nDir].fEta := 0;
+			END_IF
+			aButtons[nFloor, nDir].Lamp := aCalls[nFloor, nDir].bRegistered;
+		END_IF
+	END_FOR
+END_FOR
+]]></ST>
+    </Implementation>
+    <Method Name="Assign" Id="{746bd0ce-7cec-4811-97c7-fe17d0971f0e}">
+      <Declaration><![CDATA[METHOD Assign
+VAR_INPUT
+	nFloor : INT;
+	eDir   : E_Direction;
+	nCar   : INT;
+	fEta   : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF Valid(nFloor, eDir) AND nCar >= 1 AND nCar <= GVL_Param.nCARS THEN
+	IF aCalls[nFloor, TO_INT(eDir)].bRegistered THEN
+		aCalls[nFloor, TO_INT(eDir)].nCar := nCar;
+		aCalls[nFloor, TO_INT(eDir)].fEta := fEta;
+	END_IF
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="AssignedCar" Id="{ff6084eb-36a3-49b4-8292-0b47344ef469}">
+      <Declaration><![CDATA[METHOD AssignedCar : INT
+VAR_INPUT
+	nFloor : INT;
+	eDir   : E_Direction;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF Valid(nFloor, eDir) THEN
+	AssignedCar := aCalls[nFloor, TO_INT(eDir)].nCar;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="AssignedEta" Id="{a0ff004b-ad87-4694-bb39-3a21a097c355}">
+      <Declaration><![CDATA[METHOD AssignedEta : LREAL
+VAR_INPUT
+	nFloor : INT;
+	eDir   : E_Direction;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF Valid(nFloor, eDir) THEN
+	AssignedEta := aCalls[nFloor, TO_INT(eDir)].fEta;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Clear" Id="{97f130fe-4cf6-4ac6-8a6c-0cdfb2e80c64}">
+      <Declaration><![CDATA[METHOD Clear
+VAR_INPUT
+	nFloor : INT;
+	eDir   : E_Direction;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF Valid(nFloor, eDir) THEN
+	aCalls[nFloor, TO_INT(eDir)].bRegistered := FALSE;
+	aCalls[nFloor, TO_INT(eDir)].nCar := 0;
+	IF aButtons[nFloor, TO_INT(eDir)] <> 0 THEN
+		aButtons[nFloor, TO_INT(eDir)].Lamp := FALSE;
+	END_IF
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Registered" Id="{9b74f976-53af-4344-9bcf-ce41dbe01bd2}">
+      <Declaration><![CDATA[METHOD Registered : BOOL
+VAR_INPUT
+	nFloor : INT;
+	eDir   : E_Direction;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF Valid(nFloor, eDir) THEN
+	Registered := aCalls[nFloor, TO_INT(eDir)].bRegistered;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="RegisterTime" Id="{230f1594-b531-4ad7-affb-49b4c30f211b}">
+      <Declaration><![CDATA[METHOD RegisterTime : LREAL
+VAR_INPUT
+	nFloor : INT;
+	eDir   : E_Direction;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF Valid(nFloor, eDir) THEN
+	RegisterTime := aCalls[nFloor, TO_INT(eDir)].fRegTime;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="SetButton" Id="{4dc930c0-4133-4480-a5dc-90471d8afdd2}">
+      <Declaration><![CDATA[// Wires one hall button.
+METHOD SetButton
+VAR_INPUT
+	nFloor    : INT;
+	eDir      : E_Direction;
+	itfButton : I_Button;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF Valid(nFloor, eDir) THEN
+	aButtons[nFloor, TO_INT(eDir)] := itfButton;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="UnassignCar" Id="{2e3bd972-3e57-48d2-b3d9-9f3a1a42963e}">
+      <Declaration><![CDATA[METHOD UnassignCar
+VAR_INPUT
+	nCar : INT;
+END_VAR
+VAR
+	n : INT;
+	d : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR n := 1 TO GVL_Param.nFLOORS DO
+	FOR d := 1 TO nDIRS DO
+		IF aCalls[n, d].nCar = nCar THEN
+			aCalls[n, d].nCar := 0;
+		END_IF
+	END_FOR
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Valid" Id="{1e8e9542-ff43-4953-933d-886e5e9dd068}">
+      <Declaration><![CDATA[// TRUE for an existing hall button: Up below the top floor, Down above the bottom floor.
+METHOD PRIVATE Valid : BOOL
+VAR_INPUT
+	nFloor : INT;
+	eDir   : E_Direction;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[Valid := (eDir = E_Direction.Up AND nFloor >= 1 AND nFloor < GVL_Param.nFLOORS)
+	OR (eDir = E_Direction.Down AND nFloor > 1 AND nFloor <= GVL_Param.nFLOORS);
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_TaskStatus" Id="{63b5d558-98c8-4169-ba41-0f6d4e240979}">
+    <Declaration><![CDATA[// PLC task load, measured inside the PLC.
+TYPE ST_TaskStatus :
+STRUCT
+	fCycleTimeUs   : LREAL;
+	fExecTimeUs    : LREAL;		// last cycle
+	fExecTimeMaxUs : LREAL;		// since start or reset
+	nExceedCount   : UDINT;		// cycles that reported a cycle time exceed
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

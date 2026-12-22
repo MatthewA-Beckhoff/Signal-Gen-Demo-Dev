@@ -1,0 +1,96 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_EtaDispatcher" Id="{3787e835-d437-4166-9314-773940d3c1b6}" SpecialFunc="None">
+    <Declaration><![CDATA[// Group dispatcher (SPEC §7): each unassigned hall call goes to the available car with the lowest estimated
+// arrival. Ties (within fCOST_TIE_TOL) go to fewer committed stops, then the lower car index. Assignments are fixed,
+// except that an unavailable car loses its calls in the same cycle.
+FUNCTION_BLOCK FB_EtaDispatcher IMPLEMENTS I_Dispatcher
+VAR
+	aCars : ARRAY[1..GVL_Param.nCARS] OF I_CarStatus;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Dispatch" Id="{3796241e-8bf9-4bc8-8ebc-9da56018367d}">
+      <Declaration><![CDATA[METHOD Dispatch
+VAR_INPUT
+	itfHallCalls : I_HallCalls;
+END_VAR
+VAR CONSTANT
+	nDIRS      : INT := 2;		// pass 1: Up calls, pass 2: Down calls
+END_VAR
+VAR
+	nCar       : INT;
+	nFloor     : INT;
+	nPass      : INT;
+	eDir       : E_Direction;
+	nBest      : INT;
+	fBest      : LREAL;
+	nBestStops : INT;
+	fCost      : LREAL;
+	nStops     : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF itfHallCalls = 0 THEN
+	RETURN;
+END_IF
+
+// Calls held by an unavailable car go back to the pool in this cycle.
+FOR nCar := 1 TO GVL_Param.nCARS DO
+	IF aCars[nCar] <> 0 THEN
+		IF NOT aCars[nCar].Available THEN
+			itfHallCalls.UnassignCar(nCar);
+		END_IF
+	END_IF
+END_FOR
+
+FOR nFloor := 1 TO GVL_Param.nFLOORS DO
+	FOR nPass := 1 TO nDIRS DO
+		IF nPass = 1 THEN
+			eDir := E_Direction.Up;
+		ELSE
+			eDir := E_Direction.Down;
+		END_IF
+		IF itfHallCalls.Registered(nFloor, eDir) AND itfHallCalls.AssignedCar(nFloor, eDir) = 0 THEN
+			nBest := 0;
+			FOR nCar := 1 TO GVL_Param.nCARS DO
+				IF aCars[nCar] <> 0 THEN
+					IF aCars[nCar].Available THEN
+						fCost := aCars[nCar].EstimateArrival(nFloor, eDir);
+						nStops := aCars[nCar].CommittedStops;
+						IF nBest = 0 OR fCost < fBest - GVL_Param.fCOST_TIE_TOL
+							OR (ABS(fCost - fBest) <= GVL_Param.fCOST_TIE_TOL AND nStops < nBestStops) THEN
+							nBest := nCar;
+							fBest := fCost;
+							nBestStops := nStops;
+						END_IF
+					END_IF
+				END_IF
+			END_FOR
+			IF nBest <> 0 THEN
+				itfHallCalls.Assign(nFloor, eDir, nBest, fBest);
+			END_IF		// no car available: the call stays registered and lit
+		END_IF
+	END_FOR
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="SetCar" Id="{4eaad032-f8fc-42ec-ab56-da93d094a8bc}">
+      <Declaration><![CDATA[METHOD SetCar
+VAR_INPUT
+	nCar   : INT;
+	itfCar : I_CarStatus;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nCar >= 1 AND nCar <= GVL_Param.nCARS THEN
+	aCars[nCar] := itfCar;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

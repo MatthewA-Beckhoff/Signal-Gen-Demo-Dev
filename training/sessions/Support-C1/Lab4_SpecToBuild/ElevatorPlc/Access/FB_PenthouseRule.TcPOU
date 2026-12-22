@@ -1,0 +1,62 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_PenthouseRule" Id="{e0d8fb1b-38db-4f5d-a5ad-87844fa0af62}" SpecialFunc="None">
+    <Declaration><![CDATA[// Penthouse: the car button works only for a short time after a valid credential in the same car, and for one trip.
+// Call once per cycle.
+FUNCTION_BLOCK FB_PenthouseRule IMPLEMENTS I_AccessRule
+VAR_INPUT
+	fCycle    : LREAL; // s
+	fDuration : LREAL; // s an authorization lasts
+END_VAR
+VAR_OUTPUT
+	afLeft    : ARRAY[1..GVL_Const.nCars] OF LREAL; // s, 0 = not authorized
+END_VAR
+VAR
+	i         : INT;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[FOR i := 1 TO GVL_Const.nCars DO
+	afLeft[i] := MAX(0, afLeft[i] - fCycle);
+END_FOR]]></ST>
+    </Implementation>
+    <Method Name="M_Accepted" Id="{baad32fc-4d57-4bba-bf6d-884a85f0995e}">
+      <Declaration><![CDATA[// The call was accepted by all rules: use up one-time permissions.
+METHOD M_Accepted
+VAR_INPUT
+	nCar   : INT;
+	nFloor : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nFloor = GVL_Const.nPenthouse THEN
+	afLeft[nCar] := 0;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_IsAllowed" Id="{91c47053-7460-4ed5-9e87-e096581a580c}">
+      <Declaration><![CDATA[// May this car accept a call to this floor now? None = allowed. No side effects.
+METHOD M_IsAllowed : E_Refusal
+VAR_INPUT
+	nCar   : INT;
+	nFloor : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_IsAllowed := E_Refusal.None;
+IF nFloor = GVL_Const.nPenthouse AND afLeft[nCar] <= 0 THEN
+	M_IsAllowed := E_Refusal.NotAuthorized;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ShowCredential" Id="{d4ce8cec-adf4-4bdd-9649-f2ea7dddba6c}">
+      <Declaration><![CDATA[// The reader in this car saw a valid credential.
+METHOD M_ShowCredential
+VAR_INPUT
+	nCar : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nCar >= 1 AND nCar <= GVL_Const.nCars THEN
+	afLeft[nCar] := fDuration;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

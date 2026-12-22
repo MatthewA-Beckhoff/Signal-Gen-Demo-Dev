@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_Passenger" Id="{36b0e469-3dc8-4cbb-adf2-77e5a106d90b}">
+    <Declaration><![CDATA[TYPE ST_Passenger :
+STRUCT
+	eState     : E_PassengerState;
+	eDirection : E_Direction;
+	nFrom      : INT;
+	nTo        : INT;
+	nCar       : INT;    // while riding
+	fTime      : LREAL;  // s since this passenger appeared
+	fRetry     : LREAL;  // s until a button may be pressed again
+END_STRUCT
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

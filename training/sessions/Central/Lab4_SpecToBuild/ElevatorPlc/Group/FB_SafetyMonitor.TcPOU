@@ -1,0 +1,171 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SafetyMonitor" Id="{6806908c-653d-4e35-abc1-74c7bc061b23}" SpecialFunc="None">
+    <Declaration><![CDATA[// Runtime safety monitor (SPEC §9). Sees cars only through I_CarStatus and hall calls only through the read-only
+// I_HallCallStatus. Violations are latched and counted (each new occurrence per car and check), the first one is
+// kept, and only bReset clears them.
+FUNCTION_BLOCK FB_SafetyMonitor
+VAR_INPUT
+	bReset          : BOOL;		// clears count and first violation
+END_VAR
+VAR_OUTPUT
+	nViolationCount : UDINT;
+	eFirstViolation : E_Violation;
+	nFirstCar       : INT;		// car of the first violation, 0 = group
+	eLastViolation  : E_Violation;
+END_VAR
+VAR CONSTANT
+	nCHECKS         : INT := 4;	// per-car checks: moving doors open, doors open not level, range, speed
+END_VAR
+VAR
+	aCars           : ARRAY[1..GVL_Param.nCARS] OF I_CarStatus;
+	itfHallCalls    : I_HallCallStatus;
+	aActive         : ARRAY[1..GVL_Param.nCARS, 1..nCHECKS] OF BOOL;	// condition present in the last cycle
+	bGroupActive    : BOOL;		// invariant 4 broken in the last cycle
+	nCar            : INT;
+	nCheck          : INT;
+	fMinPos         : LREAL;
+	fMaxPos         : LREAL;
+	fVel            : LREAL;
+	bLocked         : BOOL;
+	bAnyAvailable   : BOOL;
+	bBadCall        : BOOL;
+	nFloor          : INT;
+	nAssigned       : INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF bReset THEN
+	nViolationCount := 0;
+	eFirstViolation := E_Violation.None;
+	eLastViolation := E_Violation.None;
+	nFirstCar := 0;
+	bGroupActive := FALSE;
+	FOR nCar := 1 TO GVL_Param.nCARS DO
+		FOR nCheck := 1 TO nCHECKS DO
+			aActive[nCar, nCheck] := FALSE;		// a condition still present counts again
+		END_FOR
+	END_FOR
+END_IF
+
+fMinPos := F_FloorPosition(1) - GVL_Param.fLEVEL_TOL;
+fMaxPos := F_FloorPosition(GVL_Param.nFLOORS) + GVL_Param.fLEVEL_TOL;
+bAnyAvailable := FALSE;
+
+FOR nCar := 1 TO GVL_Param.nCARS DO
+	IF aCars[nCar] <> 0 THEN
+		fVel := aCars[nCar].Velocity;
+		bLocked := aCars[nCar].DoorsClosedLocked;
+		bAnyAvailable := bAnyAvailable OR aCars[nCar].Available;
+		// 1. Velocity <> 0 => doors closed and locked
+		Latch(nCar, 1, E_Violation.MovingDoorsOpen, fVel <> 0 AND NOT bLocked);
+		// 2. Doors not closed => stopped and level at a floor
+		Latch(nCar, 2, E_Violation.DoorsOpenNotLevel, NOT bLocked AND NOT (fVel = 0 AND aCars[nCar].Level));
+		// 3. Position within the building, speed within rated speed
+		Latch(nCar, 3, E_Violation.OutOfRange, aCars[nCar].Position < fMinPos OR aCars[nCar].Position > fMaxPos);
+		Latch(nCar, 4, E_Violation.Overspeed, ABS(fVel) > GVL_Param.fRATED_SPEED + GVL_Param.fSPEED_TOL);
+	END_IF
+END_FOR
+
+// 4. Every registered hall call is assigned to at most one car (one index per call), and to exactly one
+//    available car when any car is available. An assignment without a registration is also a violation.
+IF itfHallCalls <> 0 THEN
+	bBadCall := FALSE;
+	FOR nFloor := 1 TO GVL_Param.nFLOORS DO
+		bBadCall := bBadCall OR BadCall(nFloor, E_Direction.Up, bAnyAvailable) OR BadCall(nFloor, E_Direction.Down, bAnyAvailable);
+	END_FOR
+	Latch(0, 0, E_Violation.HallCallAssignment, bBadCall);
+END_IF
+]]></ST>
+    </Implementation>
+    <Method Name="BadCall" Id="{17cbbf97-fc61-4ad1-b4ee-6966abbf946c}">
+      <Declaration><![CDATA[// TRUE if hall call (nFloor, eDir) breaks invariant 4.
+METHOD PRIVATE BadCall : BOOL
+VAR_INPUT
+	nFloor        : INT;
+	eDir          : E_Direction;
+	bAnyAvailable : BOOL;
+END_VAR
+VAR
+	bReg          : BOOL;
+	nCarOf        : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bReg := itfHallCalls.Registered(nFloor, eDir);
+nCarOf := itfHallCalls.AssignedCar(nFloor, eDir);
+IF NOT bReg THEN
+	BadCall := nCarOf <> 0;
+ELSIF nCarOf < 0 OR nCarOf > GVL_Param.nCARS THEN
+	BadCall := TRUE;
+ELSIF bAnyAvailable THEN
+	IF nCarOf = 0 THEN
+		BadCall := TRUE;
+	ELSIF aCars[nCarOf] <> 0 THEN
+		BadCall := NOT aCars[nCarOf].Available;
+	END_IF
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Latch" Id="{4865154b-acca-43eb-a785-7fbdf87e0fb0}">
+      <Declaration><![CDATA[// Counts a violation when its condition appears (car 0 = group-wide check).
+METHOD PRIVATE Latch
+VAR_INPUT
+	nCar       : INT;
+	nCheck     : INT;
+	eCode      : E_Violation;
+	bCondition : BOOL;
+END_VAR
+VAR
+	bWasActive : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nCar >= 1 AND nCar <= GVL_Param.nCARS AND nCheck >= 1 AND nCheck <= nCHECKS THEN
+	bWasActive := aActive[nCar, nCheck];
+	aActive[nCar, nCheck] := bCondition;
+ELSIF nCar = 0 THEN
+	bWasActive := bGroupActive;
+	bGroupActive := bCondition;
+END_IF
+IF bCondition AND NOT bWasActive THEN
+	nViolationCount := nViolationCount + 1;
+	eLastViolation := eCode;
+	IF eFirstViolation = E_Violation.None THEN
+		eFirstViolation := eCode;
+		nFirstCar := nCar;
+	END_IF
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="SetCar" Id="{5c8f3439-e0a6-4222-aa0b-c90baec132ab}">
+      <Declaration><![CDATA[// Wires the read-only view of one car.
+METHOD SetCar
+VAR_INPUT
+	nCar   : INT;
+	itfCar : I_CarStatus;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nCar >= 1 AND nCar <= GVL_Param.nCARS THEN
+	aCars[nCar] := itfCar;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="SetHallCalls" Id="{c1403d0b-935b-4cde-9251-7633d910a699}">
+      <Declaration><![CDATA[// Wires the read-only view of the hall calls (invariant 4).
+METHOD SetHallCalls
+VAR_INPUT
+	itfHallCalls : I_HallCallStatus;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[THIS^.itfHallCalls := itfHallCalls;
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

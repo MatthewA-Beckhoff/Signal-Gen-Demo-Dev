@@ -1,0 +1,101 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_TestBench" Id="{f8c990d1-1471-4629-af85-a2d358522ecf}" SpecialFunc="None">
+    <Declaration><![CDATA[// Isolated drive and door for testing the classes alone. Runs only while the test hooks are enabled.
+FUNCTION_BLOCK FB_TestBench
+VAR_INPUT
+	fCycle        : LREAL; // s
+END_VAR
+VAR
+	fbDrive       : FB_SimDrive;
+	fbDoor        : FB_SimDoor;
+	fbDoorControl : FB_DoorController;
+	itfLog        : I_EventSink;
+	refParams     : REFERENCE TO ST_Parameters;
+	refBench      : REFERENCE TO ST_TestBench;
+	bWasMoving    : BOOL;
+	nFloor        : INT;
+	bLevel        : BOOL;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF itfLog = 0 OR NOT __ISVALIDREF(refParams) OR NOT __ISVALIDREF(refBench) THEN
+	RETURN;
+END_IF
+
+// Drive
+IF refBench.bPlace THEN
+	refBench.bPlace := FALSE;
+	fbDrive.M_Place(refBench.fTarget);
+END_IF
+IF refBench.bMove THEN
+	refBench.bMove := FALSE;
+	refBench.bMoveDone := fbDrive.M_MoveTo(refBench.fTarget, refBench.fMaxSpeed);
+	IF refBench.bMoveDone THEN
+		itfLog.M_Log(E_EventCode.Departed, 0, 0, fbDrive.Position);
+	END_IF
+END_IF
+IF refBench.bStop THEN
+	refBench.bStop := FALSE;
+	itfLog.M_Log(E_EventCode.Stopping, 0, 0, fbDrive.Position);
+	fbDrive.M_Stop();
+END_IF
+
+// Door
+nFloor := LREAL_TO_INT(fbDrive.Position / refParams.fFloorHeight) + 1;
+bLevel := ABS(fbDrive.Position - (nFloor - 1) * refParams.fFloorHeight) <= GVL_Const.fLevelTolerance;
+fbDoorControl(
+	fCycle := fCycle,
+	bPermission := fbDrive.IsStandstill AND bLevel,
+	nFloor := nFloor,
+	bOpenHeld := refBench.bOpenHeld,
+	nOpenAlive := refBench.nOpenAlive);
+IF refBench.bArrive THEN
+	refBench.bArrive := FALSE;
+	fbDoorControl.M_Arrive(refBench.bCarCall, refBench.bHallCall, SEL(refBench.bHallCall, E_Direction.None, E_Direction.Up));
+END_IF
+IF refBench.bClose THEN
+	refBench.bClose := FALSE;
+	fbDoorControl.M_RequestClose(FALSE);
+END_IF
+
+// Hardware simulation
+fbDrive(fCycle := fCycle, fAcceleration := refParams.fAcceleration);
+fbDoor(
+	fCycle := fCycle,
+	fOpenTime := refParams.fDoorOpenTime,
+	fCloseTime := refParams.fDoorCloseTime,
+	bObstruction := refBench.bObstruction);
+
+IF bWasMoving AND fbDrive.IsStandstill THEN
+	itfLog.M_Log(E_EventCode.Arrived, 0, 0, fbDrive.Position);
+END_IF
+bWasMoving := NOT fbDrive.IsStandstill;
+
+refBench.fPosition := fbDrive.Position;
+refBench.fVelocity := fbDrive.Velocity;
+refBench.bStandstill := fbDrive.IsStandstill;
+refBench.nDoorState := fbDoorControl.eState;
+refBench.fOpening := fbDoor.fOpening;
+refBench.bCloseLit := fbDoorControl.bCloseLit;
+refBench.bBuzzer := fbDoorControl.bBuzzer;
+refBench.nRefusal := fbDoorControl.eRefusal;
+refBench.fTimeToClosed := fbDoorControl.M_TimeToClosed();]]></ST>
+    </Implementation>
+    <Method Name="M_Configure" Id="{7009733e-e371-4254-91f6-6ba1f713b805}">
+      <Declaration><![CDATA[// Connects the shared services and wires the bench objects.
+METHOD M_Configure
+VAR_INPUT
+	itfEventSink : I_EventSink;
+	refSettings  : REFERENCE TO ST_Parameters;
+	refCommands  : REFERENCE TO ST_TestBench;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[itfLog := itfEventSink;
+refParams REF= refSettings;
+refBench REF= refCommands;
+fbDrive.M_Configure(fbDoor);
+fbDoorControl.M_Configure(0, fbDoor, 0, itfEventSink, refSettings);]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

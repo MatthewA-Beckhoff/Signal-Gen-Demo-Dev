@@ -1,0 +1,92 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_CallManager" Id="{28018c38-e493-4a3a-ba88-671bd7272ced}" SpecialFunc="None">
+    <Declaration><![CDATA[// Latches calls and applies the call rules of SPEC 4.6. It runs before the controller; the serve pulses and
+// signal states it gets are the controller's outputs from the previous cycle.
+FUNCTION_BLOCK FB_CallManager
+VAR_INPUT
+	fSimTime : LREAL;
+	aVehRequest : ARRAY[1..GVL_Param.nPHASES] OF BOOL;	// new requests from all call sources
+	aPedRequest : ARRAY[1..GVL_Param.nPEDS] OF BOOL;
+	aVehServe : ARRAY[1..GVL_Param.nPHASES] OF BOOL;	// green or green arrow started
+	aPedServe : ARRAY[1..GVL_Param.nPEDS] OF BOOL;	// WALK started
+	aVehGreen : ARRAY[1..GVL_Param.nPHASES] OF BOOL;	// through green or protected arrow now
+	aVehFya : ARRAY[1..GVL_Param.nPHASES] OF BOOL;	// left shows FYA now
+	aPedWalk : ARRAY[1..GVL_Param.nPEDS] OF BOOL;	// WALK now
+	bNormalOperation : BOOL;	// controller in normal mode; FYA-end clearing applies only then
+END_VAR
+VAR_OUTPUT
+	aVehCall : ARRAY[1..GVL_Param.nPHASES] OF BOOL;
+	aPedCall : ARRAY[1..GVL_Param.nPEDS] OF BOOL;
+	aVehPlacedTime : ARRAY[1..GVL_Param.nPHASES] OF LREAL;	// simulated s when the latched call was placed
+	aPedPlacedTime : ARRAY[1..GVL_Param.nPEDS] OF LREAL;
+	// One-cycle events for the event log and statistics
+	aVehPlacedNow : ARRAY[1..GVL_Param.nPHASES] OF BOOL;
+	aVehServedNow : ARRAY[1..GVL_Param.nPHASES] OF BOOL;	// latched call served, or a call that arrived during its own green
+	aVehClearedNow : ARRAY[1..GVL_Param.nPHASES] OF BOOL;	// E-W left call cleared at the end of its FYA
+	aPedPlacedNow : ARRAY[1..GVL_Param.nPEDS] OF BOOL;
+	aPedServedNow : ARRAY[1..GVL_Param.nPEDS] OF BOOL;
+END_VAR
+VAR
+	aPlacedDuringFya : ARRAY[1..GVL_Param.nPHASES] OF BOOL;
+	aFyaBefore : ARRAY[1..GVL_Param.nPHASES] OF BOOL;
+	i : INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[FOR i := 1 TO GVL_Param.nPHASES DO
+	aVehPlacedNow[i] := FALSE;
+	aVehServedNow[i] := FALSE;
+	aVehClearedNow[i] := FALSE;
+
+	// Served when its green or green arrow starts
+	IF aVehServe[i] AND aVehCall[i] THEN
+		aVehCall[i] := FALSE;
+		aVehServedNow[i] := TRUE;
+		aPlacedDuringFya[i] := FALSE;
+	END_IF
+
+	// An E-W left call placed during that left's FYA is cleared when the FYA ends in normal operation; N-S left
+	// calls never are. Outside normal operation (fault, flash, startup) calls stay latched (SPEC 6.4).
+	IF NOT bNormalOperation THEN
+		aPlacedDuringFya[i] := FALSE;
+	ELSIF GVL_Param.aIS_LEFT[i] AND NOT GVL_Param.aIS_NS[i] AND aVehCall[i] AND aPlacedDuringFya[i]
+		AND aFyaBefore[i] AND NOT aVehFya[i] THEN
+		aVehCall[i] := FALSE;
+		aVehClearedNow[i] := TRUE;
+		aPlacedDuringFya[i] := FALSE;
+	END_IF
+	aFyaBefore[i] := aVehFya[i];
+
+	// New request: served at once during its own green, otherwise latched
+	IF aVehRequest[i] AND GVL_Param.aHAS_DETECTOR[i] AND NOT aVehCall[i] THEN
+		IF aVehGreen[i] THEN
+			aVehServedNow[i] := TRUE;
+			aVehPlacedTime[i] := fSimTime;
+		ELSE
+			aVehCall[i] := TRUE;
+			aVehPlacedNow[i] := TRUE;
+			aVehPlacedTime[i] := fSimTime;
+			aPlacedDuringFya[i] := aVehFya[i];
+		END_IF
+	END_IF
+END_FOR
+
+FOR i := 1 TO GVL_Param.nPEDS DO
+	aPedPlacedNow[i] := FALSE;
+	aPedServedNow[i] := FALSE;
+	IF aPedServe[i] AND aPedCall[i] THEN
+		aPedCall[i] := FALSE;
+		aPedServedNow[i] := TRUE;
+	END_IF
+	// A press during its own WALK is ignored; during flashing DON'T WALK it waits for the next service
+	IF aPedRequest[i] AND NOT aPedCall[i] AND NOT aPedWalk[i] THEN
+		aPedCall[i] := TRUE;
+		aPedPlacedNow[i] := TRUE;
+		aPedPlacedTime[i] := fSimTime;
+	END_IF
+END_FOR
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

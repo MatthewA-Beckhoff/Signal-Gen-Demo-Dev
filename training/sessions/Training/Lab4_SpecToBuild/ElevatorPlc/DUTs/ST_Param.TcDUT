@@ -1,0 +1,35 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_Param" Id="{12911d1d-e563-4155-aa0b-13589fc591fe}">
+    <Declaration><![CDATA[// Tunable parameters (SPEC §2, §9; PLAN "Parameters"). Written by Node, sanitized by F_SanitizeParams every cycle.
+// The initial values below are the defaults; F_SanitizeParams restores them for invalid entries.
+TYPE ST_Param :
+STRUCT
+	nFloors             : INT := 15;          // requested floor count, takes effect on ApplyConfig
+	nPenthouseFloor     : INT := 10;          // 0 or > nFloors disables the penthouse; takes effect on ApplyConfig
+	sPenthousePin       : STRING(GVL_Const.PIN_LEN) := '1010';
+	tAuthTimeout        : TIME := T#10S;
+	nPriorityMax        : INT := 5;
+	fPriorityCostWeight : LREAL := 5.0;       // s per priority level
+	tStopPenalty        : TIME := T#10S;
+	tReversePenalty     : TIME := T#15S;
+	tLoadPenaltyMax     : TIME := T#10S;
+	tDispatchInterval   : TIME := T#500MS;
+	tReassignHysteresis : TIME := T#10S;
+	tDoorOpen           : TIME := T#2S;
+	tDoorClose          : TIME := T#3S;
+	tDwell              : TIME := T#3S;
+	fLevelTolerance     : LREAL := 0.005;     // m
+	tParkDelay          : TIME := T#30S;
+	fRatedSpeed         : LREAL := 2.5;       // m/s
+	fAccel              : LREAL := 1.0;       // m/s²
+	fJerk               : LREAL := 2.0;       // m/s³
+	fFloorHeight        : LREAL := 3.5;       // m, takes effect on ApplyConfig
+	fGLimit             : LREAL := 0.15;      // g, clamped to (0, G_LIMIT_CEILING]
+	fRatedLoad          : LREAL := 1000.0;    // kg
+	fFullLoadPercent    : LREAL := 80.0;      // % of rated load
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

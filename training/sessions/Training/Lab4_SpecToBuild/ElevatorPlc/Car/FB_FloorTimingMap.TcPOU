@@ -1,0 +1,55 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_FloorTimingMap" Id="{af51d23b-577e-4da0-a892-aac9aba729e6}" SpecialFunc="None">
+    <Declaration><![CDATA[// Chooses the door timing of each floor (EVIL-7). The only place besides the evil-arrival event that knows floor 13.
+FUNCTION_BLOCK FB_FloorTimingMap
+VAR
+	fbNormal : FB_NormalDoorTiming;
+	fbEvil   : FB_EvilDoorTiming;
+	aTiming  : ARRAY[1..GVL_Const.MAX_FLOORS] OF I_FloorDoorTiming;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="M_Rebuild" Id="{1098ca40-527e-488e-9ba7-fbbcc2d8f039}">
+      <Declaration><![CDATA[// Rebuilds the map for nFloors floors; called at startup and on every accepted ApplyConfig.
+METHOD M_Rebuild : BOOL
+VAR_INPUT
+	nFloors : INT;
+END_VAR
+VAR
+	i       : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR i := 1 TO GVL_Const.MAX_FLOORS DO
+	aTiming[i] := fbNormal;
+END_FOR
+IF GVL_Const.EVIL_FLOOR <= nFloors THEN
+	aTiming[GVL_Const.EVIL_FLOOR] := fbEvil;
+END_IF
+M_Rebuild := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_TimingFor" Id="{454e61dd-51f9-4189-9ba3-b338587115fd}">
+      <Declaration><![CDATA[// Door timing of a floor (the normal timing outside the map).
+METHOD M_TimingFor : I_FloorDoorTiming
+VAR_INPUT
+	nFloor : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nFloor >= 1 AND nFloor <= GVL_Const.MAX_FLOORS THEN
+	IF aTiming[nFloor] <> 0 THEN
+		M_TimingFor := aTiming[nFloor];
+		RETURN;
+	END_IF
+END_IF
+M_TimingFor := fbNormal;
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

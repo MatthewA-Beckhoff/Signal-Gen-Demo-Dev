@@ -1,0 +1,75 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_TrafficStats" Id="{39ef28a6-c655-4068-9fb9-d1d1ca5dada6}" SpecialFunc="None">
+    <Declaration><![CDATA[// Hall call wait times (SPEC §9): from registration until the doors start opening for the call. A car clears its
+// hall call in the cycle its doors start opening, so a call's wait ends when it leaves the registry.
+FUNCTION_BLOCK FB_TrafficStats
+VAR_INPUT
+	fSimTime      : LREAL;		// s
+	bReset        : BOOL;
+END_VAR
+VAR_OUTPUT
+	nCallsServed  : UDINT;
+	fAvgWait      : LREAL;		// s
+	fMaxWait      : LREAL;		// s
+	fLastWait     : LREAL;		// s
+END_VAR
+VAR CONSTANT
+	nDIRS         : INT := 2;	// Up, Down (index = E_Direction value)
+END_VAR
+VAR
+	itfHallCalls  : I_HallCallStatus;
+	aPrevReg      : ARRAY[1..GVL_Param.nFLOORS, 1..nDIRS] OF BOOL;
+	fSumWait      : LREAL;
+	nFloor        : INT;
+	nDir          : INT;
+	eDir          : E_Direction;
+	bReg          : BOOL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF bReset THEN
+	nCallsServed := 0;
+	fSumWait := 0;
+	fAvgWait := 0;
+	fMaxWait := 0;
+	fLastWait := 0;
+END_IF
+IF itfHallCalls = 0 THEN
+	RETURN;
+END_IF
+
+FOR nFloor := 1 TO GVL_Param.nFLOORS DO
+	FOR nDir := 1 TO nDIRS DO
+		IF nDir = 1 THEN
+			eDir := E_Direction.Up;
+		ELSE
+			eDir := E_Direction.Down;
+		END_IF
+		bReg := itfHallCalls.Registered(nFloor, eDir);
+		IF aPrevReg[nFloor, nDir] AND NOT bReg THEN
+			fLastWait := MAX(0, fSimTime - itfHallCalls.RegisterTime(nFloor, eDir));
+			nCallsServed := nCallsServed + 1;
+			fSumWait := fSumWait + fLastWait;
+			fAvgWait := fSumWait / UDINT_TO_LREAL(nCallsServed);
+			fMaxWait := MAX(fMaxWait, fLastWait);
+		END_IF
+		aPrevReg[nFloor, nDir] := bReg;
+	END_FOR
+END_FOR
+]]></ST>
+    </Implementation>
+    <Method Name="SetHallCalls" Id="{76c29ca7-4dc2-4d7c-813c-4197f6995540}">
+      <Declaration><![CDATA[// Wires the read-only view of the hall calls.
+METHOD SetHallCalls
+VAR_INPUT
+	itfHallCalls : I_HallCallStatus;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[THIS^.itfHallCalls := itfHallCalls;
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

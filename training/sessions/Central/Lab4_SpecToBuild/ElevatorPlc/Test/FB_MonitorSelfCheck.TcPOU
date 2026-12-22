@@ -1,0 +1,83 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_MonitorSelfCheck" Id="{6c673d85-9c90-408a-a2ee-d77bfa4fd8bb}" SpecialFunc="None">
+    <Declaration><![CDATA[// Test only: proves each safety monitor check can fire. A second FB_SafetyMonitor watches an FB_FakeCarStatus and an
+// FB_FakeHallCalls that break invariants 1, 2, 3 (range), 3 (speed) and 4 in turn, then a safe case. One case per cycle.
+FUNCTION_BLOCK FB_MonitorSelfCheck
+VAR_IN_OUT
+	stCheck   : ST_SelfCheck;
+END_VAR
+VAR CONSTANT
+	fFAST       : LREAL := 1.0;		// m/s, a moving car
+	fOVERSPEED  : LREAL := 0.1;		// m/s above rated speed (beyond fSPEED_TOL)
+	fBETWEEN    : LREAL := 1.0;		// m, between floors 1 and 2
+	fBELOW      : LREAL := 0.1;		// m below floor 1
+END_VAR
+VAR
+	fbFake      : FB_FakeCarStatus;
+	fbFakeCalls : FB_FakeHallCalls;
+	fbMonitor   : FB_SafetyMonitor;
+	nCase       : INT;
+	bAllOk      : BOOL;
+	n           : INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[fbMonitor.SetCar(1, fbFake);
+fbMonitor.SetHallCalls(fbFakeCalls);
+
+IF nCase = 0 THEN
+	IF stCheck.bStart THEN
+		stCheck.bStart := FALSE;
+		stCheck.bDone := FALSE;
+		stCheck.bPassed := FALSE;
+		stCheck.aExpected[1] := E_Violation.MovingDoorsOpen;
+		stCheck.aExpected[2] := E_Violation.DoorsOpenNotLevel;
+		stCheck.aExpected[3] := E_Violation.OutOfRange;
+		stCheck.aExpected[4] := E_Violation.Overspeed;
+		stCheck.aExpected[5] := E_Violation.HallCallAssignment;
+		stCheck.aExpected[6] := E_Violation.None;
+		nCase := 1;
+	END_IF
+	RETURN;
+END_IF
+
+// A safe car standing level at floor 1 with no hall calls, then one invariant broken per case.
+fbFake.fPosition := F_FloorPosition(1);
+fbFake.fVelocity := 0;
+fbFake.bDoorsClosedLocked := TRUE;
+fbFake.bLevel := TRUE;
+fbFakeCalls.bRegistered := FALSE;
+fbFakeCalls.nCar := 0;
+CASE nCase OF
+1:	fbFake.fVelocity := fFAST;
+	fbFake.bDoorsClosedLocked := FALSE;
+	fbFake.bLevel := FALSE;
+2:	fbFake.fPosition := fBETWEEN;
+	fbFake.bDoorsClosedLocked := FALSE;
+	fbFake.bLevel := FALSE;
+3:	fbFake.fPosition := -fBELOW;
+	fbFake.bLevel := FALSE;
+4:	fbFake.fPosition := fBETWEEN;
+	fbFake.fVelocity := GVL_Param.fRATED_SPEED + fOVERSPEED;
+	fbFake.bLevel := FALSE;
+5:	fbFakeCalls.bRegistered := TRUE;		// registered, unassigned, while a car is available
+END_CASE
+
+fbMonitor(bReset := TRUE);		// reset first, then this cycle's checks run
+stCheck.aTripped[nCase] := fbMonitor.eFirstViolation;
+
+nCase := nCase + 1;
+IF nCase > GVL_Test.nSELF_CHECK_CASES THEN
+	bAllOk := TRUE;
+	FOR n := 1 TO GVL_Test.nSELF_CHECK_CASES DO
+		bAllOk := bAllOk AND stCheck.aTripped[n] = stCheck.aExpected[n];
+	END_FOR
+	stCheck.bPassed := bAllOk;
+	stCheck.bDone := TRUE;
+	nCase := 0;
+END_IF
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

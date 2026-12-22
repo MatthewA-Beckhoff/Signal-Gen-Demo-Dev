@@ -1,0 +1,34 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_TestBench" Id="{9b640e68-f58d-4394-b9c6-88ccc084e1ac}">
+    <Declaration><![CDATA[// Commands and readings of the isolated test bench (one drive, one door, no car controller).
+TYPE ST_TestBench :
+STRUCT
+	// Drive
+	bMove         : BOOL;          // pulse: move to fTarget
+	bStop         : BOOL;          // pulse
+	bPlace        : BOOL;          // pulse: put the drive at fTarget without a trip
+	fTarget       : LREAL;         // m
+	fMaxSpeed     : LREAL := 2.5;  // m/s
+	bMoveDone     : BOOL;          // result of the last move command: accepted
+	fPosition     : LREAL;
+	fVelocity     : LREAL;
+	bStandstill   : BOOL;
+	// Door
+	bArrive       : BOOL;          // pulse: start a stop
+	bCarCall      : BOOL;          // the stop answers a car call
+	bHallCall     : BOOL;          // the stop answers a hall call
+	bClose        : BOOL;          // pulse: close button
+	bOpenHeld     : BOOL;          // open button
+	nOpenAlive    : UDINT;         // sign of life of the held open button
+	bObstruction  : BOOL;
+	nDoorState    : INT;           // E_DoorState
+	fOpening      : LREAL;         // 0 = closed, 1 = fully open
+	bCloseLit     : BOOL;
+	bBuzzer       : BOOL;
+	nRefusal      : INT;           // E_Refusal shown at the close button
+	fTimeToClosed : LREAL;         // s
+END_STRUCT
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tanks - Overview</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="offline">
+  <header class="top">
+    <h1>Tank management</h1>
+    <nav id="nav"><a class="active" href="index.html">Overview</a></nav>
+    <span class="spacer"></span>
+    <button id="stopAll" class="btn btn-danger" title="Software stop of every tank. Not a safety E-stop.">Stop all</button>
+    <button id="resetAll" class="btn">Reset all</button>
+    <span id="conn" class="conn conn-bridgeOffline">Bridge offline</span>
+  </header>
+  <main>
+    <p id="waiting" class="hint">Waiting for data from the PLC...</p>
+    <div id="cards" class="cards"></div>
+  </main>
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+  <script src="overview.js"></script>
+</body>
+</html>

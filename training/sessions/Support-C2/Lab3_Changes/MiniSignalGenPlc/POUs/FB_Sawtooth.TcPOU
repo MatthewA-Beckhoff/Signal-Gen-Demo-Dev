@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Sawtooth" Id="{f4fac49a-296e-4960-813e-c3dd1d3581bd}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_Sawtooth
+VAR_INPUT
+END_VAR
+VAR_OUTPUT
+END_VAR
+VAR
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Sample" Id="{cdd31d3c-a86e-4eef-bee3-2a7331701f8a}">
+      <Declaration><![CDATA[METHOD Sample : LREAL
+VAR_INPUT
+	fPhase : LREAL;  // 0..1
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF fPhase < 0.5 THEN
+	Sample := 2.0 * fPhase;
+ELSE
+	Sample := 2.0 * fPhase - 2.0;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

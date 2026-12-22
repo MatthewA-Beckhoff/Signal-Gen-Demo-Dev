@@ -1,0 +1,69 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_LevelAlarm" Id="{cf2365bd-c62b-4cd4-83e9-978881e10fd3}" SpecialFunc="None">
+    <Declaration><![CDATA[// Latched level threshold alarm, configured as high-high or low-low through eType
+FUNCTION_BLOCK FB_LevelAlarm IMPLEMENTS I_Alarm
+VAR_INPUT
+	eType		: E_TankAlarm := E_TankAlarm.HighHigh;	// HighHigh or LowLow
+END_VAR
+VAR
+	bLatched	: BOOL;
+	bCondition	: BOOL;		// threshold violated in the last evaluation
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Property Name="bActive" Id="{b98730a5-ba04-49b1-9225-2798905dd8d2}">
+      <Declaration><![CDATA[// Alarm is latched
+PROPERTY PUBLIC bActive : BOOL]]></Declaration>
+      <Get Name="Get" Id="{79bb7cbf-ef20-4980-83a0-4ed87c6fb9d8}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[bActive := bLatched;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="eAlarm" Id="{c0c2892e-01d2-4c62-a125-59024f53c601}">
+      <Declaration><![CDATA[// Alarm identity: HighHigh or LowLow
+PROPERTY PUBLIC eAlarm : E_TankAlarm]]></Declaration>
+      <Get Name="Get" Id="{2ddb73e7-3860-4bc4-92a4-a30b9baa8528}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[eAlarm := eType;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="M_Evaluate" Id="{fc00ede4-252c-439d-a4fe-c78b4e12cc52}">
+      <Declaration><![CDATA[// Latches when the level is at or beyond the configured HH (or LL) limit
+METHOD M_Evaluate : BOOL
+VAR_INPUT
+	fLevel		: LREAL;			// measured level, %
+	bInletCmd	: BOOL;				// inlet commanded open
+	bOutletCmd	: BOOL;				// outlet commanded open
+	stCfg		: ST_TankConfig;	// active configuration
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bCondition := (eType = E_TankAlarm.HighHigh AND fLevel >= stCfg.fHighHighLimit)
+	OR (eType = E_TankAlarm.LowLow AND fLevel <= stCfg.fLowLowLimit);
+IF bCondition THEN
+	bLatched := TRUE;
+END_IF
+M_Evaluate := bLatched;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Reset" Id="{60ac7c14-84db-4435-83c1-57bdc5adf8a3}">
+      <Declaration><![CDATA[// Clears the latch once the level is back inside the limit; returns TRUE if cleared
+METHOD M_Reset : BOOL]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT bCondition THEN
+	bLatched := FALSE;
+END_IF
+M_Reset := NOT bLatched;]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_Config" Id="{00907b00-56d0-4c8e-99a9-f458336e8c3a}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL
+	aChannel : ARRAY[1..3] OF ST_ChannelConfig := [
+		(bEnable := TRUE, eWaveform := E_Waveform.Sine,     fFreqHz := 1.0, fAmplitude := 5.0),
+		(bEnable := TRUE, eWaveform := E_Waveform.Square,   fFreqHz := 2.0, fAmplitude := 5.0, fDutyCycle := 0.25),
+		(bEnable := TRUE, eWaveform := E_Waveform.Triangle, fFreqHz := 1.0, fAmplitude := 5.0)];
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>

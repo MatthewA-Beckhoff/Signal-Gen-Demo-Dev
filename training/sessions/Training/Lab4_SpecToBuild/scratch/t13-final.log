@@ -1,0 +1,16 @@
+
+T-13 Service survives PLC stop/start (WEB-5) (3.5 s)
+| check                                      | measured                                    | expected               | result |
+|--------------------------------------------|---------------------------------------------|------------------------|--------|
+| service online before the stop             | connected:true + state                      | connected:true + state | PASS   |
+| cars at rest before the stop               | yes                                         | all fVelocity = 0      | PASS   |
+| saw connected:false after PLC stop         | after 15 ms, reason 'PLC not in RUN (Stop)' | within 10000 ms        | PASS   |
+| PLC back in RUN                            | Run                                         | Run                    | PASS   |
+| saw connected:true after PLC start         | after 29 ms                                 | within 20000 ms        | PASS   |
+| fresh state after reconnect                | nHeartbeat 99907 -> 99916                   | nHeartbeat increased   | PASS   |
+| notifications live 1000 ms after reconnect | +80 cycles                                  | >= 50                  | PASS   |
+| service process not restarted              | pid 10352, running                          | pid 10352, running     | PASS   |
+| WebSocket stayed open                      | open                                        | open                   | PASS   |
+
+Summary
+  PASS  T-13     Service survives PLC stop/start (WEB-5) (9 checks)

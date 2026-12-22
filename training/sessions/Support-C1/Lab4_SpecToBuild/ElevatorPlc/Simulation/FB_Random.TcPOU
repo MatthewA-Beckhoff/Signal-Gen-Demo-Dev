@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Random" Id="{45c4b4ee-ec3b-4ca8-9d90-7ca3a6e48497}" SpecialFunc="None">
+    <Declaration><![CDATA[// Repeatable random numbers (Lehmer generator). The same seed gives the same sequence.
+FUNCTION_BLOCK FB_Random
+VAR_INPUT
+	nState      : ULINT := 20260101; // seed, 1 to 2147483646
+END_VAR
+VAR CONSTANT
+	nMultiplier : ULINT := 48271;
+	nModulus    : ULINT := 2147483647;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[;]]></ST>
+    </Implementation>
+    <Method Name="M_Next" Id="{cd4390c0-7aad-460d-af36-92c042e75274}">
+      <Declaration><![CDATA[// Next number, evenly spread between 0 and 1 (never exactly 0 or 1).
+METHOD M_Next : LREAL]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nState := nState * nMultiplier MOD nModulus;
+M_Next := ULINT_TO_LREAL(nState) / ULINT_TO_LREAL(nModulus);]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

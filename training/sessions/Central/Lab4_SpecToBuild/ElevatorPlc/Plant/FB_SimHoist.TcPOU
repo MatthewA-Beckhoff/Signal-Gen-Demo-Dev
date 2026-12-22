@@ -1,0 +1,135 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SimHoist" Id="{78458f34-e448-451d-87cb-930a6b9760ec}" SpecialFunc="None">
+    <Declaration><![CDATA[// Simulated hoist: online trapezoidal profile at rated speed and acceleration (jerk ignored).
+// Brakes on the discrete curve for rated deceleration and lands exactly on the target in its last step, so it never relies on
+// catching the target (at time scale 10 one cycle moves 16 mm). A target behind the car makes it stop first.
+FUNCTION_BLOCK FB_SimHoist IMPLEMENTS I_Hoist
+VAR_INPUT
+	fDt         : LREAL;		// s sim time of this cycle
+END_VAR
+VAR
+	fPos        : LREAL;		// m above floor 1 level
+	fVel        : LREAL;		// m/s, + = up
+	fTarget     : LREAL;
+	bHasTarget  : BOOL;
+	fLastDt     : LREAL;
+	fDist       : LREAL;		// signed distance to the target
+	fDir        : LREAL;		// +1 up, -1 down
+	fSpeed      : LREAL;
+	fSpeedNew   : LREAL;
+	fBrakeSpeed : LREAL;		// highest speed that can still stop at the target
+	fHalfStep   : LREAL;		// m/s, half the speed change of one cycle
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[fLastDt := fDt;
+IF fDt <= 0 THEN
+	RETURN;
+END_IF
+
+fDist := fTarget - fPos;
+IF NOT bHasTarget OR fVel * fDist < 0 THEN
+	// No target, or moving away from it: brake at rated deceleration.
+	fSpeed := MAX(0, ABS(fVel) - GVL_Param.fACCEL * fDt);
+	IF fVel >= 0 THEN
+		fVel := fSpeed;
+	ELSE
+		fVel := -fSpeed;
+	END_IF
+	fPos := fPos + fVel * fDt;
+	RETURN;
+END_IF
+
+IF fDist > 0 OR (fDist = 0 AND fVel > 0) THEN
+	fDir := 1;
+ELSE
+	fDir := -1;
+END_IF
+fSpeed := ABS(fVel);
+// Discrete braking curve: braking by fACCEL * fDt per step from this speed covers exactly ABS(fDist).
+// (The continuous curve SQRT(2 a d) arrives with residual speed and overshoots by about 1 mm.)
+fHalfStep := GVL_Param.fACCEL * fDt / 2;
+fBrakeSpeed := SQRT(fHalfStep * fHalfStep + 2 * GVL_Param.fACCEL * ABS(fDist)) - fHalfStep;
+fSpeedNew := MIN(fSpeed + GVL_Param.fACCEL * fDt, GVL_Param.fRATED_SPEED, fBrakeSpeed);
+fSpeedNew := MAX(fSpeedNew, fSpeed - GVL_Param.fACCEL * fDt);
+
+IF fSpeedNew * fDt >= ABS(fDist) AND fSpeedNew <= fBrakeSpeed + GVL_Param.fACCEL * fDt THEN
+	fPos := fTarget;
+	fVel := 0;
+ELSE
+	fVel := fDir * fSpeedNew;
+	fPos := fPos + fVel * fDt;
+END_IF
+]]></ST>
+    </Implementation>
+    <Property Name="Level" Id="{7e6dee19-dc3e-4a0b-8b33-9ce1dfa6b73c}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Level : BOOL]]></Declaration>
+      <Get Name="Get" Id="{ebc19d0e-5110-4fc6-b624-69ea48abd959}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Level := fVel = 0 AND ABS(fPos - F_FloorPosition(F_NearestFloor(fPos))) <= GVL_Param.fLEVEL_TOL;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="MoveTo" Id="{6b8596b7-97e8-4b7a-8edb-d0b01661bcd6}">
+      <Declaration><![CDATA[METHOD MoveTo
+VAR_INPUT
+	fTarget : LREAL;	// m above floor 1 level
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[THIS^.fTarget := fTarget;
+bHasTarget := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="Position" Id="{8b6d2f55-47c7-42cd-9f80-618326452e93}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Position : LREAL]]></Declaration>
+      <Get Name="Get" Id="{b3dc231f-5628-44ef-a72c-d9282ad879f9}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Position := fPos;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Stop" Id="{cf982d48-2d02-426d-9372-ea88fb36122c}">
+      <Declaration><![CDATA[METHOD Stop]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bHasTarget := FALSE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="StoppingDistance" Id="{f39092d9-07dd-4f99-b72c-149adb44685f}">
+      <Declaration><![CDATA[PROPERTY PUBLIC StoppingDistance : LREAL]]></Declaration>
+      <Get Name="Get" Id="{97e8d2db-cf6b-4496-af25-7a3afea011b6}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[// Braking distance plus the step the car still makes before a new command takes effect.
+StoppingDistance := fVel * fVel / (2 * GVL_Param.fACCEL) + ABS(fVel) * fLastDt;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="Velocity" Id="{542afb51-1326-44da-a767-0b10d5c2e9b8}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Velocity : LREAL]]></Declaration>
+      <Get Name="Get" Id="{05135d5c-31b7-4e51-9ea9-133958c89875}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Velocity := fVel;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+  </POU>
+</TcPlcObject>

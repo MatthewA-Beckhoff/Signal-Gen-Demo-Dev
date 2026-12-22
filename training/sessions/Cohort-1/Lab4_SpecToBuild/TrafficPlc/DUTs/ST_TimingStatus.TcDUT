@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_TimingStatus" Id="{447663d7-e8e1-4ef5-a32a-bca495f53cc3}">
+    <Declaration><![CDATA[TYPE ST_TimingStatus :
+STRUCT
+	aPending : ARRAY[1..GVL_Param.nTIMING_PARAMS] OF BOOL;	// accepted, not used by an interval yet
+	stMin : ST_TimingParams;	// limits for the HMI
+	stMax : ST_TimingParams;
+	bLastRejected : BOOL;
+	sLastResult : STRING(80);
+	nAccepted : UDINT;
+	nRejected : UDINT;
+	bPersistBusy : BOOL;
+	bPersistError : BOOL;
+	nPersistErrorId : UDINT;
+	nPersistWrites : UDINT;	// saves started
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

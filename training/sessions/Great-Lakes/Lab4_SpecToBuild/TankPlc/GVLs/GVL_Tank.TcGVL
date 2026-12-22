@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_Tank" Id="{b24a6d96-bcab-44b0-b1bd-3a49ad5940c9}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL
+	nTankCount  : INT;     // copy of GVL_Param.nTankCount for ADS clients (PLAN D3)
+	aStatus     : ARRAY[1..GVL_Param.nTankCount] OF ST_TankStatus;
+	aOpReq      : ARRAY[1..GVL_Param.nTankCount] OF ST_OperationRequest;
+	aSetReq     : ARRAY[1..GVL_Param.nTankCount] OF ST_SettingsRequest;
+	aAckReq     : ARRAY[1..GVL_Param.nTankCount] OF ST_AckRequest;
+	bAckAll     : BOOL;
+	nStartCount : UDINT;   // incremented on every first cycle (PLAN D6)
+	nSettingsDefaulted : INT;   // persistent elements replaced by defaults at the last start (PLAN D4)
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>

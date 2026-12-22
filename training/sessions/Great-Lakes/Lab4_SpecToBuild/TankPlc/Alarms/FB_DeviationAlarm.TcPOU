@@ -1,0 +1,41 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_DeviationAlarm" Id="{8e3ed65f-1f7a-4889-9e75-1abc41464a5c}" SpecialFunc="None">
+    <Declaration><![CDATA[// Deviation from setpoint beyond the band for longer than the delay, in Auto only (PLAN D10).
+FUNCTION_BLOCK FB_DeviationAlarm EXTENDS FB_AlarmBase
+VAR
+	fTimer : LREAL;   // s outside the band; frozen with the alarm while the sensor is invalid
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="M_Condition" Id="{64073044-1807-48c6-adfa-1a0f5b6dc755}">
+      <Declaration><![CDATA[METHOD PROTECTED M_Condition : BOOL
+VAR_IN_OUT CONSTANT
+	stIn : ST_AlarmInput;
+END_VAR
+VAR
+	fDeviation : LREAL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF stIn.eMode <> E_TankMode.Auto THEN
+	fTimer := 0;
+	M_Condition := FALSE;
+	RETURN;
+END_IF
+
+fDeviation := ABS(stIn.fLevel - stIn.fSetpoint);
+IF bRaised THEN
+	fTimer := 0;
+	M_Condition := fDeviation >= stIn.stLimits.fDevBand - stIn.stLimits.fHysteresis;
+ELSIF fDeviation > stIn.stLimits.fDevBand THEN
+	fTimer := fTimer + stIn.fDt;
+	M_Condition := fTimer >= stIn.stLimits.fDevDelay;
+ELSE
+	fTimer := 0;
+	M_Condition := FALSE;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

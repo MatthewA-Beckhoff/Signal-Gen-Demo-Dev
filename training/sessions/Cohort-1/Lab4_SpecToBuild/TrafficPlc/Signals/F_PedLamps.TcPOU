@@ -1,0 +1,29 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_PedLamps" Id="{38bb8e70-469e-44bc-94fb-50e57ee7a90b}" SpecialFunc="None">
+    <Declaration><![CDATA[// Lamps of a crosswalk for one indication; the countdown shows only during flashing DON'T WALK.
+FUNCTION F_PedLamps : ST_PedLamps
+VAR_INPUT
+	eIndication : E_PedIndication;
+	bBlinkOn : BOOL;
+	nCountdown : INT;
+END_VAR
+VAR
+	stLamps : ST_PedLamps;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[CASE eIndication OF
+	E_PedIndication.DontWalk:
+		stLamps.bDontWalk := TRUE;
+	E_PedIndication.Walk:
+		stLamps.bWalk := TRUE;
+	E_PedIndication.FlashDontWalk:
+		stLamps.bDontWalk := bBlinkOn;
+		stLamps.nCountdown := nCountdown;
+END_CASE
+F_PedLamps := stLamps;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

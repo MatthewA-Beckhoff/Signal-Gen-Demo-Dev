@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_ButtonInput" Id="{421984f7-28e5-41d7-a30d-cd0033c7c14c}">
+    <Declaration><![CDATA[// One simulated push button: a Tap is released by the simulation after fTAP_TIME, a Hold stays until written FALSE.
+TYPE ST_ButtonInput :
+STRUCT
+	bTap  : BOOL;
+	bHold : BOOL;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

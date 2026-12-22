@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_TimeToSeconds" Id="{410f8da9-7ffd-4c0a-ae7e-23f3ff46a06d}" SpecialFunc="None">
+    <Declaration><![CDATA[// Converts a TIME to seconds.
+FUNCTION F_TimeToSeconds : LREAL
+VAR_INPUT
+	tValue : TIME;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[F_TimeToSeconds := TIME_TO_LREAL(tValue) / GVL_Const.MS_PER_SECOND;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

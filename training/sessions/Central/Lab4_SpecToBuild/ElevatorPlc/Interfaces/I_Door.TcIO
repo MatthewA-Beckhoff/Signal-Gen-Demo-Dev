@@ -1,0 +1,59 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_Door" Id="{ddce7515-9973-48a2-bb6d-e90f95126408}">
+    <Declaration><![CDATA[// A car door operator. The last command given stays active until another one replaces it.
+INTERFACE I_Door
+]]></Declaration>
+    <Method Name="Close" Id="{7573000b-2710-4ca5-a5ba-68475704425b}">
+      <Declaration><![CDATA[// Drive the doors closed at normal speed.
+METHOD Close
+]]></Declaration>
+    </Method>
+    <Property Name="ClosedLocked" Id="{a23d87f4-d98d-428b-ba6c-1e54234ba961}">
+      <Declaration><![CDATA[// Doors fully closed with no open command: the car may move.
+PROPERTY ClosedLocked : BOOL]]></Declaration>
+      <Get Name="Get" Id="{663695bc-aa84-4808-aa6d-e745e60d24c7}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Property Name="FullyOpen" Id="{46f3301b-40cb-4585-ba4f-5be507e3002f}">
+      <Declaration><![CDATA[// Doors at the fully open end position.
+PROPERTY FullyOpen : BOOL]]></Declaration>
+      <Get Name="Get" Id="{98401234-bc11-4027-8367-c7ce98c5f71f}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Method Name="Nudge" Id="{a58ddd04-1594-4446-8cd9-6c174929f389}">
+      <Declaration><![CDATA[// Drive the doors closed at reduced (nudging) speed.
+METHOD Nudge
+]]></Declaration>
+    </Method>
+    <Property Name="Obstructed" Id="{322ca42d-957b-4f69-ada0-681336ce7947}">
+      <Declaration><![CDATA[// Light curtain interrupted.
+PROPERTY Obstructed : BOOL]]></Declaration>
+      <Get Name="Get" Id="{92f8b85b-35e6-43ce-8624-c54576d447ea}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Method Name="Open" Id="{f1f9f425-bd41-437a-bc35-0d34c4a7a7dc}">
+      <Declaration><![CDATA[// Drive the doors open at normal speed.
+METHOD Open
+]]></Declaration>
+    </Method>
+    <Property Name="Position" Id="{fb128801-5709-45c1-b43b-90ce3fd0be3a}">
+      <Declaration><![CDATA[// Door position in %, 0 = closed, 100 = fully open.
+PROPERTY Position : LREAL]]></Declaration>
+      <Get Name="Get" Id="{14593c64-8511-4772-b3cb-6d10395c3892}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+  </Itf>
+</TcPlcObject>

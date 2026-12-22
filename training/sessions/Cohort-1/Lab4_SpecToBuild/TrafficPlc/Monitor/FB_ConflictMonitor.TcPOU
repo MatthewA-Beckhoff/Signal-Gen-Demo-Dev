@@ -1,0 +1,114 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_ConflictMonitor" Id="{1c33752b-bb9e-497a-888c-770cbfd595a7}" SpecialFunc="None">
+    <Declaration><![CDATA[// Independent conflict monitor (SPEC 7). Reads only the lamps after fault injection, the heartbeat value and
+// the clock; never the controller or its stage data. On a failed check it latches and drives the flash
+// pattern itself, with its own blink.
+FUNCTION_BLOCK FB_ConflictMonitor
+VAR_INPUT
+	nHeartbeat : UDINT;
+	fSimDt : LREAL;
+	fRealDt : LREAL;
+	nCycleTicks : UDINT;
+	fSimTime : LREAL;
+	fRealTime : LREAL;
+	bResetRequest : BOOL;	// rising edge
+	bInjectionActive : BOOL;	// a fault injection is on: reset is refused
+END_VAR
+VAR_IN_OUT
+	stImage : ST_SignalImage;	// in: lamps after injection; out: final lamps
+END_VAR
+VAR_OUTPUT
+	bTripped : BOOL;
+	bResetAccepted : BOOL;	// TRUE for one cycle
+	stStatus : ST_MonitorStatus;
+END_VAR
+VAR CONSTANT
+	nWATCHDOG_CHECK : INT := 4;	// index of fbWatchdog in aCheck
+END_VAR
+VAR
+	fbConflict : FB_CheckConflict;
+	fbIndication : FB_CheckIndication;
+	fbClearance : FB_CheckClearance;
+	fbWatchdog : FB_CheckWatchdog;
+	aCheck : ARRAY[1..GVL_Param.nMONITOR_CHECKS] OF I_MonitorCheck;
+	stIn : ST_MonitorInputs;
+	bLastResetRequest : BOOL;
+	nBlinkTicks : UDINT;
+	bBlinkOn : BOOL;
+	i : INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF aCheck[1] = 0 THEN
+	aCheck[1] := fbConflict;
+	aCheck[2] := fbIndication;
+	aCheck[3] := fbClearance;
+	aCheck[nWATCHDOG_CHECK] := fbWatchdog;
+END_IF
+bResetAccepted := FALSE;
+
+stIn.stImage := stImage;
+stIn.nHeartbeat := nHeartbeat;
+stIn.fSimDt := fSimDt;
+stIn.fRealDt := fRealDt;
+
+// Every check runs every cycle, also while tripped, so the reset decision sees the current state.
+FOR i := 1 TO GVL_Param.nMONITOR_CHECKS DO
+	IF aCheck[i] <> 0 THEN
+		stStatus.aCheckOk[i] := aCheck[i].Check(stIn := stIn);
+		stStatus.aCheckName[i] := aCheck[i].Name;
+		IF NOT stStatus.aCheckOk[i] THEN
+			IF NOT bTripped THEN
+				bTripped := TRUE;
+				stStatus.nTripCheck := i;
+				stStatus.sCheck := aCheck[i].Name;
+				stStatus.sDetail := aCheck[i].Detail;
+				stStatus.fTripSimTime := fSimTime;
+				stStatus.fTripRealTime := fRealTime;
+				stStatus.nTripCount := stStatus.nTripCount + 1;
+				stStatus.bResetRefused := FALSE;
+			END_IF
+		END_IF
+	END_IF
+END_FOR
+
+// Reset (SPEC 7.3) is refused while the fault condition is present: the tripped check still failing, the
+// controller not alive (watchdog), or an injection on. Other checks may fail for a moment right after a trip
+// because the controller drops into flash abruptly; that doesn't block a reset.
+IF bResetRequest AND NOT bLastResetRequest AND bTripped THEN
+	IF stStatus.aCheckOk[stStatus.nTripCheck] AND stStatus.aCheckOk[nWATCHDOG_CHECK] AND NOT bInjectionActive THEN
+		bTripped := FALSE;
+		bResetAccepted := TRUE;
+		stStatus.bResetRefused := FALSE;
+		stStatus.nTripCheck := 0;
+		FOR i := 1 TO GVL_Param.nMONITOR_CHECKS DO
+			IF aCheck[i] <> 0 THEN
+				aCheck[i].Reset();
+			END_IF
+		END_FOR
+	ELSE
+		stStatus.bResetRefused := TRUE;
+	END_IF
+END_IF
+bLastResetRequest := bResetRequest;
+
+bBlinkOn := nBlinkTicks < GVL_Param.nBLINK_ON_TICKS;
+nBlinkTicks := (nBlinkTicks + nCycleTicks) MOD GVL_Param.nBLINK_PERIOD_TICKS;
+IF bTripped THEN
+	FOR i := 1 TO GVL_Param.nPHASES DO
+		IF GVL_Param.aIS_LEFT[i] THEN
+			stImage.aHead[i] := F_LeftLamps(eIndication := GVL_Param.aFLASH_PATTERN[i], bBlinkOn := bBlinkOn);
+		ELSE
+			stImage.aHead[i] := F_ThroughLamps(eIndication := GVL_Param.aFLASH_PATTERN[i], bBlinkOn := bBlinkOn);
+		END_IF
+	END_FOR
+	FOR i := 1 TO GVL_Param.nPEDS DO
+		stImage.aPed[i] := F_PedLamps(eIndication := E_PedIndication.Off, bBlinkOn := bBlinkOn, nCountdown := 0);
+	END_FOR
+END_IF
+stStatus.bTripped := bTripped;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

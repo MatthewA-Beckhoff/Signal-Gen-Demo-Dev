@@ -1,0 +1,42 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_FirstReachableFloor" Id="{73cb416a-344e-44dc-9670-0f3e6fb1cf78}" SpecialFunc="None">
+    <Declaration><![CDATA[// First floor a car travelling in eDir can still stop at. Returns nFLOORS + 1 (up) or 0 (down) if there is none.
+FUNCTION F_FirstReachableFloor : INT
+VAR_INPUT
+	fPosition         : LREAL;	// m above floor 1 level
+	fStoppingDistance : LREAL;	// m
+	eDir              : E_Direction;
+END_VAR
+VAR
+	fLimit : LREAL;
+	nFloor : INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[CASE eDir OF
+E_Direction.Up:
+	fLimit := fPosition + fStoppingDistance - GVL_Param.fPOS_EPS;
+	F_FirstReachableFloor := GVL_Param.nFLOORS + 1;
+	FOR nFloor := 1 TO GVL_Param.nFLOORS DO
+		IF F_FloorPosition(nFloor) >= fLimit THEN
+			F_FirstReachableFloor := nFloor;
+			RETURN;
+		END_IF
+	END_FOR
+E_Direction.Down:
+	fLimit := fPosition - fStoppingDistance + GVL_Param.fPOS_EPS;
+	F_FirstReachableFloor := 0;
+	FOR nFloor := GVL_Param.nFLOORS TO 1 BY -1 DO
+		IF F_FloorPosition(nFloor) <= fLimit THEN
+			F_FirstReachableFloor := nFloor;
+			RETURN;
+		END_IF
+	END_FOR
+ELSE
+	F_FirstReachableFloor := F_NearestFloor(fPosition);
+END_CASE
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

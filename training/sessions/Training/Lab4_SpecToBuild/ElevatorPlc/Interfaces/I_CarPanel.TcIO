@@ -1,0 +1,43 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_CarPanel" Id="{f2797f0b-365d-4327-994d-5f667461e55e}">
+    <Declaration><![CDATA[// Car operating panel and simulation inputs of one car, used by the command handler.
+INTERFACE I_CarPanel
+]]></Declaration>
+    <Method Name="M_DoorClose" Id="{283348d6-65f3-410c-916d-7016ae6ad45b}">
+      <Declaration><![CDATA[// Door Close button (DOOR-4). Refused while moving, obstructed or overloaded.
+METHOD M_DoorClose : BOOL
+VAR_OUTPUT
+	sReason : STRING(GVL_Const.REASON_LEN);
+END_VAR
+]]></Declaration>
+    </Method>
+    <Method Name="M_DoorOpen" Id="{28550c8f-c2ce-4889-b6de-ee4e2cad4794}">
+      <Declaration><![CDATA[// Door Open button pressed (DOOR-3); bHold keeps the doors open until M_DoorOpenRelease. Refused while moving.
+METHOD M_DoorOpen : BOOL
+VAR_INPUT
+	bHold   : BOOL;
+END_VAR
+VAR_OUTPUT
+	sReason : STRING(GVL_Const.REASON_LEN);
+END_VAR
+]]></Declaration>
+    </Method>
+    <Method Name="M_DoorOpenRelease" Id="{253ea47b-2dcd-4119-8ae3-17316eea15f9}">
+      <Declaration><![CDATA[// Door Open button released.
+METHOD M_DoorOpenRelease : BOOL
+]]></Declaration>
+    </Method>
+    <Method Name="M_PlaceAt" Id="{4a559db0-818c-4d28-b83e-1e05f7be10b8}">
+      <Declaration><![CDATA[// Simulation/test only: puts an idle car with closed doors at a floor.
+METHOD M_PlaceAt : BOOL
+VAR_INPUT
+	nToFloor : INT;
+END_VAR
+VAR_OUTPUT
+	sReason  : STRING(GVL_Const.REASON_LEN);
+END_VAR
+]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

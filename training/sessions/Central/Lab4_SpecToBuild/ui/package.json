@@ -1,0 +1,14 @@
+{
+  "name": "elevator-ui",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Bridge and control page for the elevator group control lab",
+  "type": "commonjs",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ads-client": "2.2.0"
+  }
+}

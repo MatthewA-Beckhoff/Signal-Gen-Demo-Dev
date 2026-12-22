@@ -1,0 +1,28 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_FloorDoorTiming" Id="{703f80ae-d29d-41d1-a21f-ecd41ae8ef3b}">
+    <Declaration><![CDATA[// Per-floor door timing (EVIL-7): lets a themed floor change door behaviour without changing the door FB.
+INTERFACE I_FloorDoorTiming
+]]></Declaration>
+    <Property Name="Creak" Id="{57dcb230-cebd-47f5-976f-b64c64e4f1d8}">
+      <Declaration><![CDATA[// Doors creak while opening at this floor (shown by the page).
+PROPERTY Creak : BOOL
+]]></Declaration>
+      <Get Name="Get" Id="{022ab0c1-70d2-4297-9d7c-f1d893ee2e56}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Property Name="OpenTimeFactor" Id="{2d1f379d-5814-4d59-80ca-f81e0c521378}">
+      <Declaration><![CDATA[// Factor applied to tDoorOpen at this floor.
+PROPERTY OpenTimeFactor : LREAL
+]]></Declaration>
+      <Get Name="Get" Id="{8d5509c4-5527-4395-92b7-6ece78fbd9b6}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+  </Itf>
+</TcPlcObject>

@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_HallState" Id="{6c92fac4-2b1f-40d9-9e2a-905222482737}">
+    <Declaration><![CDATA[TYPE ST_HallState :
+STRUCT
+	stUp        : ST_HallCall;
+	stDown      : ST_HallCall;
+	aLantern    : ARRAY[1..GVL_Const.NUM_CARS] OF E_Direction;   // IND-2, shown while that car's doors are open here
+	aChimeCount : ARRAY[1..GVL_Const.NUM_CARS] OF UDINT;         // increments on each lantern/chime event
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

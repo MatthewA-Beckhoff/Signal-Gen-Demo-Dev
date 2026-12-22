@@ -1,0 +1,40 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_Param" Id="{344d0cb2-3e5c-4d23-b467-711886bcc355}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL CONSTANT
+	// Fleet size; array bound for every per-tank array
+	nTankCount					: INT := 4;
+
+	// Operating defaults (not persistent)
+	fDefaultSetpoint			: LREAL := 80.0;	// %
+	fDefaultDeadband			: LREAL := 5.0;		// %
+	fDefaultHighHigh			: LREAL := 95.0;	// %
+	fDefaultLowLow				: LREAL := 5.0;		// %
+	tDefaultFlowTimeout			: TIME := T#10S;
+	fDefaultTimeoutMinChange	: LREAL := 1.0;		// %
+
+	// Simulation defaults: tank i = base + (i - 1) * step
+	fDefaultInflowRate			: LREAL := 4.0;		// %/s
+	fInflowRateStep				: LREAL := 1.0;		// %/s
+	fDefaultOutflowRate			: LREAL := 5.0;		// %/s
+	fOutflowRateStep			: LREAL := 1.0;		// %/s
+	fDefaultConsumerDraw		: LREAL := 0.3;		// %/s
+	fConsumerDrawStep			: LREAL := 0.2;		// %/s
+	fDefaultInitialLevel		: LREAL := 20.0;	// %
+
+	// Physical limits of the level range
+	fLevelMin					: LREAL := 0.0;		// %
+	fLevelMax					: LREAL := 100.0;	// %
+
+	// Task cycle time unit of _TaskInfo.CycleTime (100 ns) per second
+	fTaskTimeUnitsPerSecond		: LREAL := 1.0E7;
+
+	// Length of the reject reason text
+	nReasonLength				: INT := 80;
+
+	// Alarm instances per tank (high-high, low-low, flow timeout)
+	nAlarmsPerTank				: INT := 3;
+END_VAR]]></Declaration>
+  </GVL>
+</TcPlcObject>

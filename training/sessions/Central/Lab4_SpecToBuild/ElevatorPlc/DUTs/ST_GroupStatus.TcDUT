@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_GroupStatus" Id="{15608110-548e-4e3b-b75e-0e4ef1a19383}">
+    <Declaration><![CDATA[// Read-only group status (SPEC §9).
+TYPE ST_GroupStatus :
+STRUCT
+	aHallUpLamp        : ARRAY[1..GVL_Param.nFLOORS] OF BOOL;
+	aHallDownLamp      : ARRAY[1..GVL_Param.nFLOORS] OF BOOL;
+	aHallUpCar         : ARRAY[1..GVL_Param.nFLOORS] OF INT;	// assigned car, 0 = none
+	aHallDownCar       : ARRAY[1..GVL_Param.nFLOORS] OF INT;
+	nCallsServed       : UDINT;
+	fAvgWait           : LREAL;		// s
+	fMaxWait           : LREAL;		// s
+	nViolationCount    : UDINT;
+	eFirstViolation    : E_Violation;
+	nFirstViolationCar : INT;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -1,0 +1,611 @@
+[
+    {
+        "fSimTime":  491.23000000002173,
+        "fRealTime":  87.760000000008,
+        "nLamps":  365365825920,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  491.3800000000216,
+        "fRealTime":  87.910000000008068,
+        "nLamps":  365359665442,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  495.3800000000179,
+        "fRealTime":  91.910000000010115,
+        "nLamps":  365358551313,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  497.38000000001614,
+        "fRealTime":  93.910000000011138,
+        "nLamps":  367220850705,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  497.47000000001606,
+        "fRealTime":  94.000000000011184,
+        "nLamps":  367287960593,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  497.9700000000156,
+        "fRealTime":  94.50000000001144,
+        "nLamps":  367220850705,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  498.47000000001515,
+        "fRealTime":  95.0000000000117,
+        "nLamps":  367287960593,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  498.97000000001469,
+        "fRealTime":  95.500000000011951,
+        "nLamps":  367220850705,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  499.47000000001424,
+        "fRealTime":  96.000000000012193,
+        "nLamps":  367287960593,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  499.97000000001378,
+        "fRealTime":  96.500000000012463,
+        "nLamps":  367220850705,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  500.47000000001339,
+        "fRealTime":  97.000000000012719,
+        "nLamps":  367287960593,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  500.97000000001287,
+        "fRealTime":  97.500000000012975,
+        "nLamps":  367220850705,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  501.47000000001242,
+        "fRealTime":  98.000000000013245,
+        "nLamps":  367287960593,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  501.970000000012,
+        "fRealTime":  98.500000000013486,
+        "nLamps":  367220850705,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  502.47000000001151,
+        "fRealTime":  99.000000000013742,
+        "nLamps":  367287960593,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  502.97000000001105,
+        "fRealTime":  99.500000000014,
+        "nLamps":  367220850705,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  503.4700000000106,
+        "fRealTime":  100.00000000001424,
+        "nLamps":  367287960593,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  503.97000000001015,
+        "fRealTime":  100.50000000001452,
+        "nLamps":  367220850705,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  504.47000000000969,
+        "fRealTime":  101.00000000001477,
+        "nLamps":  367287960593,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  504.97000000000929,
+        "fRealTime":  101.50000000001502,
+        "nLamps":  367220850705,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  505.47000000000878,
+        "fRealTime":  102.00000000001528,
+        "nLamps":  367287960593,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  505.97000000000833,
+        "fRealTime":  102.50000000001552,
+        "nLamps":  367220850705,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  506.47000000000781,
+        "fRealTime":  103.0000000000158,
+        "nLamps":  367287960593,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  506.97000000000742,
+        "fRealTime":  103.50000000001604,
+        "nLamps":  367220850705,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  507.47000000000696,
+        "fRealTime":  104.0000000000163,
+        "nLamps":  367287960593,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  507.97000000000651,
+        "fRealTime":  104.50000000001656,
+        "nLamps":  367220850705,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  508.47000000000605,
+        "fRealTime":  105.0000000000168,
+        "nLamps":  367287960593,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  508.9700000000056,
+        "fRealTime":  105.50000000001708,
+        "nLamps":  367220850705,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  509.47000000000514,
+        "fRealTime":  106.00000000001732,
+        "nLamps":  367287960593,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  509.97000000000475,
+        "fRealTime":  106.50000000001758,
+        "nLamps":  367220850705,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  510.47000000000423,
+        "fRealTime":  107.00000000001783,
+        "nLamps":  367287960593,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  510.97000000000378,
+        "fRealTime":  107.50000000001808,
+        "nLamps":  367220850705,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  511.47000000000338,
+        "fRealTime":  108.00000000001836,
+        "nLamps":  367287960593,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  511.97000000000287,
+        "fRealTime":  108.5000000000186,
+        "nLamps":  367220850705,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  512.3800000000025,
+        "fRealTime":  108.9100000000188,
+        "nLamps":  365643768337,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  517.379999999998,
+        "fRealTime":  113.91000000002136,
+        "nLamps":  365358551313,
+        "nMode":  1,
+        "nStage":  8
+    },
+    {
+        "fSimTime":  519.37999999999613,
+        "fRealTime":  115.91000000002239,
+        "nLamps":  365365825920,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  519.469999999996,
+        "fRealTime":  116.00000000002244,
+        "nLamps":  365366088068,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  519.96999999999559,
+        "fRealTime":  116.50000000002268,
+        "nLamps":  365365825920,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  520.46999999999514,
+        "fRealTime":  117.00000000002296,
+        "nLamps":  365366088068,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  520.96999999999468,
+        "fRealTime":  117.50000000002321,
+        "nLamps":  365365825920,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  521.46999999999423,
+        "fRealTime":  118.00000000002346,
+        "nLamps":  365366088068,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  521.96999999999377,
+        "fRealTime":  118.50000000002372,
+        "nLamps":  365365825920,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  522.46999999999332,
+        "fRealTime":  119.00000000002396,
+        "nLamps":  365366088068,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  522.96999999999287,
+        "fRealTime":  119.50000000002424,
+        "nLamps":  365365825920,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  523.46999999999241,
+        "fRealTime":  120.00000000002449,
+        "nLamps":  365366088068,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  523.969999999992,
+        "fRealTime":  120.50000000002474,
+        "nLamps":  365365825920,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  524.4699999999915,
+        "fRealTime":  121.000000000025,
+        "nLamps":  365366088068,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  524.969999999991,
+        "fRealTime":  121.50000000002524,
+        "nLamps":  365365825920,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  525.46999999999059,
+        "fRealTime":  122.00000000002552,
+        "nLamps":  365366088068,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  525.96999999999014,
+        "fRealTime":  122.50000000002576,
+        "nLamps":  365365825920,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  526.46999999998968,
+        "fRealTime":  123.00000000002602,
+        "nLamps":  365366088068,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  526.96999999998923,
+        "fRealTime":  123.50000000002628,
+        "nLamps":  365365825920,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  527.46999999998877,
+        "fRealTime":  124.00000000002652,
+        "nLamps":  365366088068,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  527.96999999998832,
+        "fRealTime":  124.5000000000268,
+        "nLamps":  365365825920,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  528.46999999998786,
+        "fRealTime":  125.00000000002704,
+        "nLamps":  365366088068,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  528.96999999998741,
+        "fRealTime":  125.5000000000273,
+        "nLamps":  365365825920,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  529.469999999987,
+        "fRealTime":  126.00000000002755,
+        "nLamps":  365366088068,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  529.9699999999865,
+        "fRealTime":  126.5000000000278,
+        "nLamps":  365365825920,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  530.469999999986,
+        "fRealTime":  127.00000000002808,
+        "nLamps":  365366088068,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  530.96999999998559,
+        "fRealTime":  127.50000000002832,
+        "nLamps":  365365825920,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  531.46999999998513,
+        "fRealTime":  128.00000000002856,
+        "nLamps":  365366088068,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  531.96999999998468,
+        "fRealTime":  128.50000000002811,
+        "nLamps":  365365825920,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  532.46999999998422,
+        "fRealTime":  129.00000000002763,
+        "nLamps":  365366088068,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  532.96999999998377,
+        "fRealTime":  129.5000000000272,
+        "nLamps":  365365825920,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  533.46999999998332,
+        "fRealTime":  130.00000000002674,
+        "nLamps":  365366088068,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  533.96999999998286,
+        "fRealTime":  130.50000000002629,
+        "nLamps":  365365825920,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  534.46999999998241,
+        "fRealTime":  131.00000000002584,
+        "nLamps":  365366088068,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  534.969999999982,
+        "fRealTime":  131.50000000002538,
+        "nLamps":  365365825920,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  535.4699999999815,
+        "fRealTime":  132.00000000002493,
+        "nLamps":  365366088068,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  535.969999999981,
+        "fRealTime":  132.50000000002447,
+        "nLamps":  365365825920,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  536.46999999998059,
+        "fRealTime":  133.00000000002402,
+        "nLamps":  365366088068,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  536.96999999998013,
+        "fRealTime":  133.50000000002356,
+        "nLamps":  365365825920,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  537.46999999997968,
+        "fRealTime":  134.00000000002311,
+        "nLamps":  365366088068,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  537.96999999997922,
+        "fRealTime":  134.50000000002265,
+        "nLamps":  365365825920,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  538.46999999997877,
+        "fRealTime":  135.0000000000222,
+        "nLamps":  365366088068,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  538.96999999997831,
+        "fRealTime":  135.50000000002174,
+        "nLamps":  365365825920,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  539.46999999997786,
+        "fRealTime":  136.00000000002129,
+        "nLamps":  365366088068,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  539.9699999999774,
+        "fRealTime":  136.50000000002083,
+        "nLamps":  365365825920,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  540.469999999977,
+        "fRealTime":  137.00000000002038,
+        "nLamps":  365366088068,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  540.96999999997649,
+        "fRealTime":  137.50000000001992,
+        "nLamps":  365365825920,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  541.469999999976,
+        "fRealTime":  138.00000000001947,
+        "nLamps":  365366088068,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  541.96999999997558,
+        "fRealTime":  138.500000000019,
+        "nLamps":  365365825920,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  542.46999999997513,
+        "fRealTime":  139.00000000001856,
+        "nLamps":  365366088068,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  542.96999999997468,
+        "fRealTime":  139.5000000000181,
+        "nLamps":  365365825920,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  543.46999999997422,
+        "fRealTime":  140.00000000001765,
+        "nLamps":  365366088068,
+        "nMode":  1,
+        "nStage":  1
+    },
+    {
+        "fSimTime":  543.96999999997377,
+        "fRealTime":  140.5000000000172,
+        "nLamps":  365365825920,
+        "nMode":  1,
+        "nStage":  1
+    }
+]

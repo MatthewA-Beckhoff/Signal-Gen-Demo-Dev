@@ -1,0 +1,61 @@
+/* Floor 13, the evil floor (Phase 10, SPEC §11a). Only applied by evil.js when nFloorsActive >= 13. */
+
+/* EVIL-1: floor 13 hall panel and shaft band red with animated flames */
+.evil-floor {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(0deg, #6b0000 0%, #3a0505 70%, #240303 100%) !important;
+}
+.evil-floor .hall-label, .evil-floor .band-label { color: #ffb199 !important; text-shadow: 0 0 4px #ff2200; }
+.evil-floor > *:not(.flames) { position: relative; z-index: 1; }
+.band.evil-floor > .band-label { position: absolute; }
+.flames { position: absolute; inset: 0; pointer-events: none; z-index: 0; }
+.flames span {
+  position: absolute;
+  bottom: -30%;
+  left: calc(var(--i) * 11.5% - 2%);
+  width: 14%;
+  height: 95%;
+  border-radius: 50% 50% 35% 35% / 70% 70% 30% 30%;
+  background: radial-gradient(ellipse at 50% 85%, #fff3a0 0%, #ffb100 25%, #ff4800 55%, rgba(200, 0, 0, 0) 75%);
+  filter: blur(1px);
+  opacity: 0.75;
+  transform-origin: 50% 100%;
+  animation: evil-flame 1.1s ease-in-out infinite alternate;
+  animation-delay: calc(var(--i) * -0.17s);
+}
+.flames span:nth-child(odd) { height: 75%; animation-duration: 0.8s; }
+.flames span:nth-child(3n) { height: 110%; animation-duration: 1.4s; }
+@keyframes evil-flame {
+  0%   { transform: scaleY(0.75) scaleX(1.05) skewX(-4deg); opacity: 0.55; }
+  40%  { transform: scaleY(1.05) scaleX(0.9) skewX(5deg); opacity: 0.85; }
+  70%  { transform: scaleY(0.9) scaleX(1) skewX(-2deg); opacity: 0.65; }
+  100% { transform: scaleY(1.15) scaleX(0.85) skewX(3deg); opacity: 0.9; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .flames span { animation: none; }
+}
+
+/* EVIL-1: the 13 car-call button in every car is red */
+.call-btn.evil-btn { background: #8a0d0d; border-color: #ff3b3b; color: #fff; }
+.call-btn.evil-btn.lit { background: #c01818; color: #ffe066; box-shadow: 0 0 8px #ff2a2a; }
+
+/* EVIL-1: a car standing at floor 13 glows red (shaft and car panel) */
+.shaft-car.evil-glow { border-color: #ff2a2a; box-shadow: 0 0 10px 3px #ff2a2a; animation: evil-pulse 1.2s ease-in-out infinite; }
+.car-panel.evil-glow { border-color: #ff2a2a; box-shadow: 0 0 16px 3px #ff2a2aaa; animation: evil-pulse 1.2s ease-in-out infinite; }
+@keyframes evil-pulse { 50% { box-shadow: 0 0 4px 1px #ff2a2a; } }
+
+/* EVIL-3: 666 on the indicators, flickering */
+.evil-666 { color: #ff1a1a !important; text-shadow: 0 0 6px #ff0000; animation: evil-flicker 0.18s steps(2) infinite; }
+@keyframes evil-flicker { 50% { opacity: 0.25; } }
+
+/* EVIL-5: spooky message on the car panel */
+.evil-msg { display: none; padding: 4px 6px; border-radius: 4px; font-weight: 700; text-align: center; }
+.evil-msg.on { display: block; background: #2a0000; color: #ff4d4d; border: 1px solid #ff2a2a; text-shadow: 0 0 6px #ff0000; animation: evil-shake 0.25s linear infinite; }
+.evil-msg.on.kidding { background: #102a18; color: #7dffad; border-color: #3ccf7a; text-shadow: none; animation: none; }
+@keyframes evil-shake { 25% { transform: translateX(-1px); } 75% { transform: translateX(1px); } }
+
+/* EVIL-6: creak indicator while the doors open slowly at floor 13 */
+.evil-creak { display: none; font-size: 0.8rem; color: #ffb199; font-style: italic; }
+.evil-creak.on { display: block; animation: evil-wobble 0.5s ease-in-out infinite; }
+@keyframes evil-wobble { 0%, 100% { transform: rotate(-1.5deg); } 50% { transform: rotate(1.5deg); } }

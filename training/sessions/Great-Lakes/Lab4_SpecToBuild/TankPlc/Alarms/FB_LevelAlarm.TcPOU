@@ -1,0 +1,49 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_LevelAlarm" Id="{1e2f0ddf-1fcd-49df-b3d4-cc8ad0297e1f}" SpecialFunc="None">
+    <Declaration><![CDATA[// Level limit alarm (HH, H, L, LL by kind); clears once the level is back past the limit by the hysteresis.
+FUNCTION_BLOCK FB_LevelAlarm EXTENDS FB_AlarmBase]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="M_Condition" Id="{7da17751-e177-4344-bd3e-df4114756d89}">
+      <Declaration><![CDATA[METHOD PROTECTED M_Condition : BOOL
+VAR_IN_OUT CONSTANT
+	stIn : ST_AlarmInput;
+END_VAR
+VAR
+	fLimit : LREAL;
+	bHigh  : BOOL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE eKind OF
+	E_AlarmKind.HH:
+		fLimit := stIn.stLimits.fHH;
+		bHigh := TRUE;
+	E_AlarmKind.H:
+		fLimit := stIn.stLimits.fH;
+		bHigh := TRUE;
+	E_AlarmKind.L:
+		fLimit := stIn.stLimits.fL;
+		bHigh := FALSE;
+	E_AlarmKind.LL:
+		fLimit := stIn.stLimits.fLL;
+		bHigh := FALSE;
+ELSE
+	M_Condition := FALSE;
+	RETURN;
+END_CASE
+
+IF bHigh AND bRaised THEN
+	M_Condition := stIn.fLevel >= fLimit - stIn.stLimits.fHysteresis;
+ELSIF bHigh THEN
+	M_Condition := stIn.fLevel >= fLimit;
+ELSIF bRaised THEN
+	M_Condition := stIn.fLevel <= fLimit + stIn.stLimits.fHysteresis;
+ELSE
+	M_Condition := stIn.fLevel <= fLimit;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

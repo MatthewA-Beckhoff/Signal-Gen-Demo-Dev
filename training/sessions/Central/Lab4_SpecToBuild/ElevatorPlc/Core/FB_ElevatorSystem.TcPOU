@@ -1,0 +1,113 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_ElevatorSystem" Id="{dbe5c0c2-c43b-41d7-9d47-1e1e10bac675}" SpecialFunc="None">
+    <Declaration><![CDATA[// Owns and wires the object graph and runs one cycle in a fixed order (PLAN "Execution order").
+// The wiring runs every cycle so the interface references stay valid after an online change.
+FUNCTION_BLOCK FB_ElevatorSystem
+VAR
+	fbClock      : FB_SimClock;
+	fbTaskDiag   : FB_TaskDiag;
+	aHoist       : ARRAY[1..GVL_Param.nCARS] OF FB_SimHoist;
+	aDoor        : ARRAY[1..GVL_Param.nCARS] OF FB_SimDoor;
+	aCarButtons  : ARRAY[1..GVL_Param.nCARS, 1..GVL_Param.nCAR_BUTTONS] OF FB_SimButton;
+	aHallUpBtn   : ARRAY[1..GVL_Param.nFLOORS - 1] OF FB_SimButton;
+	aHallDownBtn : ARRAY[2..GVL_Param.nFLOORS] OF FB_SimButton;
+	aCars        : ARRAY[1..GVL_Param.nCARS] OF FB_Car;
+	fbHallCalls  : FB_HallCallRegistry;
+	fbDispatcher : FB_EtaDispatcher;
+	itfDispatcher: I_Dispatcher;
+	fbMonitor    : FB_SafetyMonitor;
+	fbStats      : FB_TrafficStats;
+	fbStatus     : FB_StatusWriter;
+	fbScenario   : FB_ScenarioRunner;	// test only
+	fbProbe      : FB_TestProbe;			// test only
+	fbSelfCheck  : FB_MonitorSelfCheck;	// test only
+	nCar         : INT;
+	nBtn         : INT;
+	nFloor       : INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// 0. Wiring (dependency injection)
+itfDispatcher := fbDispatcher;
+FOR nCar := 1 TO GVL_Param.nCARS DO
+	aCars[nCar].Inject(nIndex := nCar, itfHoist := aHoist[nCar], itfDoor := aDoor[nCar], itfHallCalls := fbHallCalls);
+	FOR nBtn := 1 TO GVL_Param.nCAR_BUTTONS DO
+		aCars[nCar].SetButton(nBtn, aCarButtons[nCar, nBtn]);
+	END_FOR
+	itfDispatcher.SetCar(nCar, aCars[nCar]);
+	fbMonitor.SetCar(nCar, aCars[nCar]);
+	fbStatus.SetCar(nCar, aCars[nCar]);
+	fbScenario.SetCar(nCar, aCars[nCar]);
+	fbProbe.SetCar(nCar, aCars[nCar]);
+END_FOR
+FOR nFloor := 1 TO GVL_Param.nFLOORS - 1 DO
+	fbHallCalls.SetButton(nFloor, E_Direction.Up, aHallUpBtn[nFloor]);
+END_FOR
+FOR nFloor := 2 TO GVL_Param.nFLOORS DO
+	fbHallCalls.SetButton(nFloor, E_Direction.Down, aHallDownBtn[nFloor]);
+END_FOR
+fbMonitor.SetHallCalls(fbHallCalls);
+fbStats.SetHallCalls(fbHallCalls);
+fbStatus.SetHallCalls(fbHallCalls);
+fbScenario.SetHallCalls(fbHallCalls);
+fbProbe.SetHallCalls(fbHallCalls);
+
+// 1. Clock
+fbClock(fTimeScale := GVL_Sim.fTimeScale);
+
+// 2. Scenario runner (test only): writes the same GVL_Sim inputs as ADS and the HTML page
+fbScenario(fSimTime := fbClock.fSimTime, nCycle := fbClock.nCycle, nViolationCount := fbMonitor.nViolationCount,
+	nCallsServed := fbStats.nCallsServed, fAvgWait := fbStats.fAvgWait, fMaxWait := fbStats.fMaxWait,
+	stLog := fbProbe.stLog);
+
+// 3. Buttons: press edges, Tap release
+FOR nCar := 1 TO GVL_Param.nCARS DO
+	FOR nBtn := 1 TO GVL_Param.nFLOORS DO
+		aCarButtons[nCar, nBtn](fDt := fbClock.fDt, stInput := GVL_Sim.aCar[nCar].aFloor[nBtn]);
+	END_FOR
+	aCarButtons[nCar, GVL_Param.nBTN_DOOR_OPEN](fDt := fbClock.fDt, stInput := GVL_Sim.aCar[nCar].stDoorOpen);
+	aCarButtons[nCar, GVL_Param.nBTN_DOOR_CLOSE](fDt := fbClock.fDt, stInput := GVL_Sim.aCar[nCar].stDoorClose);
+END_FOR
+FOR nFloor := 1 TO GVL_Param.nFLOORS - 1 DO
+	aHallUpBtn[nFloor](fDt := fbClock.fDt, stInput := GVL_Sim.aHallUp[nFloor]);
+END_FOR
+FOR nFloor := 2 TO GVL_Param.nFLOORS DO
+	aHallDownBtn[nFloor](fDt := fbClock.fDt, stInput := GVL_Sim.aHallDown[nFloor]);
+END_FOR
+
+// 4. Plant: integrate the commands of the previous cycle
+FOR nCar := 1 TO GVL_Param.nCARS DO
+	aHoist[nCar](fDt := fbClock.fDt);
+	aDoor[nCar](fDt := fbClock.fDt, bObstruction := GVL_Sim.aCar[nCar].bObstruction);
+END_FOR
+
+// 5. Cars
+FOR nCar := 1 TO GVL_Param.nCARS DO
+	aCars[nCar](fDt := fbClock.fDt, bOutOfService := GVL_Sim.aCar[nCar].bOutOfService);
+END_FOR
+
+// 6. Hall calls: register new presses, lamps
+fbHallCalls(fSimTime := fbClock.fSimTime);
+
+// 7. Dispatcher: take calls back from unavailable cars, assign unassigned calls
+itfDispatcher.Dispatch(fbHallCalls);
+
+// 8. Monitor, statistics, test probe, diagnostics, status
+fbMonitor(bReset := GVL_Test.bResetViolations);
+GVL_Test.bResetViolations := FALSE;
+fbStats(fSimTime := fbClock.fSimTime, bReset := GVL_Test.bResetStats);
+GVL_Test.bResetStats := FALSE;
+fbProbe(fSimTime := fbClock.fSimTime, fDt := fbClock.fDt, nCycle := fbClock.nCycle, bReset := GVL_Test.bResetProbe);
+GVL_Test.bResetProbe := FALSE;
+fbSelfCheck(stCheck := GVL_Test.stSelfCheck);
+fbTaskDiag(bReset := GVL_Test.bResetTaskDiag, stStatus => GVL_Test.stTask);
+GVL_Test.bResetTaskDiag := FALSE;
+fbStatus(fSimTime := fbClock.fSimTime, nCycle := fbClock.nCycle, fTimeScale := fbClock.fScale,
+	nCallsServed := fbStats.nCallsServed, fAvgWait := fbStats.fAvgWait, fMaxWait := fbStats.fMaxWait,
+	nViolationCount := fbMonitor.nViolationCount, eFirstViolation := fbMonitor.eFirstViolation,
+	nFirstViolationCar := fbMonitor.nFirstCar, stTask := GVL_Test.stTask, stScenario := fbScenario.stStatus);
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

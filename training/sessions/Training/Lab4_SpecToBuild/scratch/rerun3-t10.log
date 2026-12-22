@@ -1,0 +1,51 @@
+
+T-10 Penthouse: PIN, express up, auth timeout, express down (94.3 s)
+| check                                        | measured                                 | expected                    | result |
+|----------------------------------------------|------------------------------------------|-----------------------------|--------|
+| penthouse active                             | 10                                       | 10                          | PASS   |
+| no authorisation pending at start            | none                                     | none                        | PASS   |
+| car call PH (10) without PIN                 | Rejected 'penthouse needs authorisation' | Rejected ('…authoris…')     | PASS   |
+| EnterPin car 1 wrong PIN                     | Rejected 'wrong PIN'                     | Rejected                    | PASS   |
+| nWrongPinCount                               | +1                                       | +1                          | PASS   |
+| car 1 bAuthorised after wrong PIN            | false                                    | false                       | PASS   |
+| car call PH after wrong PIN                  | Rejected 'penthouse needs authorisation' | Rejected                    | PASS   |
+| EnterPin car 1 correct PIN                   | Accepted                                 | Accepted                    | PASS   |
+| car 1 bAuthorised                            | true                                     | true                        | PASS   |
+| car call PH with PIN                         | Accepted                                 | Accepted                    | PASS   |
+| authorisation consumed                       | false                                    | false                       | PASS   |
+| PH car call lamp                             | true                                     | true                        | PASS   |
+| hall calls 3, 5, 7 Up registered             | 3 of 3                                   | 3                           | PASS   |
+| car call 5 while express                     | Rejected 'car in express service'        | Rejected                    | PASS   |
+| car 1 bExpress during the trip               | true                                     | true                        | PASS   |
+| car 1 trip                                   | 1 → 10                                   | 1 → 10 (non-stop)           | PASS   |
+| intermediate hall calls assigned to car 1    | no                                       | no                          | PASS   |
+| car 1 chimes at 3, 5, 7                      | +0, +0, +0                               | +0, +0, +0                  | PASS   |
+| car 1 stops with door opening                | +1                                       | +1 (PH only)                | PASS   |
+| car 1 bExpress after arrival                 | false                                    | false                       | PASS   |
+| intermediate hall calls served by other cars | all                                      | all                         | PASS   |
+| EnterPin car 2 (timeout test)                | Accepted                                 | Accepted                    | PASS   |
+| authorisation expired                        | yes                                      | yes                         | PASS   |
+| auth valid for (PLC cycles)                  | 999…999 (9.99…9.99 s)                    | 1000 ± 1 (10.0 s ± 1 cycle) | PASS   |
+| nAuthTimeouts                                | +1                                       | +1                          | PASS   |
+| hall call PH (10) Down without PIN           | Rejected 'penthouse needs authorisation' | Rejected ('…authoris…')     | PASS   |
+| EnterPin hall panel wrong PIN                | Rejected 'wrong PIN'                     | Rejected                    | PASS   |
+| nWrongPinCount                               | +1                                       | +1                          | PASS   |
+| EnterPin hall panel correct PIN              | Accepted                                 | Accepted                    | PASS   |
+| bHallAuthorised                              | true                                     | true                        | PASS   |
+| hall call PH Down with PIN                   | Accepted                                 | Accepted                    | PASS   |
+| hall authorisation consumed                  | false                                    | false                       | PASS   |
+| PH hall call assigned                        | car 1                                    | a car                       | PASS   |
+| car 1 empty, no car calls                    | load 0 kg, car calls 0                   | 0 kg, 0                     | PASS   |
+| hall call 12 Down on the way                 | Accepted                                 | Accepted                    | PASS   |
+| car 1 trip                                   | 15 → 10                                  | 15 → 10 (non-stop)          | PASS   |
+| car 1 bExpress on the way to PH              | true                                     | true                        | PASS   |
+| car 1 lantern Down at PH, chime              | Down, +1                                 | Down, +1                    | PASS   |
+| hall call 12 assigned to car 1               | no                                       | no                          | PASS   |
+| car 1 chime at 12                            | +0                                       | +0                          | PASS   |
+| car 1 stops with door opening                | +1                                       | +1 (PH only)                | PASS   |
+| car 1 car call 1 after pickup                | Accepted                                 | Accepted                    | PASS   |
+| car 1 at the lobby, bExpress                 | floor 1, false                           | floor 1, FALSE              | PASS   |
+| clean-up                                     | idle, 15 floors, no calls, defaults      | clean                       | PASS   |
+
+Summary
+  PASS  T-10     Penthouse: PIN, express up, auth timeout, express down (44 checks)

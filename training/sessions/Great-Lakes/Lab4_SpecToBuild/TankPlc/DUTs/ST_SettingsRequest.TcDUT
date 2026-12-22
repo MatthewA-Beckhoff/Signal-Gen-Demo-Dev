@@ -1,0 +1,12 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_SettingsRequest" Id="{0c354a42-cfd9-4904-b902-c9dc4fa54115}">
+    <Declaration><![CDATA[TYPE ST_SettingsRequest :
+STRUCT
+	bApply     : BOOL;
+	stSettings : ST_TankSettings;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

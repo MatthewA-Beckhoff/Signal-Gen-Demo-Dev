@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_Param" Id="{f4627bc6-60a2-42e5-adfb-cbc712706606}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL PERSISTENT
+	stParam             : ST_Param;   // ADS API: Node writes, the PLC sanitizes every cycle
+	// Configuration in effect since the last accepted ApplyConfig (CFG-3). nFloorsApplied = 0: never applied.
+	nFloorsApplied      : INT;
+	nPenthouseApplied   : INT;
+	fFloorHeightApplied : LREAL;
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>

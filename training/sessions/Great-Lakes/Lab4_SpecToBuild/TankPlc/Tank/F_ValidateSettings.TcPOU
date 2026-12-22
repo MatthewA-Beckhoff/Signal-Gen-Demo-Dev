@@ -1,0 +1,58 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_ValidateSettings" Id="{37bc9f6c-1cf9-4fc7-b496-2db158c343a9}" SpecialFunc="None">
+    <Declaration><![CDATA[// Checks a settings set against SPEC 8 and PLAN D11 in a fixed order; returns the first failure.
+FUNCTION F_ValidateSettings : E_RejectCode
+VAR_IN_OUT CONSTANT
+	stSettings : ST_TankSettings;
+END_VAR
+VAR
+	fMinGap : LREAL;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[F_ValidateSettings := E_RejectCode.None;
+// A comparison with NaN raises an FPU exception on the target, so finiteness is checked first and
+// OR_ELSE skips the comparison of a non-finite value.
+IF NOT (F_IsFinite(stSettings.stLimits.fLL) AND F_IsFinite(stSettings.stLimits.fL)
+        AND F_IsFinite(stSettings.stLimits.fH) AND F_IsFinite(stSettings.stLimits.fHH))
+   OR_ELSE NOT (GVL_Param.fPCT_MIN <= stSettings.stLimits.fLL
+                AND stSettings.stLimits.fLL < stSettings.stLimits.fL
+                AND stSettings.stLimits.fL < stSettings.stLimits.fH
+                AND stSettings.stLimits.fH < stSettings.stLimits.fHH
+                AND stSettings.stLimits.fHH <= GVL_Param.fPCT_MAX) THEN
+	F_ValidateSettings := E_RejectCode.LimitOrder;
+	RETURN;
+END_IF
+
+IF NOT F_IsFinite(stSettings.fSetpoint)
+   OR_ELSE NOT (stSettings.stLimits.fLL < stSettings.fSetpoint AND stSettings.fSetpoint < stSettings.stLimits.fHH) THEN
+	F_ValidateSettings := E_RejectCode.SetpointOutsideLimits;
+	RETURN;
+END_IF
+
+IF NOT F_IsFinite(stSettings.stLimits.fHysteresis) OR_ELSE NOT (stSettings.stLimits.fHysteresis > 0) THEN
+	F_ValidateSettings := E_RejectCode.HysteresisNotPositive;
+	RETURN;
+END_IF
+fMinGap := MIN(stSettings.stLimits.fL - stSettings.stLimits.fLL,
+               stSettings.stLimits.fH - stSettings.stLimits.fL,
+               stSettings.stLimits.fHH - stSettings.stLimits.fH);
+IF NOT (stSettings.stLimits.fHysteresis < fMinGap) THEN
+	F_ValidateSettings := E_RejectCode.HysteresisTooLarge;
+	RETURN;
+END_IF
+
+IF NOT F_IsFinite(stSettings.stTuning.fKp) OR_ELSE NOT (stSettings.stTuning.fKp >= 0) THEN
+	F_ValidateSettings := E_RejectCode.KpNegative;
+ELSIF NOT F_IsFinite(stSettings.stTuning.fTn) OR_ELSE NOT (stSettings.stTuning.fTn > 0) THEN
+	F_ValidateSettings := E_RejectCode.TnNotPositive;
+ELSIF NOT F_IsFinite(stSettings.stTuning.fTv) OR_ELSE NOT (stSettings.stTuning.fTv >= 0) THEN
+	F_ValidateSettings := E_RejectCode.TvNegative;
+ELSIF NOT F_IsFinite(stSettings.stLimits.fDevBand) OR_ELSE NOT (stSettings.stLimits.fDevBand > 0) THEN
+	F_ValidateSettings := E_RejectCode.DevBandNotPositive;
+ELSIF NOT F_IsFinite(stSettings.stLimits.fDevDelay) OR_ELSE NOT (stSettings.stLimits.fDevDelay >= 0) THEN
+	F_ValidateSettings := E_RejectCode.DevDelayNegative;
+END_IF]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

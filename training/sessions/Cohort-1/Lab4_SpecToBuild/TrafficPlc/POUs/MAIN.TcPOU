@@ -1,0 +1,246 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="MAIN" Id="{47a53726-ec83-43ac-b589-155514c90617}" SpecialFunc="None">
+    <Declaration><![CDATA[PROGRAM MAIN
+VAR
+	fbClock : FB_SimClock;
+	fbManualCalls : FB_ManualCalls;
+	aCallSource : ARRAY[1..GVL_Param.nCALL_SOURCES] OF I_CallSource;
+	fbCalls : FB_CallManager;
+	fbTiming : FB_TimingManager;
+	fbController : FB_TrafficController;
+	fbLampDriver : FB_LampDriver;
+	fbInjector : FB_FaultInjector;
+	fbMonitor : FB_ConflictMonitor;
+	fbTrace : FB_TraceRecorder;
+	stImage : ST_SignalImage;	// driver lamps, then fault injection, then the monitor's final lamps
+	aVehRequest : ARRAY[1..GVL_Param.nPHASES] OF BOOL;
+	aPedRequest : ARRAY[1..GVL_Param.nPEDS] OF BOOL;
+	aNoVeh : ARRAY[1..GVL_Param.nPHASES] OF BOOL;	// all FALSE: what the call manager sees while the controller is frozen
+	aNoPed : ARRAY[1..GVL_Param.nPEDS] OF BOOL;
+	bFrozen : BOOL;
+	i : INT;
+	fbSimulator : FB_TrafficSimulator;	// owns its FB_Random
+	fbEventLog : FB_EventLog;
+	fbWatcher : FB_EventWatcher;
+	fbStats : FB_Statistics;
+	itfEventSink : I_EventSink;
+	bResetPulse : BOOL;	// stCmd.bReset of this cycle, kept for the event log
+	stInjectSeen : ST_InjectCommands;	// stCmd.stInject before the injector clears its pulse
+	fbSelfTest : FB_SelfTest;	// owns its FB_SelfTestObserver
+	stInjectTest : ST_InjectCommands;	// the self-test's injections, a local copy: FB_FaultInjector resets bShortYellow in its VAR_IN_OUT
+	stInjectEff : ST_InjectCommands;	// injections in effect: the presenter's, or the self-test's while it runs
+	bFlashEff : BOOL;	// flash request in effect
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF aCallSource[1] = 0 THEN
+	aCallSource[1] := fbManualCalls;
+END_IF
+IF aCallSource[2] = 0 THEN
+	aCallSource[2] := fbSimulator;
+END_IF
+IF aCallSource[3] = 0 THEN
+	aCallSource[3] := fbSelfTest;
+END_IF
+IF itfEventSink = 0 THEN
+	itfEventSink := fbEventLog;
+END_IF
+
+fbClock(fSpeedRequest := GVL_Traffic.stCmd.fSpeedFactor);
+fbEventLog(fSimTime := fbClock.fSimTime);	// before any producer logs
+
+// While the self-test runs, it owns the call buttons, the simulator, the flash switch and the injections (SPEC 12.2).
+fbManualCalls.Enabled := NOT fbSelfTest.bRunning;
+fbSimulator.Enabled := NOT fbSelfTest.bRunning;
+IF fbSelfTest.bRunning THEN
+	stInjectTest := fbSelfTest.stInject;
+	stInjectEff := stInjectTest;
+	bFlashEff := fbSelfTest.bFlashRequest;
+ELSE
+	stInjectEff := GVL_Traffic.stCmd.stInject;
+	bFlashEff := GVL_Traffic.stCmd.bFlash;
+END_IF
+
+// Calls: every source adds its new requests; the call manager latches them (SPEC 4.6).
+FOR i := 1 TO GVL_Param.nPHASES DO
+	aVehRequest[i] := FALSE;
+END_FOR
+FOR i := 1 TO GVL_Param.nPEDS DO
+	aPedRequest[i] := FALSE;
+END_FOR
+fbSimulator.bOn := GVL_Traffic.stCmd.bSimulator;
+fbSimulator.aRate := GVL_Traffic.stCmd.aSimRate;
+fbSimulator.fSimTime := fbClock.fSimTime;
+FOR i := 1 TO GVL_Param.nCALL_SOURCES DO
+	IF aCallSource[i] <> 0 THEN
+		aCallSource[i].Poll(aVehRequest := aVehRequest, aPedRequest := aPedRequest);
+	END_IF
+END_FOR
+// While the controller is frozen its outputs are stale; the call manager must not treat them as current.
+bFrozen := stInjectEff.bFreeze;
+IF bFrozen THEN
+	fbCalls(
+		fSimTime := fbClock.fSimTime,
+		aVehRequest := aVehRequest,
+		aPedRequest := aPedRequest,
+		aVehServe := aNoVeh,
+		aPedServe := aNoPed,
+		aVehGreen := aNoVeh,
+		aVehFya := aNoVeh,
+		aPedWalk := aNoPed,
+		bNormalOperation := FALSE);
+ELSE
+	fbCalls(
+		fSimTime := fbClock.fSimTime,
+		aVehRequest := aVehRequest,
+		aPedRequest := aPedRequest,
+		aVehServe := fbController.aVehServe,
+		aPedServe := fbController.aPedServe,
+		aVehGreen := fbController.aVehGreen,
+		aVehFya := fbController.aVehFya,
+		aPedWalk := fbController.aPedWalk,
+		bNormalOperation := fbController.eMode = E_ControllerMode.Normal);
+END_IF
+
+// Timing edits from the HMI (SPEC 5.1); accepted values are used from the next interval on.
+fbTiming(
+	bRestoreDefaults := GVL_Traffic.stCmd.bRestoreDefaults,
+	aIntervalStarted := fbController.aIntervalStarted,
+	stTiming := GVL_Traffic.stTiming,
+	stEdit := GVL_Traffic.stTimingEdit);
+GVL_Traffic.stCmd.bRestoreDefaults := FALSE;
+GVL_Traffic.stTimingStatus := fbTiming.stStatus;
+
+// Freeze injection: the controller simply isn't called (it has no code for it).
+IF NOT stInjectEff.bFreeze THEN
+	fbController(
+		fSimDt := fbClock.fSimDt,
+		stTiming := GVL_Traffic.stTiming,
+		bMonitorTripped := fbMonitor.bTripped,
+		bMonitorResetAccepted := fbMonitor.bResetAccepted,
+		bFlashRequest := bFlashEff,
+		aVehCall := fbCalls.aVehCall,
+		aPedCall := fbCalls.aPedCall);
+END_IF
+
+fbLampDriver(
+	nCycleTicks := fbClock.nCycleTicks,
+	aIndication := fbController.aIndication,
+	aPedIndication := fbController.aPedIndication,
+	aPedCountdown := fbController.aPedCountdown,
+	stImage := stImage);
+
+bResetPulse := GVL_Traffic.stCmd.bReset OR fbSelfTest.bResetRequest;
+stInjectSeen := stInjectEff;
+IF fbSelfTest.bRunning THEN
+	fbInjector(
+		fSimDt := fbClock.fSimDt,
+		bMonitorTripped := fbMonitor.bTripped,
+		stInject := stInjectTest,
+		stImage := stImage);
+ELSE
+	fbInjector(
+		fSimDt := fbClock.fSimDt,
+		bMonitorTripped := fbMonitor.bTripped,
+		stInject := GVL_Traffic.stCmd.stInject,
+		stImage := stImage);
+END_IF
+
+fbMonitor(
+	nHeartbeat := fbController.nHeartbeat,
+	fSimDt := fbClock.fSimDt,
+	fRealDt := fbClock.fRealDt,
+	nCycleTicks := fbClock.nCycleTicks,
+	fSimTime := fbClock.fSimTime,
+	fRealTime := fbClock.fRealTime,
+	bResetRequest := GVL_Traffic.stCmd.bReset OR fbSelfTest.bResetRequest,
+	bInjectionActive := fbInjector.bActive,
+	stImage := stImage);
+GVL_Traffic.stCmd.bReset := FALSE;
+
+// Watcher, statistics and log, with the call manager's events of this cycle (fbCalls ran before the controller).
+fbWatcher(
+	itfSink := itfEventSink,
+	eMode := fbController.eMode,
+	eStage := fbController.eStage,
+	fSpeedFactor := fbClock.fSpeedFactor,
+	aVehPlacedNow := fbCalls.aVehPlacedNow,
+	aVehServedNow := fbCalls.aVehServedNow,
+	aVehClearedNow := fbCalls.aVehClearedNow,
+	aPedPlacedNow := fbCalls.aPedPlacedNow,
+	aPedServedNow := fbCalls.aPedServedNow,
+	bTimingChanged := fbTiming.bChangedNow,
+	bTimingRejected := fbTiming.bRejectedNow,
+	sTimingResult := fbTiming.stStatus.sLastResult,
+	bTripped := fbMonitor.bTripped,
+	sTripCheck := fbMonitor.stStatus.sCheck,
+	sTripDetail := fbMonitor.stStatus.sDetail,
+	bResetRequest := bResetPulse,
+	bResetRefused := fbMonitor.stStatus.bResetRefused,
+	stInject := stInjectSeen,
+	bSelfTestRunning := fbSelfTest.bRunning,
+	sSelfTestResult := fbSelfTest.sResult);
+
+fbStats(
+	fSimTime := fbClock.fSimTime,
+	fSimDt := fbClock.fSimDt,
+	eStage := fbController.eStage,
+	bReset := GVL_Traffic.stCmd.bResetStats,
+	aVehServedNow := fbCalls.aVehServedNow,
+	aVehClearedNow := fbCalls.aVehClearedNow,
+	aPedServedNow := fbCalls.aPedServedNow,
+	aVehPlacedTime := fbCalls.aVehPlacedTime,
+	aPedPlacedTime := fbCalls.aPedPlacedTime);
+GVL_Traffic.stCmd.bResetStats := FALSE;
+
+// Publish after every producer has logged this cycle.
+fbEventLog.M_Publish(aView := GVL_Traffic.aLogView, nCount := GVL_Traffic.nLogCount);
+GVL_Traffic.stStats := fbStats.stStats;
+GVL_Traffic.stSimStatus := fbSimulator.stStatus;
+
+GVL_Traffic.aHead := stImage.aHead;
+GVL_Traffic.aPed := stImage.aPed;
+
+GVL_Traffic.stStatus.eMode := fbController.eMode;
+GVL_Traffic.stStatus.eStage := fbController.eStage;
+GVL_Traffic.stStatus.fSimTime := fbClock.fSimTime;
+GVL_Traffic.stStatus.fRealTime := fbClock.fRealTime;
+GVL_Traffic.stStatus.fSpeedFactor := fbClock.fSpeedFactor;
+GVL_Traffic.stStatus.nHeartbeat := fbController.nHeartbeat;
+GVL_Traffic.stStatus.fModeRemaining := fbController.fModeRemaining;
+GVL_Traffic.stStatus.aRemaining := fbController.aRemaining;
+GVL_Traffic.stStatus.aPedRemaining := fbController.aPedRemaining;
+GVL_Traffic.stStatus.aVehCall := fbCalls.aVehCall;
+GVL_Traffic.stStatus.aPedCall := fbCalls.aPedCall;
+
+GVL_Traffic.stMonitor := fbMonitor.stStatus;
+GVL_Traffic.stMonitor.bInjectionActive := fbInjector.bActive;
+GVL_Traffic.stMonitor.bShortYellowArmed := fbInjector.bShortYellowArmed;
+
+// The self-test reads only the final lamps and GVL_Traffic status, so it runs after those are written.
+fbSelfTest(
+	bRun := GVL_Traffic.stCmd.bRunSelfTest,
+	bAbort := GVL_Traffic.stCmd.bAbortSelfTest,
+	fSimTime := fbClock.fSimTime,
+	fSimDt := fbClock.fSimDt,
+	fRealDt := fbClock.fRealDt,
+	stImage := stImage,
+	stStatus := GVL_Traffic.stStatus,
+	stMonitor := GVL_Traffic.stMonitor,
+	stTiming := GVL_Traffic.stTiming);
+GVL_Traffic.stCmd.bRunSelfTest := FALSE;
+GVL_Traffic.stCmd.bAbortSelfTest := FALSE;
+GVL_Traffic.stSelfTest := fbSelfTest.stSummary;
+
+fbTrace(
+	fSimTime := fbClock.fSimTime,
+	fRealTime := fbClock.fRealTime,
+	nMode := TO_INT(fbController.eMode),
+	nStage := TO_INT(fbController.eStage),
+	aHead := GVL_Traffic.aHead,
+	aPed := GVL_Traffic.aPed);
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

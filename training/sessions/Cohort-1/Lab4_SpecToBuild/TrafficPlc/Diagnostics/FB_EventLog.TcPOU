@@ -1,0 +1,77 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_EventLog" Id="{0dd46b85-2c3a-48c8-925b-7e39f3ac7e15}" SpecialFunc="None">
+    <Declaration><![CDATA[// Event log (SPEC 10): a fixed ring of GVL_Param.nLOG_SIZE entries, no dynamic memory. MAIN sets fSimTime
+// every cycle before any producer logs; M_Publish copies the ring newest-first for the HMI.
+FUNCTION_BLOCK FB_EventLog IMPLEMENTS I_EventSink
+VAR_INPUT
+	fSimTime : LREAL;
+END_VAR
+VAR
+	fbTime : FB_LocalSystemTime := (bEnable := TRUE, dwCycle := GVL_Param.nLOG_CLOCK_SYNC_S, dwOpt := GVL_Param.nLOG_CLOCK_OPT);
+	aRing : ARRAY[1..GVL_Param.nLOG_SIZE] OF ST_LogEntry;
+	nNext : INT := 1;	// ring position of the next entry
+	nStored : INT;	// valid entries, up to nLOG_SIZE
+	nTotal : UDINT;	// entries ever logged
+	nPublished : UDINT;	// nTotal at the last publish
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[fbTime();
+]]></ST>
+    </Implementation>
+    <Method Name="M_Log" Id="{cb5c64c4-65b8-4e01-8d97-e96f9ebfe326}">
+      <Declaration><![CDATA[// Adds one entry with the current simulated and wall-clock time.
+METHOD M_Log : BOOL
+VAR_INPUT
+	sCategory : STRING(12);
+	sText : STRING(80);
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF fbTime.bValid THEN
+	aRing[nNext].sTime := SYSTEMTIME_TO_STRING(fbTime.systemTime);
+ELSE
+	aRing[nNext].sTime := '';
+END_IF
+aRing[nNext].fSimTime := fSimTime;
+aRing[nNext].sCategory := sCategory;
+aRing[nNext].sText := sText;
+nNext := (nNext MOD GVL_Param.nLOG_SIZE) + 1;
+IF nStored < GVL_Param.nLOG_SIZE THEN
+	nStored := nStored + 1;
+END_IF
+nTotal := nTotal + 1;
+M_Log := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Publish" Id="{bfffc798-9f79-4467-bdff-294d907abc4a}">
+      <Declaration><![CDATA[// Copies the ring newest-first into aView, only when something was logged since the last publish.
+METHOD M_Publish
+VAR_IN_OUT
+	aView : ARRAY[1..GVL_Param.nLOG_SIZE] OF ST_LogEntry;
+	nCount : UDINT;
+END_VAR
+VAR
+	i : INT;
+	nIndex : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nTotal <> nPublished THEN
+	FOR i := 1 TO nStored DO
+		nIndex := nNext - i;	// the newest entry is just before the write position
+		IF nIndex < 1 THEN
+			nIndex := nIndex + GVL_Param.nLOG_SIZE;
+		END_IF
+		aView[i] := aRing[nIndex];
+	END_FOR
+	nCount := nTotal;
+	nPublished := nTotal;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

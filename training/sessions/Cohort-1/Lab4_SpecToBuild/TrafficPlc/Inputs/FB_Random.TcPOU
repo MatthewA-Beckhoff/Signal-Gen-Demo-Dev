@@ -1,0 +1,48 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Random" Id="{79e0a6c0-1af6-4f64-b836-fdf033d53315}" SpecialFunc="None">
+    <Declaration><![CDATA[// Deterministic pseudo-random numbers (xorshift32), no dynamic memory.
+FUNCTION_BLOCK FB_Random
+VAR CONSTANT
+	nSHIFT_1 : USINT := 13;	// xorshift32 triple 13, 17, 5
+	nSHIFT_2 : USINT := 17;
+	nSHIFT_3 : USINT := 5;
+	dwSTATE_FALLBACK : DWORD := 1;	// the all-zero state would never leave zero
+END_VAR
+VAR
+	dwState : DWORD := 1;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="NextUniform" Id="{4958de47-3f72-4319-a0c3-e585120d3f4a}">
+      <Declaration><![CDATA[// Next number in (0, 1): the state is never 0 and stays below 2^32, so LN of it is safe.
+METHOD NextUniform : LREAL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[dwState := dwState XOR SHL(dwState, nSHIFT_1);
+dwState := dwState XOR SHR(dwState, nSHIFT_2);
+dwState := dwState XOR SHL(dwState, nSHIFT_3);
+NextUniform := UDINT_TO_LREAL(DWORD_TO_UDINT(dwState)) / GVL_Param.fRANDOM_RANGE;	// unsigned conversion
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Seed" Id="{2f777b4f-2563-4cb1-bdb4-9c3fcf26b077}">
+      <Declaration><![CDATA[// Restarts the sequence; 0 is replaced by 1.
+METHOD Seed
+VAR_INPUT
+	nSeed : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nSeed = 0 THEN
+	dwState := dwSTATE_FALLBACK;
+ELSE
+	dwState := UDINT_TO_DWORD(nSeed);
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

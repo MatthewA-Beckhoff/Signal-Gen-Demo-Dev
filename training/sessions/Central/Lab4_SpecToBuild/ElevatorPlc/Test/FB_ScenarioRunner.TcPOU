@@ -1,0 +1,1281 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_ScenarioRunner" Id="{38e0c32f-85c8-41df-a232-a2a5e5b10b01}" SpecialFunc="None">
+    <Declaration><![CDATA[// Test only: runs the SPEC §11.3 acceptance scenarios. It presses only GVL_Sim inputs, the ones a person or the HTML
+// page would press, measures with the probe log and the read-only views, and writes the results to stStatus.
+// While a scenario runs, the runner owns all simulated inputs.
+FUNCTION_BLOCK FB_ScenarioRunner
+VAR_INPUT
+	fSimTime        : LREAL;		// s
+	nCycle          : UDINT;
+	nViolationCount : UDINT;
+	nCallsServed    : UDINT;
+	fAvgWait        : LREAL;		// s
+	fMaxWait        : LREAL;		// s
+END_VAR
+VAR_IN_OUT CONSTANT
+	stLog           : ST_ProbeLog;
+END_VAR
+VAR_OUTPUT
+	stStatus        : ST_ScenarioStatus;
+END_VAR
+VAR CONSTANT
+	nEVENT_MAX      : INT := 54;	// highest E_ProbeEvent value (InObstructOff)
+	nSTATE_MAX      : INT := 4;		// highest E_CarState value (OutOfService)
+	nSTEP_HOME      : INT := 0;		// both cars to the lobby, doors closed, no hall calls
+	nSTEP_FIRST     : INT := 1;
+	fCOMPARE_EPS    : LREAL := 1.0E-6;
+	fMM_PER_M       : LREAL := 1000.0;
+
+	nSC_TRAVEL      : INT := 1;		// scenario numbers = rows of SPEC §11.3, names in GVL_Test.aSCENARIO_NAME
+	nSC_DOOR_TIMING : INT := 2;
+	nSC_DOOR_REVERSE: INT := 3;
+	nSC_DOOR_HELD   : INT := 4;
+	nSC_DOOR_CLOSE  : INT := 5;
+	nSC_OBSTRUCTION : INT := 6;
+	nSC_NUDGING     : INT := 7;
+	nSC_DISPATCH    : INT := 8;
+	nSC_PARKING     : INT := 9;
+	nSC_OUT_OF_SVC  : INT := 10;
+	nSC_RANDOM      : INT := 11;
+
+	nTEST_CAR       : INT := 1;		// car used by the single-car scenarios
+	nDISPATCH_CAR_B : INT := 2;		// SPEC: Car 2 stopped at floor 10, Down at 9 -> Car 2, Up at 2 -> Car 1
+	nDISPATCH_PARK  : INT := 10;
+	nDISPATCH_DOWN  : INT := 9;
+	nDISPATCH_UP    : INT := 2;
+	nPARK_FLOOR_1   : INT := 5;		// first trip: park from here
+	nPARK_FLOOR_2   : INT := 10;	// second trip: call during parking
+	nPARK_PASS      : INT := 8;		// the call is made once the parking car is below this floor
+	nPARK_CALL      : INT := 4;		// Down call during the parking trip
+	nOOS_CALL       : INT := 12;	// Down call the car under test is travelling to
+	nOOS_KEY_FLOOR  : INT := 4;		// key on half a floor above this floor
+	fOOS_KEY_FRAC   : LREAL := 0.5;
+	nPAX_WAITING    : INT := 1;
+	nPAX_RIDING     : INT := 2;
+	nPAX_DONE       : INT := 3;
+END_VAR
+VAR
+	aCars           : ARRAY[1..GVL_Param.nCARS] OF I_CarStatus;
+	itfHallCalls    : I_HallCallStatus;
+	fbRandom        : FB_Random;
+	aLast           : ARRAY[0..GVL_Param.nCARS, 0..nEVENT_MAX] OF ST_ProbeEvent;	// latest event per car and type
+	aState          : ARRAY[0..GVL_Param.nCARS, 0..nSTATE_MAX] OF ST_ProbeEvent;	// latest StateChange per car and new state
+	nSeen           : UDINT;		// probe events read so far
+	nLost           : UDINT;		// probe events overwritten before they were read
+	nCurrent        : INT;			// running scenario
+	bRunAll         : BOOL;
+	bFailed         : BOOL;
+	nMark           : UDINT;		// cycle in which the current step started
+	fStepStart      : LREAL;		// s sim time at which the current step started
+	nViolStart      : UDINT;
+	fPrevTimeScale  : LREAL;
+	stEmptyCheck    : ST_Check;
+	stEmptyEvent    : ST_ProbeEvent;
+	// scenario scratch values
+	nCarUT          : INT;			// car under test
+	nOther          : INT;
+	nExpected       : INT;
+	nKeyCycle       : UDINT;
+	fMark           : LREAL;
+	fMin            : LREAL;
+	fMax            : LREAL;
+	fEtaA           : LREAL;
+	fEtaB           : LREAL;
+	fTimeA          : LREAL;
+	fTimeB          : LREAL;
+	// random traffic
+	aPaxFrom        : ARRAY[1..GVL_Test.nRANDOM_PASSENGERS] OF INT;
+	aPaxTo          : ARRAY[1..GVL_Test.nRANDOM_PASSENGERS] OF INT;
+	aPaxDir         : ARRAY[1..GVL_Test.nRANDOM_PASSENGERS] OF E_Direction;
+	aPaxCar         : ARRAY[1..GVL_Test.nRANDOM_PASSENGERS] OF INT;
+	aPaxState       : ARRAY[1..GVL_Test.nRANDOM_PASSENGERS] OF INT;
+	nPaxNext        : INT;			// next passenger to arrive
+	nDelivered      : INT;
+	fNextArrival    : LREAL;
+	fTimeout        : LREAL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[ReadProbe(stProbeLog := stLog);
+
+IF GVL_Test.bAbort THEN
+	GVL_Test.bAbort := FALSE;
+	IF stStatus.bRunning THEN
+		bRunAll := FALSE;
+		Fail('Aborted');
+	END_IF
+END_IF
+
+// bStart runs the selected scenario (0 = none selected), bStartAll runs 1..nSCENARIOS in a row.
+IF GVL_Test.bStart OR GVL_Test.bStartAll THEN
+	IF NOT stStatus.bRunning AND (GVL_Test.bStartAll OR (GVL_Test.nScenario >= 1 AND GVL_Test.nScenario <= GVL_Test.nSCENARIOS)) THEN
+		bRunAll := GVL_Test.bStartAll;
+		stStatus.nPassed := 0;
+		stStatus.nFailed := 0;
+		fPrevTimeScale := GVL_Sim.fTimeScale;
+		IF bRunAll THEN
+			Begin(nSC_TRAVEL);
+		ELSE
+			Begin(GVL_Test.nScenario);
+		END_IF
+	END_IF
+	GVL_Test.bStart := FALSE;
+	GVL_Test.bStartAll := FALSE;
+END_IF
+
+IF NOT stStatus.bRunning THEN
+	stStatus.nScenario := LIMIT(0, GVL_Test.nScenario, GVL_Test.nSCENARIOS);	// selected
+	RETURN;
+END_IF
+
+IF stStatus.nStep = nSTEP_HOME THEN
+	IF Home() THEN
+		nViolStart := nViolationCount;
+		Enter(nSTEP_FIRST);
+	END_IF
+ELSE
+	CASE nCurrent OF
+	nSC_TRAVEL:      RunTravel();
+	nSC_DOOR_TIMING: RunDoorTiming();
+	nSC_DOOR_REVERSE:RunDoorReverse();
+	nSC_DOOR_HELD:   RunDoorHeld();
+	nSC_DOOR_CLOSE:  RunDoorClose();
+	nSC_OBSTRUCTION: RunObstruction();
+	nSC_NUDGING:     RunNudging();
+	nSC_DISPATCH:    RunDispatch();
+	nSC_PARKING:     RunParking();
+	nSC_OUT_OF_SVC:  RunOutOfService();
+	nSC_RANDOM:      RunRandomTraffic();
+	END_CASE
+END_IF
+
+IF nCurrent = nSC_RANDOM THEN
+	fTimeout := GVL_Test.fRANDOM_TIMEOUT;
+ELSE
+	fTimeout := GVL_Test.fSTEP_TIMEOUT;
+END_IF
+IF stStatus.bRunning AND fSimTime - fStepStart > fTimeout THEN
+	Fail(CONCAT('Timeout in step ', INT_TO_STRING(stStatus.nStep)));
+END_IF
+]]></ST>
+    </Implementation>
+    <Method Name="AddCheck" Id="{3e462b2a-957f-4139-b801-895035b6ba16}">
+      <Declaration><![CDATA[// Appends one check to the running scenario's result. When the list is full the last entry is replaced.
+METHOD PRIVATE AddCheck
+VAR_INPUT
+	sName      : STRING(31);
+	fMeasured  : LREAL;
+	fExpected  : LREAL;
+	fTolerance : LREAL;
+	bPassed    : BOOL;
+END_VAR
+VAR
+	nIdx       : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nCurrent < 1 OR nCurrent > GVL_Test.nSCENARIOS THEN
+	RETURN;
+END_IF
+nIdx := MIN(stStatus.aResult[nCurrent].nChecks + 1, GVL_Test.nSCENARIO_CHECKS);
+stStatus.aResult[nCurrent].nChecks := nIdx;
+stStatus.aResult[nCurrent].aCheck[nIdx].sName := sName;
+stStatus.aResult[nCurrent].aCheck[nIdx].fMeasured := fMeasured;
+stStatus.aResult[nCurrent].aCheck[nIdx].fExpected := fExpected;
+stStatus.aResult[nCurrent].aCheck[nIdx].fTolerance := fTolerance;
+stStatus.aResult[nCurrent].aCheck[nIdx].bPassed := bPassed;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="AnyHallCall" Id="{64482dca-edd5-4eea-9036-a6d8a48d1c06}">
+      <Declaration><![CDATA[// TRUE while any hall call is registered.
+METHOD PRIVATE AnyHallCall : BOOL
+VAR
+	nFloor : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF itfHallCalls = 0 THEN
+	RETURN;
+END_IF
+FOR nFloor := 1 TO GVL_Param.nFLOORS DO
+	IF itfHallCalls.Registered(nFloor, E_Direction.Up) OR itfHallCalls.Registered(nFloor, E_Direction.Down) THEN
+		AnyHallCall := TRUE;
+		RETURN;
+	END_IF
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Begin" Id="{b6ef2b00-c980-41a0-8ed2-dc9bb14b67ef}">
+      <Declaration><![CDATA[// Starts one scenario: clears its result, releases all inputs, time scale 1, then homes both cars.
+METHOD PRIVATE Begin
+VAR_INPUT
+	nScenario : INT;
+END_VAR
+VAR
+	nIdx      : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nScenario < 1 OR nScenario > GVL_Test.nSCENARIOS THEN
+	RETURN;
+END_IF
+nCurrent := nScenario;
+stStatus.nScenario := nScenario;
+stStatus.bRunning := TRUE;
+stStatus.aResult[nScenario].sName := GVL_Test.aSCENARIO_NAME[nScenario];
+stStatus.aResult[nScenario].bDone := FALSE;
+stStatus.aResult[nScenario].bPassed := FALSE;
+stStatus.aResult[nScenario].nChecks := 0;
+FOR nIdx := 1 TO GVL_Test.nSCENARIO_CHECKS DO
+	stStatus.aResult[nScenario].aCheck[nIdx] := stEmptyCheck;
+END_FOR
+stStatus.sMessage := CONCAT('Running: ', GVL_Test.aSCENARIO_NAME[nScenario]);
+bFailed := FALSE;
+nViolStart := nViolationCount;
+ReleaseInputs();
+GVL_Sim.fTimeScale := GVL_Param.fTIME_SCALE_MIN;	// SPEC §11.3: measured at time scale 1
+Enter(nSTEP_HOME);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Check" Id="{2a7927b7-0041-40d3-b451-3a7279ddb921}">
+      <Declaration><![CDATA[// Passes if |measured - expected| <= tolerance.
+METHOD PRIVATE Check
+VAR_INPUT
+	sName      : STRING(31);
+	fMeasured  : LREAL;
+	fExpected  : LREAL;
+	fTolerance : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[AddCheck(sName, fMeasured, fExpected, fTolerance, ABS(fMeasured - fExpected) <= fTolerance + fCOMPARE_EPS);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="CheckMax" Id="{6e38a8ad-3623-4989-a8e6-3d5762c2af2e}">
+      <Declaration><![CDATA[// Passes if 0 <= measured <= fMax (a missing event is measured as -1). Reported with expected = fMax, tolerance 0.
+METHOD PRIVATE CheckMax
+VAR_INPUT
+	sName     : STRING(31);
+	fMeasured : LREAL;
+	fMax      : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[AddCheck(sName, fMeasured, fMax, 0, fMeasured >= 0 AND fMeasured <= fMax + fCOMPARE_EPS);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Cycles" Id="{69b5f4a8-466d-47c8-aef2-a88bef7a9fa9}">
+      <Declaration><![CDATA[// PLC cycles from nFromCycle to the latest eEvent of nCar, or -1 if that event is older than nFromCycle.
+METHOD PRIVATE Cycles : LREAL
+VAR_INPUT
+	nCar       : INT;
+	eEvent     : E_ProbeEvent;
+	nFromCycle : UDINT;
+END_VAR
+VAR
+	stEv       : ST_ProbeEvent;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[stEv := LastEvent(nCar, eEvent);
+IF stEv.eEvent <> eEvent OR stEv.nCycle < nFromCycle THEN
+	Cycles := -1;
+ELSE
+	Cycles := UDINT_TO_LREAL(stEv.nCycle - nFromCycle);
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Enter" Id="{1dfd2823-b554-4e62-8e45-2bcb03154484}">
+      <Declaration><![CDATA[// Moves to step nStep and stamps its start (cycle for EventSince, sim time for waits and the timeout).
+METHOD PRIVATE Enter
+VAR_INPUT
+	nStep : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[stStatus.nStep := nStep;
+nMark := nCycle;
+fStepStart := fSimTime;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="EventSince" Id="{e8c3b062-934f-4376-b918-c4d7b35b1b3b}">
+      <Declaration><![CDATA[// TRUE if the probe logged eEvent for nCar (0 = group) in or after the cycle the current step started.
+METHOD PRIVATE EventSince : BOOL
+VAR_INPUT
+	nCar   : INT;
+	eEvent : E_ProbeEvent;
+END_VAR
+VAR
+	nEv    : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nEv := TO_INT(eEvent);
+IF nCar < 0 OR nCar > GVL_Param.nCARS OR nEv < 0 OR nEv > nEVENT_MAX THEN
+	RETURN;
+END_IF
+EventSince := aLast[nCar, nEv].eEvent = eEvent AND aLast[nCar, nEv].nCycle >= nMark;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="ExpectedTravel" Id="{b3b991ef-c3e3-41bd-8d81-ca9818b944e8}">
+      <Declaration><![CDATA[// Rest-to-rest travel time between two floors for the trapezoid profile (PLAN "Plant model").
+METHOD PRIVATE ExpectedTravel : LREAL
+VAR_INPUT
+	nFrom : INT;
+	nTo   : INT;
+END_VAR
+VAR
+	fDist : LREAL;
+	fHalf : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fDist := ABS(F_FloorPosition(nTo) - F_FloorPosition(nFrom));
+IF fDist >= GVL_Param.fRATED_SPEED * GVL_Param.fRATED_SPEED / GVL_Param.fACCEL THEN
+	ExpectedTravel := fDist / GVL_Param.fRATED_SPEED + GVL_Param.fRATED_SPEED / GVL_Param.fACCEL;
+ELSE
+	fHalf := SQRT(fDist / GVL_Param.fACCEL);		// accelerate over half the distance, then brake
+	ExpectedTravel := fHalf + fHalf;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Fail" Id="{1345bc33-136f-4de1-9896-226410fea2fc}">
+      <Declaration><![CDATA[// Ends the running scenario as failed; the reason is recorded as a failed check.
+METHOD PRIVATE Fail
+VAR_INPUT
+	sReason : STRING(31);
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bFailed := TRUE;
+AddCheck(sReason, 0, 0, 0, FALSE);
+Finish();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Finish" Id="{5d310b71-dd3c-4538-ae5b-5b675e70f9e9}">
+      <Declaration><![CDATA[// Ends the running scenario: adds the violation check, sets the verdict, releases the inputs and starts the next
+// scenario when running all.
+METHOD PRIVATE Finish
+VAR
+	nIdx   : INT;
+	nViol  : UDINT;
+	bPass  : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nCurrent < 1 OR nCurrent > GVL_Test.nSCENARIOS THEN
+	stStatus.bRunning := FALSE;
+	RETURN;
+END_IF
+
+IF nViolationCount >= nViolStart THEN
+	nViol := nViolationCount - nViolStart;
+ELSE
+	nViol := nViolationCount;		// the monitor was reset during the scenario
+END_IF
+Check('Safety violations', UDINT_TO_LREAL(nViol), 0, 0);
+
+bPass := NOT bFailed AND stStatus.aResult[nCurrent].nChecks > 0;
+FOR nIdx := 1 TO stStatus.aResult[nCurrent].nChecks DO
+	bPass := bPass AND stStatus.aResult[nCurrent].aCheck[nIdx].bPassed;
+END_FOR
+stStatus.aResult[nCurrent].bDone := TRUE;
+stStatus.aResult[nCurrent].bPassed := bPass;
+IF bPass THEN
+	stStatus.nPassed := stStatus.nPassed + 1;
+ELSE
+	stStatus.nFailed := stStatus.nFailed + 1;
+END_IF
+ReleaseInputs();
+
+IF bRunAll AND nCurrent < GVL_Test.nSCENARIOS THEN
+	Begin(nCurrent + 1);
+ELSE
+	stStatus.bRunning := FALSE;
+	stStatus.nStep := nSTEP_HOME;
+	GVL_Sim.fTimeScale := fPrevTimeScale;
+	stStatus.sMessage := CONCAT(CONCAT('Done: ', INT_TO_STRING(stStatus.nPassed)),
+		CONCAT(CONCAT(' passed, ', INT_TO_STRING(stStatus.nFailed)), ' failed'));
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Home" Id="{5d47e4b7-91b7-4841-a0d1-cb9ac4498d98}">
+      <Declaration><![CDATA[// Sends idle cars to the lobby with a car call. TRUE once every car is idle and level at the lobby with its doors
+// closed and locked, and no hall call is registered.
+METHOD PRIVATE Home : BOOL
+VAR
+	nCar : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[Home := TRUE;
+FOR nCar := 1 TO GVL_Param.nCARS DO
+	IF aCars[nCar] = 0 THEN
+		Home := FALSE;
+		Fail('Car not wired');
+		RETURN;
+	END_IF
+	IF aCars[nCar].State = E_CarState.Idle AND aCars[nCar].Floor <> GVL_Param.nLOBBY
+		AND NOT aCars[nCar].CarCall(GVL_Param.nLOBBY) AND NOT GVL_Sim.aCar[nCar].aFloor[GVL_Param.nLOBBY].bTap THEN
+		TapCar(nCar, GVL_Param.nLOBBY);
+	END_IF
+	Home := Home AND aCars[nCar].State = E_CarState.Idle AND aCars[nCar].Floor = GVL_Param.nLOBBY
+		AND aCars[nCar].Level AND aCars[nCar].DoorsClosedLocked;
+END_FOR
+Home := Home AND NOT AnyHallCall();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="LastEvent" Id="{527fc63e-fa71-4b21-a9a3-57447206e6b5}">
+      <Declaration><![CDATA[// The latest probe event of this type for nCar (empty if none).
+METHOD PRIVATE LastEvent : ST_ProbeEvent
+VAR_INPUT
+	nCar   : INT;
+	eEvent : E_ProbeEvent;
+END_VAR
+VAR
+	nEv    : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nEv := TO_INT(eEvent);
+IF nCar < 0 OR nCar > GVL_Param.nCARS OR nEv < 0 OR nEv > nEVENT_MAX THEN
+	LastEvent := stEmptyEvent;
+	RETURN;
+END_IF
+LastEvent := aLast[nCar, nEv];
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="LastState" Id="{97a36b29-43a8-4e73-8abc-570af33c89f5}">
+      <Declaration><![CDATA[// The latest change of nCar to eState (empty if none).
+METHOD PRIVATE LastState : ST_ProbeEvent
+VAR_INPUT
+	nCar   : INT;
+	eState : E_CarState;
+END_VAR
+VAR
+	nSt    : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nSt := TO_INT(eState);
+IF nCar < 0 OR nCar > GVL_Param.nCARS OR nSt < 0 OR nSt > nSTATE_MAX THEN
+	LastState := stEmptyEvent;
+	RETURN;
+END_IF
+LastState := aState[nCar, nSt];
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="ReadProbe" Id="{b4f6c57f-365d-4392-a8de-06694f20d657}">
+      <Declaration><![CDATA[// Reads the probe events logged since the last call and keeps the latest one per car and event type.
+METHOD PRIVATE ReadProbe
+VAR_IN_OUT CONSTANT
+	stProbeLog : ST_ProbeLog;
+END_VAR
+VAR
+	nIdx  : INT;
+	nCar  : INT;
+	nEv   : INT;
+	nSt   : INT;
+	stEv  : ST_ProbeEvent;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF stProbeLog.nCount < nSeen THEN
+	nSeen := stProbeLog.nCount;		// the probe log was reset
+END_IF
+IF stProbeLog.nCount - nSeen > INT_TO_UDINT(GVL_Test.nPROBE_LOG) THEN
+	nLost := nLost + (stProbeLog.nCount - nSeen - INT_TO_UDINT(GVL_Test.nPROBE_LOG));
+	nSeen := stProbeLog.nCount - INT_TO_UDINT(GVL_Test.nPROBE_LOG);
+END_IF
+WHILE nSeen < stProbeLog.nCount DO
+	nSeen := nSeen + 1;
+	nIdx := UDINT_TO_INT((nSeen - 1) MOD INT_TO_UDINT(GVL_Test.nPROBE_LOG)) + 1;
+	stEv := stProbeLog.aEvent[nIdx];
+	nCar := stEv.nCar;
+	nEv := TO_INT(stEv.eEvent);
+	IF nCar >= 0 AND nCar <= GVL_Param.nCARS AND nEv >= 0 AND nEv <= nEVENT_MAX THEN
+		aLast[nCar, nEv] := stEv;
+		IF stEv.eEvent = E_ProbeEvent.StateChange THEN
+			nSt := LREAL_TO_INT(stEv.fValue);
+			IF nSt >= 0 AND nSt <= nSTATE_MAX THEN
+				aState[nCar, nSt] := stEv;
+			END_IF
+		END_IF
+	END_IF
+END_WHILE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="ReleaseInputs" Id="{bdda1991-7857-4b24-8109-818ea4835241}">
+      <Declaration><![CDATA[// Releases every held input: holds, obstructions and out-of-service keys. Taps release themselves.
+METHOD PRIVATE ReleaseInputs
+VAR
+	nCar   : INT;
+	nFloor : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR nCar := 1 TO GVL_Param.nCARS DO
+	GVL_Sim.aCar[nCar].stDoorOpen.bHold := FALSE;
+	GVL_Sim.aCar[nCar].stDoorClose.bHold := FALSE;
+	GVL_Sim.aCar[nCar].bObstruction := FALSE;
+	GVL_Sim.aCar[nCar].bOutOfService := FALSE;
+	FOR nFloor := 1 TO GVL_Param.nFLOORS DO
+		GVL_Sim.aCar[nCar].aFloor[nFloor].bHold := FALSE;
+	END_FOR
+END_FOR
+FOR nFloor := 1 TO GVL_Param.nFLOORS DO
+	GVL_Sim.aHallUp[nFloor].bHold := FALSE;
+	GVL_Sim.aHallDown[nFloor].bHold := FALSE;
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="RunDispatch" Id="{44e317f8-59b2-4fc8-9edd-8ba502e3f8a8}">
+      <Declaration><![CDATA[// Scenario 8 (SPEC §11.3): Car 1 idle at the lobby, Car 2 just stopped at floor 10 (inside its parking delay).
+// Down at 9 must go to Car 2, Up at 2 to Car 1; each estimate is compared with the measured time to fully open.
+METHOD PRIVATE RunDispatch
+VAR
+	stEv : ST_ProbeEvent;
+	nA   : INT;
+	nB   : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE stStatus.nStep OF
+1:
+	IF GVL_Param.nCARS < nDISPATCH_CAR_B THEN
+		Fail('Needs two cars');
+		RETURN;
+	END_IF
+	TapCar(nDISPATCH_CAR_B, nDISPATCH_PARK);
+	Enter(2);
+2:
+	IF aCars[nDISPATCH_CAR_B].State = E_CarState.Idle AND aCars[nDISPATCH_CAR_B].Floor = nDISPATCH_PARK
+		AND aCars[nDISPATCH_CAR_B].DoorsClosedLocked THEN
+		TapHall(nDISPATCH_DOWN, E_Direction.Down);
+		TapHall(nDISPATCH_UP, E_Direction.Up);
+		fMark := fSimTime;
+		fTimeA := -1;
+		fTimeB := -1;
+		Enter(3);
+	END_IF
+3:
+	IF itfHallCalls <> 0 THEN
+		nB := itfHallCalls.AssignedCar(nDISPATCH_DOWN, E_Direction.Down);
+		nA := itfHallCalls.AssignedCar(nDISPATCH_UP, E_Direction.Up);
+		IF nA <> 0 AND nB <> 0 THEN
+			Check('Down 9 assigned to car', INT_TO_LREAL(nB), INT_TO_LREAL(nDISPATCH_CAR_B), 0);
+			Check('Up 2 assigned to car', INT_TO_LREAL(nA), INT_TO_LREAL(nTEST_CAR), 0);
+			fEtaB := itfHallCalls.AssignedEta(nDISPATCH_DOWN, E_Direction.Down);
+			fEtaA := itfHallCalls.AssignedEta(nDISPATCH_UP, E_Direction.Up);
+			Enter(4);
+		END_IF
+	END_IF
+4:
+	stEv := LastEvent(nDISPATCH_CAR_B, E_ProbeEvent.DoorOpen);
+	IF fTimeB < 0 AND EventSince(nDISPATCH_CAR_B, E_ProbeEvent.DoorOpen) AND stEv.nFloor = nDISPATCH_DOWN THEN
+		fTimeB := stEv.fTime - fMark;
+	END_IF
+	stEv := LastEvent(nTEST_CAR, E_ProbeEvent.DoorOpen);
+	IF fTimeA < 0 AND EventSince(nTEST_CAR, E_ProbeEvent.DoorOpen) AND stEv.nFloor = nDISPATCH_UP THEN
+		fTimeA := stEv.fTime - fMark;
+	END_IF
+	IF fTimeA >= 0 AND fTimeB >= 0 THEN
+		Check('Down 9 open vs ETA (s)', fTimeB, fEtaB, fEtaB * GVL_Test.fTOL_TIME_REL);
+		Check('Up 2 open vs ETA (s)', fTimeA, fEtaA, fEtaA * GVL_Test.fTOL_TIME_REL);
+		Enter(5);
+	END_IF
+5:
+	IF NOT AnyHallCall() AND aCars[nTEST_CAR].DoorsClosedLocked AND aCars[nDISPATCH_CAR_B].DoorsClosedLocked
+		AND aCars[nTEST_CAR].State = E_CarState.Idle AND aCars[nDISPATCH_CAR_B].State = E_CarState.Idle THEN
+		Finish();
+	END_IF
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="RunDoorClose" Id="{85216764-f184-459f-b9cd-f88c338f51e7}">
+      <Declaration><![CDATA[// Scenario 5: Door Close tapped as the doors reach fully open (remembered, closes at the minimum open time),
+// then tapped after the minimum open time (closes at once).
+METHOD PRIVATE RunDoorClose
+VAR
+	stEv : ST_ProbeEvent;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE stStatus.nStep OF
+1:
+	nCarUT := nTEST_CAR;
+	TapCar(nCarUT, aCars[nCarUT].Floor);
+	Enter(2);
+2:
+	IF EventSince(nCarUT, E_ProbeEvent.DoorOpen) THEN
+		GVL_Sim.aCar[nCarUT].stDoorClose.bTap := TRUE;
+		Enter(3);
+	END_IF
+3:
+	IF EventSince(nCarUT, E_ProbeEvent.DoorClosing) THEN
+		stEv := LastEvent(nCarUT, E_ProbeEvent.DoorClosing);
+		Check('Closing after open (s)', stEv.fValue, GVL_Param.fMIN_OPEN_TIME,
+			GVL_Param.fMIN_OPEN_TIME * GVL_Test.fTOL_TIME_REL);
+		Enter(4);
+	END_IF
+4:
+	IF aCars[nCarUT].State = E_CarState.Idle AND aCars[nCarUT].DoorsClosedLocked THEN
+		TapCar(nCarUT, aCars[nCarUT].Floor);
+		Enter(5);
+	END_IF
+5:
+	IF EventSince(nCarUT, E_ProbeEvent.DoorOpen) THEN
+		Enter(6);
+	END_IF
+6:
+	IF fSimTime - fStepStart >= GVL_Test.fLATE_CLOSE_DELAY - GVL_Param.fTIME_EPS THEN
+		GVL_Sim.aCar[nCarUT].stDoorClose.bTap := TRUE;
+		Enter(7);
+	END_IF
+7:
+	IF EventSince(nCarUT, E_ProbeEvent.DoorClosing) THEN
+		stEv := LastEvent(nCarUT, E_ProbeEvent.InDoorClose);
+		CheckMax('Late press to closing (cycles)', Cycles(nCarUT, E_ProbeEvent.DoorClosing, stEv.nCycle),
+			INT_TO_LREAL(GVL_Test.nMAX_REACTION_CYCLES));
+		Enter(8);
+	END_IF
+8:
+	IF EventSince(nCarUT, E_ProbeEvent.DoorClosed) THEN
+		Finish();
+	END_IF
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="RunDoorHeld" Id="{edb79df4-ff5f-4d2e-9ef0-feec920d4e9f}">
+      <Declaration><![CDATA[// Scenario 4: Door Open held for fHOLD_TEST_TIME once the doors are fully open. They must stay fully open.
+METHOD PRIVATE RunDoorHeld
+VAR
+	stEv  : ST_ProbeEvent;
+	stOn  : ST_ProbeEvent;
+	stOff : ST_ProbeEvent;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE stStatus.nStep OF
+1:
+	nCarUT := nTEST_CAR;
+	TapCar(nCarUT, aCars[nCarUT].Floor);
+	Enter(2);
+2:
+	IF EventSince(nCarUT, E_ProbeEvent.DoorOpen) THEN
+		GVL_Sim.aCar[nCarUT].stDoorOpen.bHold := TRUE;
+		fMin := GVL_Param.fDOOR_FULL_POS;
+		Enter(3);
+	END_IF
+3:
+	fMin := MIN(fMin, aCars[nCarUT].DoorPosition);
+	IF fSimTime - fStepStart >= GVL_Test.fHOLD_TEST_TIME - GVL_Param.fTIME_EPS THEN
+		GVL_Sim.aCar[nCarUT].stDoorOpen.bHold := FALSE;
+		Enter(4);
+	END_IF
+4:
+	IF EventSince(nCarUT, E_ProbeEvent.DoorClosing) THEN
+		stOn := LastEvent(nCarUT, E_ProbeEvent.InDoorOpenOn);
+		stOff := LastEvent(nCarUT, E_ProbeEvent.InDoorOpenOff);
+		stEv := LastEvent(nCarUT, E_ProbeEvent.DoorClosing);
+		Check('Hold length (s)', stOff.fTime - stOn.fTime, GVL_Test.fHOLD_TEST_TIME,
+			GVL_Test.fHOLD_TEST_TIME * GVL_Test.fTOL_TIME_REL);
+		Check('Min position while held (%)', fMin, GVL_Param.fDOOR_FULL_POS, 0);
+		Check('Closing after release (s)', stEv.fTime - stOff.fTime, GVL_Param.fDWELL_CAR,
+			GVL_Param.fDWELL_CAR * GVL_Test.fTOL_TIME_REL);
+		Enter(5);
+	END_IF
+5:
+	IF EventSince(nCarUT, E_ProbeEvent.DoorClosed) THEN
+		Finish();
+	END_IF
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="RunDoorReverse" Id="{69e5688c-bcc6-4f75-be87-ce212b793a01}">
+      <Declaration><![CDATA[// Scenario 3: Door Open tapped while the doors close. Reversal within 2 cycles, full reopen, dwell restarts.
+METHOD PRIVATE RunDoorReverse
+VAR
+	stEv : ST_ProbeEvent;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE stStatus.nStep OF
+1:
+	nCarUT := nTEST_CAR;
+	TapCar(nCarUT, aCars[nCarUT].Floor);
+	Enter(2);
+2:
+	IF aCars[nCarUT].DoorState = E_DoorState.Closing AND aCars[nCarUT].DoorPosition <= GVL_Test.fREVERSE_DOOR_POS THEN
+		GVL_Sim.aCar[nCarUT].stDoorOpen.bTap := TRUE;
+		Enter(3);
+	END_IF
+3:
+	IF EventSince(nCarUT, E_ProbeEvent.DoorReversed) THEN
+		stEv := LastEvent(nCarUT, E_ProbeEvent.InDoorOpenOn);
+		CheckMax('Reversal after press (cycles)', Cycles(nCarUT, E_ProbeEvent.DoorReversed, stEv.nCycle),
+			INT_TO_LREAL(GVL_Test.nMAX_REACTION_CYCLES));
+		Enter(4);
+	END_IF
+4:
+	IF EventSince(nCarUT, E_ProbeEvent.DoorOpen) THEN
+		stEv := LastEvent(nCarUT, E_ProbeEvent.DoorOpen);
+		Check('Position reopened (%)', stEv.fValue3, GVL_Param.fDOOR_FULL_POS, 0);
+		Enter(5);
+	END_IF
+5:
+	IF EventSince(nCarUT, E_ProbeEvent.DoorClosing) THEN
+		stEv := LastEvent(nCarUT, E_ProbeEvent.DoorClosing);
+		Check('Dwell after reopen (s)', stEv.fValue, GVL_Param.fDWELL_CAR, GVL_Param.fDWELL_CAR * GVL_Test.fTOL_TIME_REL);
+		Enter(6);
+	END_IF
+6:
+	IF EventSince(nCarUT, E_ProbeEvent.DoorClosed) THEN
+		Finish();
+	END_IF
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="RunDoorTiming" Id="{98100a88-f237-460b-a9f7-4f03ce4f5b08}">
+      <Declaration><![CDATA[// Scenario 2: a car call at the floor the car stands at (car dwell), then a hall call there (hall dwell).
+METHOD PRIVATE RunDoorTiming
+VAR
+	stEv : ST_ProbeEvent;
+	nCar : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE stStatus.nStep OF
+1:
+	nCarUT := nTEST_CAR;
+	TapCar(nCarUT, aCars[nCarUT].Floor);
+	Enter(2);
+2:
+	IF EventSince(nCarUT, E_ProbeEvent.DoorClosed) THEN
+		stEv := LastEvent(nCarUT, E_ProbeEvent.DoorOpen);
+		Check('Open (s)', stEv.fValue, GVL_Param.fDOOR_OPEN_TIME, GVL_Param.fDOOR_OPEN_TIME * GVL_Test.fTOL_TIME_REL);
+		stEv := LastEvent(nCarUT, E_ProbeEvent.DoorClosing);
+		Check('Dwell car call (s)', stEv.fValue, GVL_Param.fDWELL_CAR, GVL_Param.fDWELL_CAR * GVL_Test.fTOL_TIME_REL);
+		stEv := LastEvent(nCarUT, E_ProbeEvent.DoorClosed);
+		Check('Close (s)', stEv.fValue, GVL_Param.fDOOR_CLOSE_TIME, GVL_Param.fDOOR_CLOSE_TIME * GVL_Test.fTOL_TIME_REL);
+		Enter(3);
+	END_IF
+3:
+	IF aCars[nCarUT].State = E_CarState.Idle AND aCars[nCarUT].DoorsClosedLocked THEN
+		TapHall(aCars[nCarUT].Floor, E_Direction.Up);
+		Enter(4);
+	END_IF
+4:
+	// Both cars stand at the lobby; whichever car the dispatcher picks serves the call.
+	FOR nCar := 1 TO GVL_Param.nCARS DO
+		IF EventSince(nCar, E_ProbeEvent.DoorClosed) THEN
+			stEv := LastEvent(nCar, E_ProbeEvent.DoorClosing);
+			Check('Dwell hall call (s)', stEv.fValue, GVL_Param.fDWELL_HALL, GVL_Param.fDWELL_HALL * GVL_Test.fTOL_TIME_REL);
+			Finish();
+			RETURN;
+		END_IF
+	END_FOR
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="RunNudging" Id="{3edf2d9b-a08c-475f-8aac-3e71df8f053b}">
+      <Declaration><![CDATA[// Scenario 7: Door Open held until nudging starts, then held for fNUDGE_HOLD_RELEASE more (must be ignored).
+METHOD PRIVATE RunNudging
+VAR
+	stEv : ST_ProbeEvent;
+	fExp : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE stStatus.nStep OF
+1:
+	nCarUT := nTEST_CAR;
+	TapCar(nCarUT, aCars[nCarUT].Floor);
+	Enter(2);
+2:
+	IF EventSince(nCarUT, E_ProbeEvent.DoorOpen) THEN
+		GVL_Sim.aCar[nCarUT].stDoorOpen.bHold := TRUE;
+		Enter(3);
+	END_IF
+3:
+	IF EventSince(nCarUT, E_ProbeEvent.DoorNudging) THEN
+		stEv := LastEvent(nCarUT, E_ProbeEvent.DoorNudging);
+		nKeyCycle := stEv.nCycle;
+		Check('Held open at nudging (s)', stEv.fValue2, GVL_Param.fNUDGE_DELAY,
+			GVL_Param.fNUDGE_DELAY * GVL_Test.fTOL_TIME_REL);
+		Enter(4);
+	END_IF
+4:
+	IF fSimTime - fStepStart >= GVL_Test.fNUDGE_HOLD_RELEASE - GVL_Param.fTIME_EPS THEN
+		GVL_Sim.aCar[nCarUT].stDoorOpen.bHold := FALSE;
+		Enter(5);
+	END_IF
+5:
+	IF EventSince(nCarUT, E_ProbeEvent.DoorClosed) THEN
+		stEv := LastEvent(nCarUT, E_ProbeEvent.DoorClosed);
+		fExp := GVL_Param.fDOOR_CLOSE_TIME / GVL_Param.fNUDGE_SPEED_FACTOR;
+		Check('Nudge closing (s)', stEv.fValue, fExp, fExp * GVL_Test.fTOL_TIME_REL);
+		CheckMax('Buzzer on after nudge (cycles)', Cycles(nCarUT, E_ProbeEvent.BuzzerOn, nKeyCycle),
+			INT_TO_LREAL(GVL_Test.nMAX_REACTION_CYCLES));
+		Check('Reversals while nudging', BOOL_TO_LREAL(Cycles(nCarUT, E_ProbeEvent.DoorReversed, nKeyCycle) >= 0), 0, 0);
+		Enter(6);
+	END_IF
+6:
+	IF aCars[nCarUT].State = E_CarState.Idle AND aCars[nCarUT].DoorsClosedLocked THEN
+		Check('Buzzer on when closed', BOOL_TO_LREAL(aCars[nCarUT].Buzzer), 0, 0);
+		Finish();
+	END_IF
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="RunObstruction" Id="{2b016146-035d-4fa9-99a9-1b2f186dd371}">
+      <Declaration><![CDATA[// Scenario 6: the light curtain is interrupted while the doors close: reverse, stay open while obstructed,
+// close a dwell after it clears.
+METHOD PRIVATE RunObstruction
+VAR
+	stEv  : ST_ProbeEvent;
+	stOff : ST_ProbeEvent;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE stStatus.nStep OF
+1:
+	nCarUT := nTEST_CAR;
+	TapCar(nCarUT, aCars[nCarUT].Floor);
+	Enter(2);
+2:
+	IF aCars[nCarUT].DoorState = E_DoorState.Closing AND aCars[nCarUT].DoorPosition <= GVL_Test.fREVERSE_DOOR_POS THEN
+		GVL_Sim.aCar[nCarUT].bObstruction := TRUE;
+		Enter(3);
+	END_IF
+3:
+	IF EventSince(nCarUT, E_ProbeEvent.DoorReversed) THEN
+		stEv := LastEvent(nCarUT, E_ProbeEvent.InObstructOn);
+		CheckMax('Reversal after obstruct (cyc)', Cycles(nCarUT, E_ProbeEvent.DoorReversed, stEv.nCycle),
+			INT_TO_LREAL(GVL_Test.nMAX_REACTION_CYCLES));
+		Enter(4);
+	END_IF
+4:
+	IF EventSince(nCarUT, E_ProbeEvent.DoorOpen) THEN
+		stEv := LastEvent(nCarUT, E_ProbeEvent.DoorOpen);
+		Check('Position reopened (%)', stEv.fValue3, GVL_Param.fDOOR_FULL_POS, 0);
+		fMin := GVL_Param.fDOOR_FULL_POS;
+		Enter(5);
+	END_IF
+5:
+	fMin := MIN(fMin, aCars[nCarUT].DoorPosition);
+	IF fSimTime - fStepStart >= GVL_Test.fOBSTRUCT_TEST_TIME - GVL_Param.fTIME_EPS THEN
+		Check('Min position obstructed (%)', fMin, GVL_Param.fDOOR_FULL_POS, 0);
+		GVL_Sim.aCar[nCarUT].bObstruction := FALSE;
+		Enter(6);
+	END_IF
+6:
+	IF EventSince(nCarUT, E_ProbeEvent.DoorClosing) THEN
+		stOff := LastEvent(nCarUT, E_ProbeEvent.InObstructOff);
+		stEv := LastEvent(nCarUT, E_ProbeEvent.DoorClosing);
+		Check('Closing after clear (s)', stEv.fTime - stOff.fTime, GVL_Param.fDWELL_CAR,
+			GVL_Param.fDWELL_CAR * GVL_Test.fTOL_TIME_REL);
+		Enter(7);
+	END_IF
+7:
+	IF EventSince(nCarUT, E_ProbeEvent.DoorClosed) THEN
+		Finish();
+	END_IF
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="RunOutOfService" Id="{e29c943b-aad0-4184-907f-494e116dcb15}">
+      <Declaration><![CDATA[// Scenario 10: the car travelling to a Down call at 12 is keyed out of service half a floor above floor 4.
+// Its call must move in the key cycle; it stops at its next reachable floor and opens; the other car serves the call.
+METHOD PRIVATE RunOutOfService
+VAR
+	stEv : ST_ProbeEvent;
+	fVel : LREAL;
+	nCar : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF itfHallCalls = 0 THEN
+	Fail('Hall calls not wired');
+	RETURN;
+END_IF
+
+CASE stStatus.nStep OF
+1:
+	TapHall(nOOS_CALL, E_Direction.Down);
+	Enter(2);
+2:
+	nCar := itfHallCalls.AssignedCar(nOOS_CALL, E_Direction.Down);
+	IF nCar <> 0 THEN
+		nCarUT := nCar;
+		Enter(3);
+	END_IF
+3:
+	IF aCars[nCarUT].Position >= F_FloorPosition(nOOS_KEY_FLOOR) + GVL_Param.fFLOOR_HEIGHT * fOOS_KEY_FRAC THEN
+		fVel := aCars[nCarUT].Velocity;
+		// stopping distance v² / 2a
+		nExpected := LIMIT(1, F_FirstReachableFloor(aCars[nCarUT].Position, fVel * fVel / (GVL_Param.fACCEL + GVL_Param.fACCEL),
+			aCars[nCarUT].Direction), GVL_Param.nFLOORS);
+		GVL_Sim.aCar[nCarUT].bOutOfService := TRUE;
+		nKeyCycle := nCycle;
+		Enter(4);
+	END_IF
+4:
+	nCar := itfHallCalls.AssignedCar(nOOS_CALL, E_Direction.Down);
+	IF nCar <> 0 AND nCar <> nCarUT THEN
+		nOther := nCar;
+		Check('Unavailable after key (cyc)', Cycles(nCarUT, E_ProbeEvent.Unavailable, nKeyCycle), 0, 0);
+		Check('Call moved after key (cyc)', Cycles(nOther, E_ProbeEvent.HallAssigned, nKeyCycle), 0, 0);
+		Enter(5);
+	END_IF
+5:
+	IF EventSince(nCarUT, E_ProbeEvent.Arrival) THEN
+		stEv := LastEvent(nCarUT, E_ProbeEvent.Arrival);
+		Check('Stop floor', INT_TO_LREAL(stEv.nFloor), INT_TO_LREAL(nExpected), 0);
+		Enter(6);
+	END_IF
+6:
+	IF EventSince(nCarUT, E_ProbeEvent.DoorOpen) THEN
+		fMin := GVL_Param.fDOOR_FULL_POS;
+		Enter(7);
+	END_IF
+7:
+	fMin := MIN(fMin, aCars[nCarUT].DoorPosition);
+	IF fSimTime - fStepStart >= GVL_Test.fOOS_OPEN_TEST_TIME - GVL_Param.fTIME_EPS THEN
+		Check('Min door pos out of svc (%)', fMin, GVL_Param.fDOOR_FULL_POS, 0);
+		GVL_Sim.aCar[nCarUT].bOutOfService := FALSE;
+		Enter(8);
+	END_IF
+8:
+	IF NOT itfHallCalls.Registered(nOOS_CALL, E_Direction.Down) AND aCars[nCarUT].State = E_CarState.Idle
+		AND aCars[nCarUT].DoorsClosedLocked THEN
+		stEv := LastEvent(nOther, E_ProbeEvent.HallCleared);
+		Check('Served by the other car', BOOL_TO_LREAL(stEv.eEvent = E_ProbeEvent.HallCleared AND stEv.nCycle >= nKeyCycle
+			AND stEv.nFloor = nOOS_CALL), 1, 0);
+		Finish();
+	END_IF
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="RunParking" Id="{c438e1da-35fc-4dcd-9eab-747f51538692}">
+      <Declaration><![CDATA[// Scenario 9: the other cars are keyed out of service so every call goes to the car under test.
+// Trip 1: idle at floor 5, parks after the delay, arrives at the lobby with doors closed.
+// Trip 2: idle at floor 10, a Down call at 4 during the parking trip is served without visiting the lobby.
+METHOD PRIVATE RunParking
+VAR
+	stEv : ST_ProbeEvent;
+	nCar : INT;
+	bAll : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE stStatus.nStep OF
+1:
+	nCarUT := nTEST_CAR;
+	FOR nCar := 1 TO GVL_Param.nCARS DO
+		IF nCar <> nCarUT THEN
+			GVL_Sim.aCar[nCar].bOutOfService := TRUE;
+		END_IF
+	END_FOR
+	TapCar(nCarUT, nPARK_FLOOR_1);
+	Enter(2);
+2:
+	stEv := LastState(nCarUT, E_CarState.Idle);
+	IF StateSince(nCarUT, E_CarState.Idle) AND stEv.nFloor = nPARK_FLOOR_1 THEN
+		fMark := stEv.fTime;
+		Enter(3);
+	END_IF
+3:
+	IF StateSince(nCarUT, E_CarState.Parking) THEN
+		stEv := LastState(nCarUT, E_CarState.Parking);
+		Check('Parking delay (s)', stEv.fTime - fMark, GVL_Param.fPARK_DELAY, GVL_Param.fPARK_DELAY * GVL_Test.fTOL_TIME_REL);
+		fMax := 0;
+		Enter(4);
+	END_IF
+4:
+	fMax := MAX(fMax, aCars[nCarUT].DoorPosition);
+	IF StateSince(nCarUT, E_CarState.Idle) THEN
+		Check('Parked at floor', INT_TO_LREAL(aCars[nCarUT].Floor), INT_TO_LREAL(GVL_Param.nLOBBY), 0);
+		Check('Max door pos parking (%)', fMax, 0, 0);
+		TapCar(nCarUT, nPARK_FLOOR_2);
+		Enter(5);
+	END_IF
+5:
+	stEv := LastState(nCarUT, E_CarState.Idle);
+	IF StateSince(nCarUT, E_CarState.Idle) AND stEv.nFloor = nPARK_FLOOR_2 THEN
+		Enter(6);
+	END_IF
+6:
+	IF aCars[nCarUT].State = E_CarState.Parking AND aCars[nCarUT].Position <= F_FloorPosition(nPARK_PASS) THEN
+		TapHall(nPARK_CALL, E_Direction.Down);
+		fMin := aCars[nCarUT].Position;
+		Enter(7);
+	END_IF
+7:
+	fMin := MIN(fMin, aCars[nCarUT].Position);
+	IF EventSince(nCarUT, E_ProbeEvent.DoorOpening) THEN
+		stEv := LastEvent(nCarUT, E_ProbeEvent.DoorOpening);
+		Check('Call served at floor', INT_TO_LREAL(stEv.nFloor), INT_TO_LREAL(nPARK_CALL), 0);
+		Check('Lowest floor reached', INT_TO_LREAL(F_NearestFloor(fMin)), INT_TO_LREAL(nPARK_CALL), 0);
+		Enter(8);
+	END_IF
+8:
+	IF aCars[nCarUT].State = E_CarState.Idle AND aCars[nCarUT].DoorsClosedLocked THEN
+		FOR nCar := 1 TO GVL_Param.nCARS DO
+			GVL_Sim.aCar[nCar].bOutOfService := FALSE;
+		END_FOR
+		Enter(9);
+	END_IF
+9:
+	bAll := TRUE;
+	FOR nCar := 1 TO GVL_Param.nCARS DO
+		bAll := bAll AND aCars[nCar].State <> E_CarState.OutOfService AND aCars[nCar].DoorsClosedLocked;
+	END_FOR
+	IF bAll THEN
+		Finish();
+	END_IF
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="RunRandomTraffic" Id="{ec4de00f-4504-4346-817c-2fd6720be682}">
+      <Declaration><![CDATA[// Scenario 11 (open point 7): nRANDOM_PASSENGERS passengers arrive every 2..8 s at random floors and press the hall
+// button for their direction. A passenger boards a car standing at their floor with doors open and their direction
+// announced, presses the car button for the destination, and gets out when that car opens there.
+METHOD PRIVATE RunRandomTraffic
+VAR
+	n     : INT;
+	nCar  : INT;
+	bOpen : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE stStatus.nStep OF
+1:
+	fbRandom.Seed(INT_TO_UDINT(MAX(0, GVL_Test.nSeed)));
+	FOR n := 1 TO GVL_Test.nRANDOM_PASSENGERS DO
+		aPaxState[n] := 0;
+		aPaxCar[n] := 0;
+	END_FOR
+	nPaxNext := 1;
+	nDelivered := 0;
+	fNextArrival := fSimTime;
+	fMark := fSimTime;
+	GVL_Test.bResetStats := TRUE;
+	GVL_Sim.fTimeScale := GVL_Test.fRANDOM_TIME_SCALE;
+	Enter(2);
+2:
+	// Arrivals
+	IF nPaxNext <= GVL_Test.nRANDOM_PASSENGERS AND fSimTime >= fNextArrival THEN
+		n := nPaxNext;
+		aPaxFrom[n] := fbRandom.NextInt(1, GVL_Param.nFLOORS);
+		aPaxTo[n] := fbRandom.NextInt(1, GVL_Param.nFLOORS - 1);
+		IF aPaxTo[n] >= aPaxFrom[n] THEN
+			aPaxTo[n] := aPaxTo[n] + 1;			// any floor but the one the passenger is on
+		END_IF
+		IF aPaxTo[n] > aPaxFrom[n] THEN
+			aPaxDir[n] := E_Direction.Up;
+		ELSE
+			aPaxDir[n] := E_Direction.Down;
+		END_IF
+		aPaxState[n] := nPAX_WAITING;
+		TapHall(aPaxFrom[n], aPaxDir[n]);
+		nPaxNext := nPaxNext + 1;
+		fNextArrival := fSimTime + fbRandom.NextReal(GVL_Test.fRANDOM_GAP_MIN, GVL_Test.fRANDOM_GAP_MAX);
+	END_IF
+
+	// Boarding and alighting
+	FOR n := 1 TO nPaxNext - 1 DO
+		IF aPaxState[n] = nPAX_WAITING THEN
+			FOR nCar := 1 TO GVL_Param.nCARS DO
+				IF aPaxState[n] = nPAX_WAITING AND aCars[nCar] <> 0 THEN
+					bOpen := aCars[nCar].DoorState = E_DoorState.Opening OR aCars[nCar].DoorState = E_DoorState.Open;
+					IF bOpen AND aCars[nCar].Level AND aCars[nCar].Floor = aPaxFrom[n]
+						AND aCars[nCar].AnnouncedDirection = aPaxDir[n] THEN
+						aPaxCar[n] := nCar;
+						aPaxState[n] := nPAX_RIDING;
+						TapCar(nCar, aPaxTo[n]);
+					END_IF
+				END_IF
+			END_FOR
+		ELSIF aPaxState[n] = nPAX_RIDING THEN
+			nCar := aPaxCar[n];
+			IF nCar >= 1 AND nCar <= GVL_Param.nCARS THEN
+				IF aCars[nCar] <> 0 THEN
+					bOpen := aCars[nCar].DoorState = E_DoorState.Opening OR aCars[nCar].DoorState = E_DoorState.Open;
+					IF bOpen AND aCars[nCar].Level AND aCars[nCar].Floor = aPaxTo[n] THEN
+						aPaxState[n] := nPAX_DONE;
+						nDelivered := nDelivered + 1;
+					END_IF
+				END_IF
+			END_IF
+		END_IF
+	END_FOR
+	stStatus.sMessage := CONCAT(CONCAT('Random traffic: ', INT_TO_STRING(nDelivered)), ' delivered');
+	IF nDelivered >= GVL_Test.nRANDOM_PASSENGERS THEN
+		Enter(3);
+	END_IF
+3:
+	// Every hall call served (a passenger may have boarded a car other than the one assigned).
+	IF NOT AnyHallCall() THEN
+		Check('Passengers delivered', INT_TO_LREAL(nDelivered), INT_TO_LREAL(GVL_Test.nRANDOM_PASSENGERS), 0);
+		AddCheck('Hall calls served (info)', UDINT_TO_LREAL(nCallsServed), UDINT_TO_LREAL(nCallsServed), 0, TRUE);
+		AddCheck('Average wait (s, info)', fAvgWait, fAvgWait, 0, TRUE);
+		AddCheck('Max wait (s, info)', fMaxWait, fMaxWait, 0, TRUE);
+		AddCheck('Sim time (s, info)', fSimTime - fMark, fSimTime - fMark, 0, TRUE);
+		Finish();
+	END_IF
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="RunTravel" Id="{570a30ec-5d3b-4f2b-80d9-09fbb621c936}">
+      <Declaration><![CDATA[// Scenario 1: car call from the lobby to the top floor and back. Travel time, peak speed, levelling.
+METHOD PRIVATE RunTravel
+VAR
+	stEv : ST_ProbeEvent;
+	fExp : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE stStatus.nStep OF
+1:
+	nCarUT := nTEST_CAR;
+	TapCar(nCarUT, GVL_Param.nFLOORS);
+	Enter(2);
+2:
+	stEv := LastEvent(nCarUT, E_ProbeEvent.Arrival);
+	IF EventSince(nCarUT, E_ProbeEvent.Arrival) AND stEv.nFloor = GVL_Param.nFLOORS THEN
+		fExp := ExpectedTravel(GVL_Param.nLOBBY, GVL_Param.nFLOORS);
+		Check('Travel up (s)', stEv.fValue, fExp, fExp * GVL_Test.fTOL_TIME_REL);
+		Check('Peak speed up (m/s)', stEv.fValue2, GVL_Param.fRATED_SPEED, GVL_Param.fRATED_SPEED * GVL_Test.fTOL_SPEED_REL);
+		Check('Level error top (mm)', stEv.fValue3 * fMM_PER_M, 0, GVL_Param.fLEVEL_TOL * fMM_PER_M);
+		Enter(3);
+	END_IF
+3:
+	IF aCars[nCarUT].State = E_CarState.Idle AND aCars[nCarUT].DoorsClosedLocked THEN
+		TapCar(nCarUT, GVL_Param.nLOBBY);
+		Enter(4);
+	END_IF
+4:
+	stEv := LastEvent(nCarUT, E_ProbeEvent.Arrival);
+	IF EventSince(nCarUT, E_ProbeEvent.Arrival) AND stEv.nFloor = GVL_Param.nLOBBY THEN
+		fExp := ExpectedTravel(GVL_Param.nFLOORS, GVL_Param.nLOBBY);
+		Check('Travel down (s)', stEv.fValue, fExp, fExp * GVL_Test.fTOL_TIME_REL);
+		Check('Peak speed down (m/s)', stEv.fValue2, GVL_Param.fRATED_SPEED, GVL_Param.fRATED_SPEED * GVL_Test.fTOL_SPEED_REL);
+		Check('Level error lobby (mm)', stEv.fValue3 * fMM_PER_M, 0, GVL_Param.fLEVEL_TOL * fMM_PER_M);
+		Finish();
+	END_IF
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="SetCar" Id="{a8b02fe0-aa5f-4d1d-9516-6d5963011973}">
+      <Declaration><![CDATA[// Wires the read-only view of one car.
+METHOD SetCar
+VAR_INPUT
+	nCar   : INT;
+	itfCar : I_CarStatus;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nCar >= 1 AND nCar <= GVL_Param.nCARS THEN
+	aCars[nCar] := itfCar;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="SetHallCalls" Id="{e5fc4af4-05a1-4dda-bdb1-ae6cdb308897}">
+      <Declaration><![CDATA[// Wires the read-only view of the hall calls.
+METHOD SetHallCalls
+VAR_INPUT
+	itfHallCalls : I_HallCallStatus;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[THIS^.itfHallCalls := itfHallCalls;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="StateSince" Id="{9170de5c-adc2-420c-9ca3-dc5394bc404a}">
+      <Declaration><![CDATA[// TRUE if nCar changed to eState in or after the cycle the current step started.
+METHOD PRIVATE StateSince : BOOL
+VAR_INPUT
+	nCar   : INT;
+	eState : E_CarState;
+END_VAR
+VAR
+	nSt    : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nSt := TO_INT(eState);
+IF nCar < 0 OR nCar > GVL_Param.nCARS OR nSt < 0 OR nSt > nSTATE_MAX THEN
+	RETURN;
+END_IF
+StateSince := aState[nCar, nSt].eEvent = E_ProbeEvent.StateChange AND aState[nCar, nSt].nCycle >= nMark;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="TapCar" Id="{271a4f21-e12b-43ff-b50b-30859b09d058}">
+      <Declaration><![CDATA[// Taps a floor button in a car, as a passenger would.
+METHOD PRIVATE TapCar
+VAR_INPUT
+	nCar   : INT;
+	nFloor : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nCar >= 1 AND nCar <= GVL_Param.nCARS AND nFloor >= 1 AND nFloor <= GVL_Param.nFLOORS THEN
+	GVL_Sim.aCar[nCar].aFloor[nFloor].bTap := TRUE;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="TapHall" Id="{e66ab828-98e9-4594-ac4c-f3baad4bb0a4}">
+      <Declaration><![CDATA[// Taps a hall button.
+METHOD PRIVATE TapHall
+VAR_INPUT
+	nFloor : INT;
+	eDir   : E_Direction;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nFloor < 1 OR nFloor > GVL_Param.nFLOORS THEN
+	RETURN;
+END_IF
+IF eDir = E_Direction.Up THEN
+	GVL_Sim.aHallUp[nFloor].bTap := TRUE;
+ELSIF eDir = E_Direction.Down THEN
+	GVL_Sim.aHallDown[nFloor].bTap := TRUE;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

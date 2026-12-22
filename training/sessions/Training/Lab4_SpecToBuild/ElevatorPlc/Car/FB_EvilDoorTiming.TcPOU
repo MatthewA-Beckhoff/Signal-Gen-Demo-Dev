@@ -1,0 +1,35 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_EvilDoorTiming" Id="{3ed726f9-180e-4a44-8139-15810accdd50}" SpecialFunc="None">
+    <Declaration><![CDATA[// Door timing of the evil floor (EVIL-6): creepy slow opening; closing is unchanged.
+FUNCTION_BLOCK FB_EvilDoorTiming IMPLEMENTS I_FloorDoorTiming
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Property Name="Creak" Id="{f5d9f2e5-8b63-495d-89b8-207562761011}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Creak : BOOL]]></Declaration>
+      <Get Name="Get" Id="{1500a2d6-6dc9-4cf9-8231-bac1e8b0e83e}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Creak := TRUE;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="OpenTimeFactor" Id="{22f652d5-5b16-4e8a-916f-88cb0d970c58}">
+      <Declaration><![CDATA[PROPERTY PUBLIC OpenTimeFactor : LREAL]]></Declaration>
+      <Get Name="Get" Id="{0959369e-f2a1-4f59-8236-56e445041d8a}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[OpenTimeFactor := GVL_Const.EVIL_DOOR_SLOWDOWN;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+  </POU>
+</TcPlcObject>

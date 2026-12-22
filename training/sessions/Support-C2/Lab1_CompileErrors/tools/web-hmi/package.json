@@ -1,0 +1,14 @@
+{
+  "name": "minisignalgen-web-hmi",
+  "version": "1.0.0",
+  "description": "Web HMI and Node ADS bridge for MiniSignalGen",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "start:readonly": "node -e \"process.env.READ_ONLY='1';require('./server.js')\""
+  },
+  "dependencies": {
+    "ads-client": "2.2.0"
+  },
+  "private": true
+}

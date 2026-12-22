@@ -1,0 +1,31 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_LeftLamps" Id="{be9320a3-512f-42f6-8a96-ad8e0c5fe952}" SpecialFunc="None">
+    <Declaration><![CDATA[// Lamps of a four-section left head (arrows); FlashYellow lights the FYA section.
+FUNCTION F_LeftLamps : ST_HeadLamps
+VAR_INPUT
+	eIndication : E_Indication;
+	bBlinkOn : BOOL;
+END_VAR
+VAR
+	stLamps : ST_HeadLamps;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[CASE eIndication OF
+	E_Indication.Red:
+		stLamps.bRed := TRUE;
+	E_Indication.Yellow:
+		stLamps.bYellow := TRUE;
+	E_Indication.Green:
+		stLamps.bGreen := TRUE;
+	E_Indication.FlashYellow:
+		stLamps.bFlashYellowArrow := bBlinkOn;
+	E_Indication.FlashRed:
+		stLamps.bRed := bBlinkOn;
+END_CASE
+F_LeftLamps := stLamps;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

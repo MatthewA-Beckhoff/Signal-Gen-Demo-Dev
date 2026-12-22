@@ -1,0 +1,28 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SensorFaultAlarm" Id="{7212a3af-a768-4f07-9272-ad716146340b}" SpecialFunc="None">
+    <Declaration><![CDATA[// Level signal invalid; no hysteresis, never frozen.
+FUNCTION_BLOCK FB_SensorFaultAlarm EXTENDS FB_AlarmBase]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="M_Condition" Id="{42f87718-3b9f-432c-91b4-8a98583bdd3c}">
+      <Declaration><![CDATA[METHOD PROTECTED M_Condition : BOOL
+VAR_IN_OUT CONSTANT
+	stIn : ST_AlarmInput;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_Condition := NOT stIn.bSensorValid;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Frozen" Id="{45a8d7d7-1cde-464d-aa42-9f6b3c44d62d}">
+      <Declaration><![CDATA[METHOD PROTECTED M_Frozen : BOOL
+VAR_IN_OUT CONSTANT
+	stIn : ST_AlarmInput;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_Frozen := FALSE;]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

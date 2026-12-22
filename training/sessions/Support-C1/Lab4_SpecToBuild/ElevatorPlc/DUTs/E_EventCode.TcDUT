@@ -1,0 +1,41 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="E_EventCode" Id="{1437bf19-a845-4277-a80f-e272db26dbb6}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+TYPE E_EventCode :
+(
+	None              := 0,
+	Departed          := 1,  // value = start position in m
+	Arrived           := 2,  // value = position in m
+	Stopping          := 3,  // emergency or early stop, value = position in m
+	DoorOpening       := 10,
+	DoorOpen          := 11,
+	DoorClosing       := 12,
+	DoorClosed        := 13,
+	DoorReopened      := 14,
+	DoorNudging       := 15,
+	DoorStalled       := 16, // closing push stopped by an object
+	ArrivalSignal     := 17, // value = number of chimes: 1 up, 2 down
+	CloseAccepted     := 18,
+	CloseRefused      := 19, // value = E_Refusal
+	CarCallAccepted   := 20,
+	CarCallRefused    := 21, // value = E_Refusal
+	CarCallServed     := 22,
+	CarCallCancelled  := 23,
+	HallCallAccepted  := 30, // value = E_Direction
+	HallCallRefused   := 31, // value = E_Direction
+	HallCallServed    := 32, // value = E_Direction
+	HallCallAssigned  := 33, // value = E_Direction
+	HallCallCancelled := 34, // value = E_Direction
+	ModeChanged       := 40, // value = E_CarMode
+	ParkingTrip       := 50, // floor = parking floor
+	ParkingPlanned    := 51, // floor = parking floor
+	Credential        := 60,
+	RecallStarted     := 70, // floor = recall floor
+	RecallEnded       := 71,
+	PassengerServed   := 80  // value = complete journey time in s
+) INT;
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

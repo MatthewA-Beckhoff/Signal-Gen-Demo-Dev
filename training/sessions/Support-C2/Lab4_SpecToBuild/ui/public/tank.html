@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tank detail</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="offline">
+  <header class="top">
+    <h1 id="title">Tank</h1>
+    <nav id="nav"><a href="index.html">Overview</a></nav>
+    <span class="spacer"></span>
+    <button id="stopAll" class="btn btn-danger" title="Software stop of every tank. Not a safety E-stop.">Stop all</button>
+    <button id="resetAll" class="btn">Reset all</button>
+    <span id="conn" class="conn conn-bridgeOffline">Bridge offline</span>
+  </header>
+  <main>
+    <p id="waiting" class="hint">Waiting for data from the PLC...</p>
+    <div id="detail" class="detail" hidden>
+      <section class="panel overview-panel">
+        <div class="big-level">
+          <div id="levelbar" class="levelbar-host"></div>
+          <div class="level-figures">
+            <div id="levelText" class="level-text">--</div>
+            <div id="stateLabel" class="state-label">--</div>
+            <div class="pills"><span id="inlet" class="pill">Inlet</span><span id="outlet" class="pill">Outlet</span></div>
+            <div id="alarmBadge" class="badge badge-ok">No alarm</div>
+            <div id="invalid" class="warn" hidden>Level signal invalid</div>
+            <dl class="facts">
+              <dt>Active setpoint</dt><dd id="actSp">--</dd>
+              <dt>Active drain target</dt><dd id="actDrain">--</dd>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Commands</h2>
+        <div class="row">
+          <button id="bAuto" class="btn btn-primary">Auto</button>
+          <button id="bManual" class="btn">Manual</button>
+          <button id="bStop" class="btn btn-danger">Stop</button>
+          <button id="bResume" class="btn">Resume</button>
+          <button id="bReset" class="btn">Reset</button>
+        </div>
+        <div class="row">
+          <label>Drain to <input id="drainTarget" type="number" step="any" min="0" max="100" value="30"> %</label>
+          <button id="bDrain" class="btn">Drain</button>
+        </div>
+        <h3>Manual valves <small>(only in Manual)</small></h3>
+        <div class="row">
+          <button id="manIn" class="btn">Open inlet</button>
+          <button id="manOut" class="btn">Open outlet</button>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>Operating parameters</h2>
+        <div class="form-grid">
+          <label>Setpoint (%) <input id="fSetpoint" type="number" step="any"></label>
+          <label>Deadband (%) <input id="fDeadband" type="number" step="any"></label>
+          <label>High-high limit (%) <input id="fHighHighLimit" type="number" step="any"></label>
+          <label>Low-low limit (%) <input id="fLowLowLimit" type="number" step="any"></label>
+          <label>Flow timeout (s) <input id="tFlowTimeout" type="number" step="any"></label>
+          <label>Timeout min. change (%) <input id="fTimeoutMinChange" type="number" step="any"></label>
+        </div>
+        <h2>Simulation</h2>
+        <div class="form-grid">
+          <label>Inflow rate (%/s) <input id="fInflowRate" type="number" step="any"></label>
+          <label>Outflow rate (%/s) <input id="fOutflowRate" type="number" step="any"></label>
+          <label>Consumer draw (%/s) <input id="fConsumerDraw" type="number" step="any"></label>
+        </div>
+        <div class="row faults">
+          <label class="check"><input id="bFaultInletStuck" type="checkbox"> Inlet stuck</label>
+          <label class="check"><input id="bFaultOutletStuck" type="checkbox"> Outlet stuck</label>
+          <label class="check"><input id="bFaultSensorFrozen" type="checkbox"> Sensor frozen</label>
+        </div>
+        <div class="row">
+          <button id="apply" class="btn btn-primary">Apply</button>
+          <button id="revert" class="btn">Discard edits</button>
+        </div>
+        <p class="hint">Apply sends the whole configuration. The PLC checks it and reverts an invalid one.</p>
+      </section>
+
+      <section class="panel">
+        <h2>Alarms</h2>
+        <ul id="alarmList" class="alarm-list"></ul>
+        <h3>Last reject reason</h3>
+        <p id="reject" class="reject">none</p>
+      </section>
+    </div>
+  </main>
+  <div id="toast" class="toast"></div>
+  <script src="app.js"></script>
+  <script src="tank.js"></script>
+</body>
+</html>

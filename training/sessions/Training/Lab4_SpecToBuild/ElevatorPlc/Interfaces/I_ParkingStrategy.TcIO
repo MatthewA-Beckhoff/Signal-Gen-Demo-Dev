@@ -1,0 +1,23 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_ParkingStrategy" Id="{e77df11a-fe39-4c7d-980b-577d256c8387}">
+    <Declaration><![CDATA[// Chooses parking floors for idle cars (SPEC §8, ARC-2).
+INTERFACE I_ParkingStrategy
+]]></Declaration>
+    <Method Name="M_Targets" Id="{a44d9b6e-5114-4cee-9ef1-edb1f0550c95}">
+      <Declaration><![CDATA[// Parking floor for every candidate car in aTarget (0 for non-candidates). FALSE if nFloors is out of range.
+METHOD M_Targets : BOOL
+VAR_INPUT
+	nFloors    : INT;                                       // active floor count
+	nPenthouse : INT;                                       // active penthouse floor, 0 = none
+	aCarFloor  : ARRAY[1..GVL_Const.NUM_CARS] OF INT;       // current floor of each car
+	aCandidate : ARRAY[1..GVL_Const.NUM_CARS] OF BOOL;      // car is a parking candidate (PARK-1)
+	aKeep      : ARRAY[1..GVL_Const.NUM_CARS] OF BOOL;      // parking or parked: claims its floor before other candidates
+END_VAR
+VAR_IN_OUT
+	aTarget    : ARRAY[1..GVL_Const.NUM_CARS] OF INT;
+END_VAR
+]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

@@ -1,0 +1,250 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_ZonedSpreadParking" Id="{8a965ca6-70ba-4a5e-ad59-8f0d8f6bc985}" SpecialFunc="None">
+    <Declaration><![CDATA[// Zoned-spread parking (PARK-2/3): one car at the lobby, the others at the middle floor of NUM_CARS - 1 equal zones
+// over floors 2..nFloors, never at the penthouse. Candidates are matched to the free parking floors with minimal
+// total travel by trying every order of the free floors (nSlots! cases, 24 for 4 cars; fine up to about 6 cars).
+// Only candidates are considered: busy or not-yet-idle cars neither occupy nor get a parking floor.
+FUNCTION_BLOCK FB_ZonedSpreadParking IMPLEMENTS I_ParkingStrategy
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="M_IsUsed" Id="{dfcf62ff-e495-464d-be2c-a9d59c04d90e}">
+      <Declaration><![CDATA[// TRUE if any slot of aFloor is nFloor.
+METHOD PRIVATE M_IsUsed : BOOL
+VAR_INPUT
+	nFloor : INT;
+END_VAR
+VAR_IN_OUT
+	aFloor : ARRAY[1..GVL_Const.NUM_CARS] OF INT;
+END_VAR
+VAR
+	i      : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR i := 1 TO GVL_Const.NUM_CARS DO
+	IF aFloor[i] = nFloor THEN
+		M_IsUsed := TRUE;
+	END_IF
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_NextPermutation" Id="{16555bad-08ce-4fc5-bbdb-480a4a8c7d74}">
+      <Declaration><![CDATA[// Rearranges aPerm[1..nCount] into its next lexicographic order (iterative); FALSE after the last one.
+METHOD PRIVATE M_NextPermutation : BOOL
+VAR_INPUT
+	nCount : INT;
+END_VAR
+VAR_IN_OUT
+	aPerm  : ARRAY[1..GVL_Const.NUM_CARS] OF INT;
+END_VAR
+VAR
+	i      : INT;
+	j      : INT;
+	nTmp   : INT;
+	bFound : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// Rightmost i with aPerm[i] < aPerm[i + 1]; none means the order is already the last one
+i := nCount - 1;
+WHILE i >= 1 AND NOT bFound DO
+	IF aPerm[i] < aPerm[i + 1] THEN
+		bFound := TRUE;
+	ELSE
+		i := i - 1;
+	END_IF
+END_WHILE
+IF NOT bFound THEN
+	RETURN;
+END_IF
+
+// Swap with the rightmost larger entry, then reverse the tail
+j := nCount;
+WHILE aPerm[j] <= aPerm[i] DO
+	j := j - 1;
+END_WHILE
+nTmp := aPerm[i];
+aPerm[i] := aPerm[j];
+aPerm[j] := nTmp;
+
+i := i + 1;
+j := nCount;
+WHILE i < j DO
+	nTmp := aPerm[i];
+	aPerm[i] := aPerm[j];
+	aPerm[j] := nTmp;
+	i := i + 1;
+	j := j - 1;
+END_WHILE
+M_NextPermutation := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ParkingFloors" Id="{84314de0-3337-433f-afbd-68524af7ff82}">
+      <Declaration><![CDATA[// The NUM_CARS parking floors for this building (PARK-2/PH-6); floors repeat when nFloors < NUM_CARS. FALSE if nFloors is out of range.
+METHOD M_ParkingFloors : BOOL
+VAR_INPUT
+	nFloors    : INT;
+	nPenthouse : INT;                                       // 0 or > nFloors: no penthouse
+END_VAR
+VAR_IN_OUT
+	aFloor     : ARRAY[1..GVL_Const.NUM_CARS] OF INT;
+END_VAR
+VAR
+	nZones     : INT;
+	nRest      : INT;                                       // floors above the lobby
+	nTry       : INT;
+	nDist      : INT;
+	bFound     : BOOL;
+	i          : INT;
+	k          : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nFloors < GVL_Const.MIN_FLOORS OR nFloors > GVL_Const.MAX_FLOORS THEN
+	RETURN;
+END_IF
+
+// Slot 1 is the lobby; slot k + 1 is the middle floor of zone k when floors 2..nFloors are cut into nZones equal zones:
+// floor = 2 + (2k - 1) * nRest / (2 * nZones), integer division (zone centre rounded half up).
+aFloor[1] := GVL_Const.LOBBY_FLOOR;
+nZones := GVL_Const.NUM_CARS - 1;
+nRest := nFloors - GVL_Const.LOBBY_FLOOR;
+FOR k := 1 TO nZones DO
+	aFloor[k + 1] := GVL_Const.LOBBY_FLOOR + 1 + ((2 * k - 1) * nRest) / (2 * nZones);
+END_FOR
+
+// PH-6: a slot on the penthouse moves to the nearest floor that is not the penthouse and not in use, preferring below;
+// if every other floor is in use, it shares the nearest one.
+IF nPenthouse >= GVL_Const.LOBBY_FLOOR AND nPenthouse <= nFloors THEN
+	FOR i := 1 TO GVL_Const.NUM_CARS DO
+		IF aFloor[i] = nPenthouse THEN
+			bFound := FALSE;
+			FOR nDist := 1 TO nFloors DO
+				IF NOT bFound THEN
+					nTry := nPenthouse - nDist;
+					IF nTry >= GVL_Const.LOBBY_FLOOR AND NOT M_IsUsed(nFloor := nTry, aFloor := aFloor) THEN
+						bFound := TRUE;
+					ELSE
+						nTry := nPenthouse + nDist;
+						bFound := nTry <= nFloors AND NOT M_IsUsed(nFloor := nTry, aFloor := aFloor);
+					END_IF
+				END_IF
+			END_FOR
+			IF NOT bFound THEN
+				IF nPenthouse > GVL_Const.LOBBY_FLOOR THEN
+					nTry := nPenthouse - 1;
+				ELSE
+					nTry := nPenthouse + 1;
+				END_IF
+			END_IF
+			aFloor[i] := nTry;
+		END_IF
+	END_FOR
+END_IF
+M_ParkingFloors := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Targets" Id="{076b355a-feb1-40f1-b2d9-bfe0f3a46a7e}">
+      <Declaration><![CDATA[// Parking floor for every candidate car in aTarget (0 for non-candidates). FALSE if nFloors is out of range.
+METHOD M_Targets : BOOL
+VAR_INPUT
+	nFloors    : INT;                                       // active floor count
+	nPenthouse : INT;                                       // active penthouse floor, 0 = none
+	aCarFloor  : ARRAY[1..GVL_Const.NUM_CARS] OF INT;       // current floor of each car
+	aCandidate : ARRAY[1..GVL_Const.NUM_CARS] OF BOOL;      // car is a parking candidate (PARK-1)
+	aKeep      : ARRAY[1..GVL_Const.NUM_CARS] OF BOOL;      // parking or parked: claims its floor before other candidates
+END_VAR
+VAR_IN_OUT
+	aTarget    : ARRAY[1..GVL_Const.NUM_CARS] OF INT;
+END_VAR
+VAR
+	aPark      : ARRAY[1..GVL_Const.NUM_CARS] OF INT;       // parking floor of each slot
+	aSlotUsed  : ARRAY[1..GVL_Const.NUM_CARS] OF BOOL;
+	aCar       : ARRAY[1..GVL_Const.NUM_CARS] OF INT;       // candidates still to be matched (car index)
+	aSlot      : ARRAY[1..GVL_Const.NUM_CARS] OF INT;       // free slots (slot index)
+	aPerm      : ARRAY[1..GVL_Const.NUM_CARS] OF INT;       // order of the free slots under test
+	aBest      : ARRAY[1..GVL_Const.NUM_CARS] OF INT;
+	nCars      : INT;
+	nSlots     : INT;
+	nCost      : INT;                                       // total travel, floors
+	nBestCost  : INT;
+	bHaveBest  : BOOL;
+	bFound     : BOOL;
+	bMore      : BOOL;
+	bKeepPass  : BOOL;                                      // TRUE: pass for parking/parked cars
+	nPass      : INT;
+	i          : INT;
+	j          : INT;
+	k          : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR i := 1 TO GVL_Const.NUM_CARS DO
+	aTarget[i] := GVL_Const.NO_FLOOR;
+END_FOR
+IF NOT M_ParkingFloors(nFloors := nFloors, nPenthouse := nPenthouse, aFloor := aPark) THEN
+	RETURN;
+END_IF
+
+// PARK-3: a candidate standing on a free parking floor keeps it (never worse for the total travel).
+// Parking or parked cars claim first, so a car that becomes ready later never takes a floor already reserved.
+FOR nPass := 1 TO 2 DO
+	bKeepPass := nPass = 1;
+	FOR i := 1 TO GVL_Const.NUM_CARS DO
+		IF aCandidate[i] AND aKeep[i] = bKeepPass THEN
+			bFound := FALSE;
+			FOR j := 1 TO GVL_Const.NUM_CARS DO
+				IF NOT bFound AND NOT aSlotUsed[j] AND aPark[j] = aCarFloor[i] THEN
+					aSlotUsed[j] := TRUE;
+					aTarget[i] := aPark[j];
+					bFound := TRUE;
+				END_IF
+			END_FOR
+			IF NOT bFound THEN
+				nCars := nCars + 1;
+				aCar[nCars] := i;
+			END_IF
+		END_IF
+	END_FOR
+END_FOR
+
+FOR j := 1 TO GVL_Const.NUM_CARS DO
+	IF NOT aSlotUsed[j] THEN
+		nSlots := nSlots + 1;
+		aSlot[nSlots] := j;
+		aPerm[nSlots] := nSlots;
+	END_IF
+END_FOR
+
+// nCars <= nSlots always holds: every kept car used one slot and there are NUM_CARS of each.
+// Each order of the free slots assigns its first nCars entries to the remaining candidates.
+IF nCars > 0 THEN
+	bMore := TRUE;
+	WHILE bMore DO
+		nCost := 0;
+		FOR k := 1 TO nCars DO
+			nCost := nCost + ABS(aCarFloor[aCar[k]] - aPark[aSlot[aPerm[k]]]);
+		END_FOR
+		IF NOT bHaveBest OR nCost < nBestCost THEN
+			nBestCost := nCost;
+			aBest := aPerm;
+			bHaveBest := TRUE;
+		END_IF
+		bMore := M_NextPermutation(nCount := nSlots, aPerm := aPerm);
+	END_WHILE
+	FOR k := 1 TO nCars DO
+		aTarget[aCar[k]] := aPark[aSlot[aBest[k]]];
+	END_FOR
+END_IF
+M_Targets := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

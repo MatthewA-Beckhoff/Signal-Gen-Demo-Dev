@@ -1,0 +1,17 @@
+{
+  "name": "tank-gateway",
+  "version": "1.0.0",
+  "private": true,
+  "description": "ADS-to-WebSocket gateway and static web server for the tank filling control system",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "test": "node --test \"test/*.test.js\""
+  },
+  "dependencies": {
+    "ads-client": "^2.2.0",
+    "ws": "^8.18.0"
+  }
+}

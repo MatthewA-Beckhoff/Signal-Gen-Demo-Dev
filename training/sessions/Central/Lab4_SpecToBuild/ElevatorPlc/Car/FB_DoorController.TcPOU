@@ -1,0 +1,229 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_DoorController" Id="{1b3aa997-0d5e-41f6-b31b-f00bc89142bd}" SpecialFunc="None">
+    <Declaration><![CDATA[// Decides when a car's doors move (SPEC §6): open, dwell, close; Door Open / Door Close, light curtain and nudging.
+// Commands the injected I_Door. The car decides whether a stop is served and when door inputs count.
+FUNCTION_BLOCK FB_DoorController
+VAR_INPUT
+	fDt           : LREAL;		// s sim time of this cycle
+	bCanOpen      : BOOL;		// car stopped and level at a floor
+	bInputsActive : BOOL;		// car standing at a floor: door buttons and curtain count (ignored while moving)
+	bOpenPressed  : BOOL;		// Door Open, rising edge
+	bOpenHeld     : BOOL;		// Door Open, down (tap or hold)
+	bClosePressed : BOOL;		// Door Close, rising edge
+	bHoldOpen     : BOOL;		// out of service: open and stay open, no dwell, no nudging, Door Close ignored
+END_VAR
+VAR_OUTPUT
+	eState        : E_DoorState;
+	bBuzzer       : BOOL;		// nudging buzzer
+	fHeldOpenTime : LREAL;		// s since the first dwell at this stop expired, until closed and locked
+	bObstructed   : BOOL;		// light curtain interrupted (as seen by the controller)
+END_VAR
+VAR
+	itfDoor       : I_Door;
+	fDwell        : LREAL;		// s dwell of this stop
+	fDwellElapsed : LREAL;		// s since the dwell (re)started
+	fOpenElapsed  : LREAL;		// s fully open in this opening (Door Close minimum open time)
+	fStopElapsed  : LREAL;		// s since first fully open at this stop; never restarted by reopenings
+	bFirstOpen    : BOOL;		// fully open at least once at this stop
+	bCloseRequest : BOOL;		// Door Close pressed, closing once the minimum open time has passed
+	bOpenReq      : BOOL;
+	bHold         : BOOL;
+	bHoldOpenPrev : BOOL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF itfDoor = 0 THEN
+	RETURN;
+END_IF
+
+bObstructed := itfDoor.Obstructed;
+
+// Door inputs count only while the car stands at a floor, and not at all while nudging.
+bOpenReq := bInputsActive AND bCanOpen AND eState <> E_DoorState.Nudging AND (bOpenPressed OR bOpenHeld OR bObstructed);
+bHold := bInputsActive AND eState <> E_DoorState.Nudging AND (bOpenHeld OR bObstructed);
+IF bOpenReq OR bHold OR bHoldOpen THEN
+	bCloseRequest := FALSE;		// Door Open, an obstruction or out of service cancels an early Door Close
+ELSIF bInputsActive AND bClosePressed AND (eState = E_DoorState.Opening OR eState = E_DoorState.Open) THEN
+	bCloseRequest := TRUE;
+END_IF
+
+IF bHoldOpen THEN
+	// Out of service: no dwell, no held-open time, no nudging.
+	fHeldOpenTime := 0;
+	fStopElapsed := 0;
+	fDwellElapsed := 0;
+	IF bCanOpen AND (eState = E_DoorState.Closed OR eState = E_DoorState.Closing) THEN
+		Begin(GVL_Param.fDWELL_CAR);
+	END_IF
+ELSIF bHoldOpenPrev AND eState = E_DoorState.Open AND NOT bHold THEN
+	fDwellElapsed := fDwell;		// key off: close now (Door Open and obstruction still count)
+END_IF
+bHoldOpenPrev := bHoldOpen;
+
+// Held-open time runs from the first dwell expiry at this stop until closed and locked (open point 2).
+IF bFirstOpen AND NOT bHoldOpen THEN
+	fStopElapsed := fStopElapsed + fDt;
+	IF fStopElapsed >= fDwell - GVL_Param.fTIME_EPS AND fHeldOpenTime = 0 THEN
+		fHeldOpenTime := fDt;		// expiry starts the count; it can't be restarted by taps or reopenings
+	ELSIF fHeldOpenTime > 0 THEN
+		fHeldOpenTime := fHeldOpenTime + fDt;
+	END_IF
+END_IF
+
+IF fHeldOpenTime >= GVL_Param.fNUDGE_DELAY - GVL_Param.fTIME_EPS
+	AND (eState = E_DoorState.Opening OR eState = E_DoorState.Open OR eState = E_DoorState.Closing) THEN
+	eState := E_DoorState.Nudging;
+	bCloseRequest := FALSE;
+END_IF
+
+CASE eState OF
+E_DoorState.Closed:
+	IF bOpenPressed AND bInputsActive AND bCanOpen THEN
+		Begin(GVL_Param.fDWELL_CAR);
+	END_IF
+
+E_DoorState.Opening:
+	itfDoor.Open();
+	IF itfDoor.FullyOpen THEN
+		eState := E_DoorState.Open;
+		fDwellElapsed := 0;
+		fOpenElapsed := 0;
+		bFirstOpen := TRUE;
+	END_IF
+
+E_DoorState.Open:
+	itfDoor.Open();
+	fOpenElapsed := fOpenElapsed + fDt;
+	IF bOpenPressed OR bHold OR bHoldOpen THEN
+		fDwellElapsed := 0;			// a tap restarts the dwell, a hold or an obstruction keeps it at 0
+	ELSE
+		fDwellElapsed := fDwellElapsed + fDt;
+	END_IF
+	IF NOT bHold AND NOT bHoldOpen AND (fDwellElapsed >= fDwell - GVL_Param.fTIME_EPS
+		OR (bCloseRequest AND fOpenElapsed >= GVL_Param.fMIN_OPEN_TIME - GVL_Param.fTIME_EPS)) THEN
+		eState := E_DoorState.Closing;
+		bCloseRequest := FALSE;
+		itfDoor.Close();
+	END_IF
+
+E_DoorState.Closing:
+	IF bOpenReq THEN
+		eState := E_DoorState.Opening;		// reverse at once; the dwell starts again when fully open
+		itfDoor.Open();
+	ELSE
+		itfDoor.Close();
+		IF itfDoor.ClosedLocked THEN
+			Finish();
+		END_IF
+	END_IF
+
+E_DoorState.Nudging:
+	itfDoor.Nudge();
+	bBuzzer := TRUE;
+	IF itfDoor.ClosedLocked THEN
+		Finish();
+	END_IF
+END_CASE
+]]></ST>
+    </Implementation>
+    <Method Name="Begin" Id="{53733719-ba83-48f9-ae56-5f03042da0d3}">
+      <Declaration><![CDATA[// Opens (or reopens) the doors for a stop; within a running stop the longer dwell is kept.
+METHOD PRIVATE Begin
+VAR_INPUT
+	fDwell : LREAL;		// s
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF eState = E_DoorState.Closed THEN
+	THIS^.fDwell := fDwell;		// a new stop
+	fStopElapsed := 0;
+	bFirstOpen := FALSE;
+	fHeldOpenTime := 0;
+	bCloseRequest := FALSE;
+ELSE
+	THIS^.fDwell := MAX(THIS^.fDwell, fDwell);
+END_IF
+
+CASE eState OF
+E_DoorState.Closed, E_DoorState.Closing:
+	eState := E_DoorState.Opening;
+	itfDoor.Open();
+E_DoorState.Open:
+	fDwellElapsed := 0;
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Finish" Id="{726fecde-5dc5-4838-8f1f-8300408962c2}">
+      <Declaration><![CDATA[// Doors closed and locked: the stop is over.
+METHOD PRIVATE Finish
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[eState := E_DoorState.Closed;
+bBuzzer := FALSE;
+fHeldOpenTime := 0;
+fStopElapsed := 0;
+bFirstOpen := FALSE;
+bCloseRequest := FALSE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Inject" Id="{b939de79-5181-4bc4-b18c-77607b8c73c3}">
+      <Declaration><![CDATA[// Sets the door operator this controller commands.
+METHOD Inject
+VAR_INPUT
+	itfDoor : I_Door;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[THIS^.itfDoor := itfDoor;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="RemainingTime" Id="{428b266e-ae45-48d6-abe0-64c898b55c71}">
+      <Declaration><![CDATA[// Estimated s until the doors are closed and locked again (dispatcher cost).
+METHOD RemainingTime : LREAL
+VAR
+	fOpenShare : LREAL;		// 0..1 of full opening
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF itfDoor = 0 THEN
+	RETURN;
+END_IF
+fOpenShare := itfDoor.Position / GVL_Param.fDOOR_FULL_POS;
+CASE eState OF
+E_DoorState.Opening:
+	RemainingTime := (1 - fOpenShare) * GVL_Param.fDOOR_OPEN_TIME + fDwell + GVL_Param.fDOOR_CLOSE_TIME;
+E_DoorState.Open:
+	RemainingTime := MAX(0, fDwell - fDwellElapsed) + GVL_Param.fDOOR_CLOSE_TIME;
+E_DoorState.Closing:
+	RemainingTime := fOpenShare * GVL_Param.fDOOR_CLOSE_TIME;
+E_DoorState.Nudging:
+	RemainingTime := fOpenShare * GVL_Param.fDOOR_CLOSE_TIME / GVL_Param.fNUDGE_SPEED_FACTOR;
+ELSE
+	RemainingTime := 0;
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="StartCycle" Id="{e979e871-5561-4025-ba4d-00d3149e67b3}">
+      <Declaration><![CDATA[// Serves the stop: opens the doors, reopens them while closing, or restarts the dwell while open.
+// Within a running cycle the longer dwell is kept. Returns FALSE if refused (car not level, or nudging).
+METHOD StartCycle : BOOL
+VAR_INPUT
+	fDwell : LREAL;		// s
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF itfDoor = 0 OR NOT bCanOpen OR eState = E_DoorState.Nudging THEN
+	RETURN;
+END_IF
+Begin(fDwell);
+StartCycle := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,19 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_ToTankMode" Id="{37722deb-5b1b-4a37-ba8e-4e7ad17ae3c9}" SpecialFunc="None">
+    <Declaration><![CDATA[// Mode from its INT value (requests carry INT); unknown values give Off.
+FUNCTION F_ToTankMode : E_TankMode
+VAR_INPUT
+	nMode : INT;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF nMode = TO_INT(E_TankMode.Manual) THEN
+	F_ToTankMode := E_TankMode.Manual;
+ELSIF nMode = TO_INT(E_TankMode.Auto) THEN
+	F_ToTankMode := E_TankMode.Auto;
+ELSE
+	F_ToTankMode := E_TankMode.Off;
+END_IF]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

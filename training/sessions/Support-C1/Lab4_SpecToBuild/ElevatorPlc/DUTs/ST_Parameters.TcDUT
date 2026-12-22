@@ -1,0 +1,39 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_Parameters" Id="{ea906d50-dd39-4743-9e93-4d44c76fa819}">
+    <Declaration><![CDATA[// Adjustable settings with the defaults of SPEC 2 to 8. Allowed ranges: FB_ParameterStore.
+TYPE ST_Parameters :
+STRUCT
+	// Building and drive
+	fFloorHeight      : LREAL := 3.2;    // m
+	fTopSpeed         : LREAL := 2.5;    // m/s
+	fAcceleration     : LREAL := 1.0;    // m/s2
+	fRecoverySpeed    : LREAL := 0.5;    // m/s, trip after a fault reset
+	fRatedLoad        : LREAL := 1150.0; // kg
+	// Doors
+	fDoorOpenTime     : LREAL := 2.5;    // s
+	fDoorCloseTime    : LREAL := 3.0;    // s
+	fMinOpenCar       : LREAL := 3.0;    // s fully open, ADA 407.3.5
+	fMinNotifyHall    : LREAL := 6.6;    // s from arrival signal to closing, ADA 407.3.4
+	fWaitCar          : LREAL := 5.0;    // s fully open
+	fWaitHall         : LREAL := 9.0;    // s from arrival signal
+	fNudgeDelay       : LREAL := 20.0;   // s of obstruction, ADA 407.3.3.3
+	fNudgeSpeed       : LREAL := 0.4;    // share of normal door speed
+	fCreakySpeed      : LREAL := 0.6;    // share of normal door speed, floor 13
+	// Dispatch and parking
+	fReassignMargin   : LREAL := 5.0;    // s
+	fBypassLoad       : LREAL := 0.8;    // share of rated load
+	fIdleTime         : LREAL := 10.0;   // s without calls
+	fWeightLobby      : LREAL := 5.0;
+	fWeightPool       : LREAL := 3.0;
+	fWeightOther      : LREAL := 1.0;
+	// Access
+	fCredentialTime   : LREAL := 10.0;   // s
+	fPoolOpens        : LREAL := 21600;  // s of day, 06:00
+	fPoolCloses       : LREAL := 79200;  // s of day, 22:00
+	// Simulation
+	fPassengerMass    : LREAL := 75.0;   // kg
+END_STRUCT
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

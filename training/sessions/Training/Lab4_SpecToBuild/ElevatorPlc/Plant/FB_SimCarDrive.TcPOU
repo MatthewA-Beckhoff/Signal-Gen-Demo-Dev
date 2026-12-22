@@ -1,0 +1,79 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SimCarDrive" Id="{84ac1fe1-a723-4fb4-a134-67cd9b280be7}" SpecialFunc="None">
+    <Declaration><![CDATA[// Simulated car drive: follows the position/velocity setpoint exactly. Acceleration is the velocity change per
+// cycle (finite difference), which is the value the g-limit supervisor checks.
+FUNCTION_BLOCK FB_SimCarDrive IMPLEMENTS I_CarDrive
+VAR_INPUT
+	fDt     : LREAL;      // s
+END_VAR
+VAR
+	fPosSet : LREAL;
+	fVelSet : LREAL;
+	fPos    : LREAL;
+	fVel    : LREAL;
+	fAcc    : LREAL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF fDt > 0 THEN
+	fAcc := (fVelSet - fVel) / fDt;
+END_IF
+fVel := fVelSet;
+fPos := fPosSet;
+]]></ST>
+    </Implementation>
+    <Property Name="Acceleration" Id="{5217d2d8-aa54-41e5-90c1-cfcf35166856}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Acceleration : LREAL]]></Declaration>
+      <Get Name="Get" Id="{c98d076e-3f2b-4c2d-b0e9-e6e46d7dfb49}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Acceleration := fAcc;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="M_SetSetpoint" Id="{a80eb84e-cf33-453d-9630-d83c43b748ff}">
+      <Declaration><![CDATA[// Commands the setpoint for this cycle; the FB body applies it.
+METHOD M_SetSetpoint : BOOL
+VAR_INPUT
+	fPos : LREAL;
+	fVel : LREAL;
+	fAcc : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fPosSet := fPos;
+fVelSet := fVel;
+M_SetSetpoint := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="Position" Id="{3e23efb3-6c2a-410f-805f-876959d6e993}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Position : LREAL]]></Declaration>
+      <Get Name="Get" Id="{b7e008c8-8681-481c-a7c8-3ddcb8494726}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Position := fPos;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="Velocity" Id="{f334d747-4797-41ec-8362-e26444f86f3f}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Velocity : LREAL]]></Declaration>
+      <Get Name="Get" Id="{f57c67cb-10f5-476d-99df-e08db0cebdf9}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Velocity := fVel;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+  </POU>
+</TcPlcObject>

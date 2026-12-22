@@ -1,0 +1,54 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_BuildingClock" Id="{dacfcf3c-56fb-457c-a408-d08bf7c4fd40}" SpecialFunc="None">
+    <Declaration><![CDATA[// Simulated time of day. Can be set, paused and sped up; affects only opening hours. Call once per cycle.
+FUNCTION_BLOCK FB_BuildingClock IMPLEMENTS I_Clock
+VAR_INPUT
+	fCycle   : LREAL;        // s
+	bPaused  : BOOL;
+	fSpeed   : LREAL := 1;   // 1 = real time
+END_VAR
+VAR_OUTPUT
+	fActiveSpeed : LREAL := 1;
+END_VAR
+VAR
+	fSeconds : LREAL := 43200; // s of day, starts at noon
+END_VAR
+VAR CONSTANT
+	fMaxSpeed : LREAL := 3600;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[fActiveSpeed := LIMIT(1, fSpeed, fMaxSpeed);
+IF NOT bPaused THEN
+	fSeconds := fSeconds + fCycle * fActiveSpeed;
+	IF fSeconds >= GVL_Const.fSecondsPerDay THEN
+		fSeconds := fSeconds - GVL_Const.fSecondsPerDay;
+	END_IF
+END_IF]]></ST>
+    </Implementation>
+    <Method Name="M_Set" Id="{2659fa2d-1670-4994-8fbd-a3067d0228b7}">
+      <Declaration><![CDATA[// Sets the time of day. FALSE: not a valid time.
+METHOD M_Set : BOOL
+VAR_INPUT
+	fNewTime : LREAL; // s of day
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_Set := fNewTime >= 0 AND fNewTime < GVL_Const.fSecondsPerDay;
+IF M_Set THEN
+	fSeconds := fNewTime;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="SecondsOfDay" Id="{dedec939-5de6-441b-8752-f5d2cbcfa45d}">
+      <Declaration><![CDATA[PROPERTY PUBLIC SecondsOfDay : LREAL]]></Declaration>
+      <Get Name="Get" Id="{d94cbcd2-b004-40ae-b694-99e326cc2979}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[SecondsOfDay := fSeconds;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+  </POU>
+</TcPlcObject>

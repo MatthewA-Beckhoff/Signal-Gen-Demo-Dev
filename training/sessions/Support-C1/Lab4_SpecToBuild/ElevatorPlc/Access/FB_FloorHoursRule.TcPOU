@@ -1,0 +1,69 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_FloorHoursRule" Id="{c2335585-e763-4629-9a18-0ff69d389db9}" SpecialFunc="None">
+    <Declaration><![CDATA[// Floor 2 opening hours: the car button is refused while the floor is closed. Call once per cycle.
+FUNCTION_BLOCK FB_FloorHoursRule IMPLEMENTS I_AccessRule
+VAR_INPUT
+	fOpens   : LREAL; // s of day
+	fCloses  : LREAL; // s of day; earlier than fOpens = open past midnight, equal = always open
+END_VAR
+VAR_OUTPUT
+	bOpen    : BOOL;
+END_VAR
+VAR
+	itfClock : I_Clock;
+	fNow     : LREAL;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF itfClock = 0 THEN
+	bOpen := FALSE;
+	RETURN;
+END_IF
+
+fNow := itfClock.SecondsOfDay;
+IF fOpens < fCloses THEN
+	bOpen := fNow >= fOpens AND fNow < fCloses;
+ELSIF fOpens > fCloses THEN
+	bOpen := fNow >= fOpens OR fNow < fCloses;
+ELSE
+	bOpen := TRUE;
+END_IF]]></ST>
+    </Implementation>
+    <Method Name="M_Accepted" Id="{452af8eb-6486-4ac8-b691-b77d528fa15f}">
+      <Declaration><![CDATA[// Nothing to use up: opening hours are no one-time permission.
+METHOD M_Accepted
+VAR_INPUT
+	nCar   : INT;
+	nFloor : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Configure" Id="{18f740c6-80af-427d-8735-be6d4fd86a78}">
+      <Declaration><![CDATA[// Connects the building clock.
+METHOD M_Configure : BOOL
+VAR_INPUT
+	itfBuildingClock : I_Clock;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[itfClock := itfBuildingClock;
+M_Configure := itfClock <> 0;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_IsAllowed" Id="{9f7f2dbf-2762-4687-bdc6-d9e4a54252e6}">
+      <Declaration><![CDATA[// May this car accept a call to this floor now? None = allowed. No side effects.
+METHOD M_IsAllowed : E_Refusal
+VAR_INPUT
+	nCar   : INT;
+	nFloor : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_IsAllowed := E_Refusal.None;
+IF nFloor = GVL_Const.nPool AND NOT bOpen THEN
+	M_IsAllowed := E_Refusal.FloorClosed;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

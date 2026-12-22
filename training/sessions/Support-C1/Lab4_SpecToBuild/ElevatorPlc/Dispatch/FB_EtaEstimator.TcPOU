@@ -1,0 +1,160 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_EtaEstimator" Id="{ca8a88f7-bdb0-4281-b88c-7d8a89c92dcf}" SpecialFunc="None">
+    <Declaration><![CDATA[// Estimates when a car would arrive for a hall call, by walking through its planned stops. No side effects.
+FUNCTION_BLOCK FB_EtaEstimator
+VAR
+	refParams : REFERENCE TO ST_Parameters;
+	itfTheme  : I_DoorTheme; // optional
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[;]]></ST>
+    </Implementation>
+    <Method Name="M_Configure" Id="{7c04e9e1-d7ce-402c-bb5c-9ed649bb749f}">
+      <Declaration><![CDATA[// Connects settings and the door speed of each floor.
+METHOD M_Configure : BOOL
+VAR_INPUT
+	refSettings  : REFERENCE TO ST_Parameters;
+	itfDoorTheme : I_DoorTheme; // optional
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[refParams REF= refSettings;
+itfTheme := itfDoorTheme;
+M_Configure := __ISVALIDREF(refParams);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Estimate" Id="{b3bcc010-58d7-49f2-ac0a-f89685921f22}">
+      <Declaration><![CDATA[// Seconds until the car arrives at nGoal to serve eGoal, with all its other stops on the way.
+METHOD M_Estimate : LREAL
+VAR_IN_OUT
+	stCar : ST_CarSnapshot;
+END_VAR
+VAR_INPUT
+	nGoal : INT;
+	eGoal : E_Direction;
+END_VAR
+VAR
+	stCalls : ST_CallSet;
+	eDir    : E_Direction;
+	nHere   : INT;
+	nNext   : INT;
+	fFactor : LREAL;
+	fOpen   : LREAL;
+	fClose  : LREAL;
+	bHall   : BOOL;
+	bCar    : BOOL;
+	bTurn   : BOOL;
+	n       : INT;
+END_VAR
+VAR CONSTANT
+	nMaxSteps : INT := 100; // more than any possible tour needs
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_Estimate := 0;
+IF NOT __ISVALIDREF(refParams) THEN
+	RETURN;
+END_IF
+
+stCalls := stCar.stCalls;
+IF eGoal = E_Direction.Up THEN
+	stCalls.abUp[nGoal] := TRUE;
+ELSE
+	stCalls.abDown[nGoal] := TRUE;
+END_IF
+eDir := stCar.eDirection;
+nHere := stCar.nFloor;
+
+IF stCar.bMoving THEN
+	// Finish the trip in progress. Without a stop ahead, the car stops at the next possible floor.
+	nHere := F_NextStop(stCalls, eDir, stCar.nFirstFloor);
+	IF nHere = 0 THEN
+		nHere := stCar.nFirstFloor;
+	END_IF
+	M_Estimate := F_TravelTime(ABS((nHere - 1) * refParams.fFloorHeight - stCar.fPosition), stCar.fSpeed, refParams.fTopSpeed, refParams.fAcceleration);
+ELSIF NOT stCar.bDoorsClosed THEN
+	// Finish the stop in progress.
+	IF nGoal = nHere AND (eDir = E_Direction.None OR eDir = eGoal) THEN
+		RETURN; // the doors are open for this call
+	END_IF
+	IF stCar.bDoorsBlocked THEN
+		M_Estimate := GVL_Const.fBlockedPenalty;
+	END_IF
+	bTurn := NOT stCar.bDoorsClosing
+		AND ((eDir = E_Direction.Up AND stCalls.abDown[nHere] AND F_NextStop(stCalls, E_Direction.Up, nHere + 1) = 0)
+		OR (eDir = E_Direction.Down AND stCalls.abUp[nHere] AND F_NextStop(stCalls, E_Direction.Down, nHere - 1) = 0));
+	IF bTurn THEN
+		// The car signals again for the other direction and the wait restarts with open doors.
+		M_Estimate := M_Estimate + stCar.fWaitLeft;
+		IF nGoal = nHere THEN
+			RETURN;
+		END_IF
+		IF eDir = E_Direction.Up THEN
+			eDir := E_Direction.Down;
+			stCalls.abDown[nHere] := FALSE;
+		ELSE
+			eDir := E_Direction.Up;
+			stCalls.abUp[nHere] := FALSE;
+		END_IF
+		M_Estimate := M_Estimate + refParams.fWaitHall + stCar.fTimeToClosed - stCar.fWaitLeft;
+	ELSE
+		M_Estimate := M_Estimate + stCar.fTimeToClosed;
+	END_IF
+END_IF
+
+FOR n := 1 TO nMaxSteps DO
+	// The car stands at nHere with closed doors: does it stop here?
+	eDir := F_DirectionAt(stCalls, nHere, eDir);
+	bHall := (eDir = E_Direction.Up AND stCalls.abUp[nHere]) OR (eDir = E_Direction.Down AND stCalls.abDown[nHere]);
+	bCar := stCalls.abCar[nHere];
+
+	IF bHall OR bCar THEN
+		IF nHere = nGoal AND eDir = eGoal THEN
+			RETURN;
+		END_IF
+		fFactor := 1;
+		IF itfTheme <> 0 THEN
+			fFactor := itfTheme.M_SpeedFactor(nHere);
+		END_IF
+		fOpen := refParams.fDoorOpenTime / fFactor;
+		fClose := refParams.fDoorCloseTime / fFactor;
+		M_Estimate := M_Estimate + fOpen + SEL(bCar, refParams.fMinOpenCar, refParams.fWaitCar);
+		IF bHall THEN
+			M_Estimate := M_Estimate + MAX(0, refParams.fWaitHall - fOpen - SEL(bCar, refParams.fMinOpenCar, refParams.fWaitCar));
+		END_IF
+
+		stCalls.abCar[nHere] := FALSE;
+		IF eDir = E_Direction.Up THEN
+			stCalls.abUp[nHere] := FALSE;
+			bTurn := stCalls.abDown[nHere] AND F_NextStop(stCalls, E_Direction.Up, nHere + 1) = 0;
+		ELSIF eDir = E_Direction.Down THEN
+			stCalls.abDown[nHere] := FALSE;
+			bTurn := stCalls.abUp[nHere] AND F_NextStop(stCalls, E_Direction.Down, nHere - 1) = 0;
+		ELSE
+			bTurn := FALSE;
+		END_IF
+		IF bTurn THEN
+			eDir := SEL(eDir = E_Direction.Up, E_Direction.Up, E_Direction.Down);
+			IF nHere = nGoal THEN
+				RETURN;
+			END_IF
+			stCalls.abUp[nHere] := FALSE;
+			stCalls.abDown[nHere] := FALSE;
+			M_Estimate := M_Estimate + refParams.fWaitHall;
+		END_IF
+		M_Estimate := M_Estimate + fClose;
+	ELSE
+		IF eDir = E_Direction.None THEN
+			RETURN;
+		END_IF
+		nNext := F_NextStop(stCalls, eDir, nHere + SEL(eDir = E_Direction.Up, -1, 1));
+		IF nNext = 0 THEN
+			RETURN;
+		END_IF
+		M_Estimate := M_Estimate + F_TravelTime(ABS(nNext - nHere) * refParams.fFloorHeight, 0, refParams.fTopSpeed, refParams.fAcceleration);
+		nHere := nNext;
+	END_IF
+END_FOR]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

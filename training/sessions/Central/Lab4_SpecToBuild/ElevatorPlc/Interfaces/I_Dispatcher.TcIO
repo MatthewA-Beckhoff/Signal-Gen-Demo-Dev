@@ -1,0 +1,24 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_Dispatcher" Id="{a4b9973e-dcfe-43a0-85d2-ed5bf37bf1c0}">
+    <Declaration><![CDATA[INTERFACE I_Dispatcher
+]]></Declaration>
+    <Method Name="Dispatch" Id="{4cf65607-8838-431c-8bd3-d29288fda4a9}">
+      <Declaration><![CDATA[// Takes hall calls back from unavailable cars, then assigns every unassigned registered call.
+METHOD Dispatch
+VAR_INPUT
+	itfHallCalls : I_HallCalls;
+END_VAR
+]]></Declaration>
+    </Method>
+    <Method Name="SetCar" Id="{9151cda6-918b-42c9-b864-a50cea3ee268}">
+      <Declaration><![CDATA[// Wires the read-only view of one car.
+METHOD SetCar
+VAR_INPUT
+	nCar   : INT;
+	itfCar : I_CarStatus;
+END_VAR
+]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

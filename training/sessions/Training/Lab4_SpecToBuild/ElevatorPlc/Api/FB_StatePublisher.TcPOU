@@ -1,0 +1,39 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_StatePublisher" Id="{3d72ea49-c3e4-4aff-8e04-308e36ae6604}" SpecialFunc="None">
+    <Declaration><![CDATA[// Publishes the system state for Node in GVL_Api.stState (ARC-7).
+FUNCTION_BLOCK FB_StatePublisher
+VAR_INPUT
+	fDt             : LREAL;
+	nConfigRevision : UDINT;
+	fAccelLimit     : LREAL;
+	aStatus         : ARRAY[1..GVL_Const.NUM_CARS] OF I_CarStatus;   // wired once by MAIN
+	aTrip           : ARRAY[1..GVL_Const.NUM_CARS] OF ST_TripRecord;
+END_VAR
+VAR
+	i               : INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[GVL_Api.stState.nHeartbeat := GVL_Api.stState.nHeartbeat + 1;
+GVL_Api.stState.nConfigRevision := nConfigRevision;
+GVL_Api.stState.fCycleTime := fDt;
+GVL_Api.stState.nFloorsActive := GVL_Param.nFloorsApplied;
+GVL_Api.stState.fFloorHeightActive := GVL_Param.fFloorHeightApplied;
+IF GVL_Param.nPenthouseApplied >= GVL_Const.LOBBY_FLOOR AND GVL_Param.nPenthouseApplied <= GVL_Param.nFloorsApplied THEN
+	GVL_Api.stState.nPenthouseActive := GVL_Param.nPenthouseApplied;
+ELSE
+	GVL_Api.stState.nPenthouseActive := GVL_Const.NO_FLOOR;
+END_IF
+GVL_Api.stState.stDiag.fActiveAccelLimit := fAccelLimit;
+
+FOR i := 1 TO GVL_Const.NUM_CARS DO
+	IF aStatus[i] <> 0 THEN
+		aStatus[i].M_FillState(stCar := GVL_Api.stState.aCar[i]);
+	END_IF
+	GVL_Api.stState.aCar[i].stLastTrip := aTrip[i];
+END_FOR
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

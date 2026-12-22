@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_TrafficCommands" Id="{675350bc-5585-4fab-bf22-6f51e4846bfb}">
+    <Declaration><![CDATA[// Written by the HMI or ADS. BOOL and numeric only (ads-mcp can't write enums). Pulses are reset by the PLC.
+TYPE ST_TrafficCommands :
+STRUCT
+	fSpeedFactor : LREAL := 1.0;
+	bFlash : BOOL;	// switch: manual flash (SPEC 6.3)
+	bReset : BOOL;	// pulse: reset a latched monitor fault
+	bRestoreDefaults : BOOL;	// pulse: timing back to the defaults
+	stInject : ST_InjectCommands;
+	bSimulator : BOOL;	// switch: traffic simulator (SPEC 8)
+	aSimRate : ARRAY[1..GVL_Param.nSIM_GROUPS] OF LREAL := GVL_Param.aSIM_RATE_DEFAULT;	// calls/min per input: E-W through, lefts, peds
+	bResetStats : BOOL;	// pulse: reset the statistics
+	bRunSelfTest : BOOL;	// pulse: start the self-test (SPEC 12.2), only accepted in Normal mode
+	bAbortSelfTest : BOOL;	// pulse: abort the running self-test
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

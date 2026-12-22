@@ -1,0 +1,36 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_TravelTime" Id="{04b356ac-b5bd-4ae3-a627-e9a5edb7362a}" SpecialFunc="None">
+    <Declaration><![CDATA[// Time to cover a distance and stop, starting at a given speed (trapezoidal profile).
+FUNCTION F_TravelTime : LREAL
+VAR_INPUT
+	fDistance     : LREAL; // m, >= 0
+	fStartSpeed   : LREAL; // m/s, >= 0
+	fTopSpeed     : LREAL; // m/s
+	fAcceleration : LREAL; // m/s2
+END_VAR
+VAR
+	fTop  : LREAL;
+	fPeak : LREAL;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF fAcceleration <= 0 OR fTopSpeed <= 0 OR fDistance < 0 THEN
+	F_TravelTime := 0;
+	RETURN;
+END_IF
+
+fTop := MAX(fTopSpeed, fStartSpeed);
+fPeak := SQRT(fAcceleration * fDistance + fStartSpeed * fStartSpeed / 2);
+IF fPeak < fStartSpeed THEN
+	fPeak := fStartSpeed; // target within the stopping distance: braking only
+END_IF
+
+IF fPeak <= fTop THEN
+	F_TravelTime := (2 * fPeak - fStartSpeed) / fAcceleration;
+ELSE
+	F_TravelTime := (2 * fTop - fStartSpeed) / fAcceleration
+		+ (fDistance - (2 * fTop * fTop - fStartSpeed * fStartSpeed) / (2 * fAcceleration)) / fTop;
+END_IF]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

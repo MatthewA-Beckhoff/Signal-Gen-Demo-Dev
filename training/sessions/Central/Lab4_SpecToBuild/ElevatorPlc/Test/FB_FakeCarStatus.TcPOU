@@ -1,0 +1,248 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_FakeCarStatus" Id="{243cd106-b844-441a-8087-1f182722bd23}" SpecialFunc="None">
+    <Declaration><![CDATA[// Test only: an I_CarStatus with forced values. Feeds a second safety monitor so every check can be made to fire
+// without touching control code (Liskov: the monitor works with any I_CarStatus).
+FUNCTION_BLOCK FB_FakeCarStatus IMPLEMENTS I_CarStatus
+VAR_INPUT
+	nFloor             : INT := 1;
+	fPosition          : LREAL;
+	fVelocity          : LREAL;
+	bDoorsClosedLocked : BOOL := TRUE;
+	bLevel             : BOOL := TRUE;
+	eDoorState         : E_DoorState;
+	fDoorPosition      : LREAL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Property Name="AnnouncedDirection" Id="{61b04998-05f9-4c0c-be05-e7cc1c673132}">
+      <Declaration><![CDATA[PROPERTY PUBLIC AnnouncedDirection : E_Direction]]></Declaration>
+      <Get Name="Get" Id="{fdb84cf2-46a2-4972-bb76-9454ebd0f8da}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[AnnouncedDirection := E_Direction.None;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="Available" Id="{422a58af-a84c-44c7-852f-b0f2f44f3306}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Available : BOOL]]></Declaration>
+      <Get Name="Get" Id="{bf0240f9-4d60-440b-9abf-1d7ee51e9c91}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Available := TRUE;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="Buzzer" Id="{a5a14ecd-6940-4863-af9b-7d197151a85e}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Buzzer : BOOL]]></Declaration>
+      <Get Name="Get" Id="{588850b4-bf49-45c6-a95e-1f0affe04997}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Buzzer := FALSE;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="CarCall" Id="{a1be0b63-28e8-4b70-b7a1-1da1a30fc599}">
+      <Declaration><![CDATA[METHOD CarCall : BOOL
+VAR_INPUT
+	nFloor : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CarCall := FALSE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="CommittedStops" Id="{cc815925-e408-4dfa-ad68-38dbf5ffa0a5}">
+      <Declaration><![CDATA[PROPERTY PUBLIC CommittedStops : INT]]></Declaration>
+      <Get Name="Get" Id="{0123b5e7-942f-4f36-8309-ea9263638b88}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[CommittedStops := 0;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="Direction" Id="{42ccac73-fc62-4488-977f-bd331326ff16}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Direction : E_Direction]]></Declaration>
+      <Get Name="Get" Id="{c4c5daca-68c7-4316-bfb8-3399c742509a}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Direction := E_Direction.None;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="DoorPosition" Id="{9e49a5e7-946c-4b69-9d24-9d9c746a77eb}">
+      <Declaration><![CDATA[PROPERTY PUBLIC DoorPosition : LREAL]]></Declaration>
+      <Get Name="Get" Id="{5dff9f1e-9039-4a9b-8c2c-40d7a6998528}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[DoorPosition := fDoorPosition;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="DoorsClosedLocked" Id="{93ca6812-363e-498b-9b73-50d005eb44fe}">
+      <Declaration><![CDATA[PROPERTY PUBLIC DoorsClosedLocked : BOOL]]></Declaration>
+      <Get Name="Get" Id="{309494d3-a13d-471d-ac3c-f19940df76da}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[DoorsClosedLocked := bDoorsClosedLocked;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="DoorState" Id="{670d4a5c-69f2-4308-b9d6-52cebbdef80d}">
+      <Declaration><![CDATA[PROPERTY PUBLIC DoorState : E_DoorState]]></Declaration>
+      <Get Name="Get" Id="{4243bb3b-2bfe-443b-9fec-4d77bf5f04a9}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[DoorState := eDoorState;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="EstimateArrival" Id="{9784d787-62c6-4d64-b7ee-18a9746f4c27}">
+      <Declaration><![CDATA[METHOD EstimateArrival : LREAL
+VAR_INPUT
+	nFloor : INT;
+	eDir   : E_Direction;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[EstimateArrival := 0;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="Floor" Id="{7bb728f1-7af3-4615-9703-d9430bcc0ff9}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Floor : INT]]></Declaration>
+      <Get Name="Get" Id="{07f306c1-6e29-4114-acaf-baec2a4a553a}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Floor := nFloor;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="HeldOpenTime" Id="{e6059721-551b-42e0-9501-c2d858701c76}">
+      <Declaration><![CDATA[PROPERTY PUBLIC HeldOpenTime : LREAL]]></Declaration>
+      <Get Name="Get" Id="{dc1fc8d8-6cd5-42ec-a3b0-ec9818514a75}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[HeldOpenTime := 0;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="Level" Id="{1593192c-3d9d-4be9-b278-1612adf3ba20}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Level : BOOL]]></Declaration>
+      <Get Name="Get" Id="{d8adfc1c-aade-4162-9f7e-b984a4d8185f}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Level := bLevel;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="NextStop" Id="{0aa8b322-bbab-49e9-98a9-babaf357d5f3}">
+      <Declaration><![CDATA[PROPERTY PUBLIC NextStop : INT]]></Declaration>
+      <Get Name="Get" Id="{b24ee05b-e583-47f2-ba60-e457aedbb38c}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[NextStop := 0;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="Obstructed" Id="{1a135c09-eb06-4da9-aa56-9efbf2759f83}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Obstructed : BOOL]]></Declaration>
+      <Get Name="Get" Id="{93dd739e-9b72-474a-9ed8-2c09819ee648}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Obstructed := FALSE;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="OutOfService" Id="{317bda60-d2ef-4b9f-9566-522a5000d7ca}">
+      <Declaration><![CDATA[PROPERTY PUBLIC OutOfService : BOOL]]></Declaration>
+      <Get Name="Get" Id="{13afb5b5-07c0-48ef-90e9-f7efc3d01348}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[OutOfService := FALSE;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="Position" Id="{f1d25a25-487c-4091-9f1b-b78c90ce5e76}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Position : LREAL]]></Declaration>
+      <Get Name="Get" Id="{64c11005-953a-4201-9d39-8c5bec2f6202}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Position := fPosition;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="State" Id="{db5890fa-f046-488f-8186-9429779981dc}">
+      <Declaration><![CDATA[PROPERTY PUBLIC State : E_CarState]]></Declaration>
+      <Get Name="Get" Id="{29529562-0fc0-4894-b8b3-d6ca70b40b37}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[State := E_CarState.Idle;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="Velocity" Id="{cd658317-7eae-4987-aa07-28cb4b66f1c7}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Velocity : LREAL]]></Declaration>
+      <Get Name="Get" Id="{fd632ba1-a32c-4ed2-b8eb-de03b6f41720}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Velocity := fVelocity;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+  </POU>
+</TcPlcObject>

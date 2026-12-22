@@ -1,0 +1,79 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_TripRecorder" Id="{1a0db065-5261-42b6-8cbf-b5f289e1ffd2}" SpecialFunc="None">
+    <Declaration><![CDATA[// Measures each trip (peaks, level error, time) and each door phase of one car in the PLC, every cycle.
+// The scenario tests read stRecord, so they don't depend on ADS sample rates.
+FUNCTION_BLOCK FB_TripRecorder
+VAR_INPUT
+	fDt         : LREAL;
+	fPosition   : LREAL;       // actual, m
+	fVelocity   : LREAL;       // actual, m/s
+	fAccel      : LREAL;       // actual, m/s²
+	bMoving     : BOOL;
+	eDoorState  : E_DoorState;
+END_VAR
+VAR_OUTPUT
+	stRecord    : ST_TripRecord;
+END_VAR
+VAR
+	bMovingPrev : BOOL;
+	fAccelPrev  : LREAL;
+	fPeakV      : LREAL;
+	fPeakA      : LREAL;
+	fPeakJ      : LREAL;
+	fTime       : LREAL;
+	nStart      : INT;
+	eDoorPrev   : E_DoorState;
+	fDoorTime   : LREAL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Trips
+IF bMoving AND NOT bMovingPrev THEN
+	fPeakV := 0;
+	fPeakA := 0;
+	fPeakJ := 0;
+	fTime := 0;
+	nStart := F_NearestFloor(fPosition);
+END_IF
+
+IF bMoving THEN
+	fTime := fTime + fDt;
+	fPeakV := MAX(fPeakV, ABS(fVelocity));
+	fPeakA := MAX(fPeakA, ABS(fAccel));
+	IF fDt > 0 THEN
+		fPeakJ := MAX(fPeakJ, ABS(fAccel - fAccelPrev) / fDt);
+	END_IF
+ELSIF bMovingPrev THEN
+	stRecord.nTripCount := stRecord.nTripCount + 1;
+	stRecord.fPeakVelocity := fPeakV;
+	stRecord.fPeakAccel := fPeakA;
+	stRecord.fPeakJerk := fPeakJ;
+	stRecord.fTripTime := fTime;
+	stRecord.nStartFloor := nStart;
+	stRecord.nStopFloor := F_NearestFloor(fPosition);
+	stRecord.fLevelError := fPosition - F_FloorPosition(stRecord.nStopFloor);
+END_IF
+fAccelPrev := fAccel;
+bMovingPrev := bMoving;
+
+// Door phases: a phase counts when it ends in its regular successor (a reversal discards it)
+IF eDoorState <> eDoorPrev THEN
+	IF eDoorPrev = E_DoorState.Opening AND eDoorState = E_DoorState.Open THEN
+		stRecord.fDoorOpenTime := fDoorTime;
+		stRecord.nDoorOpenCount := stRecord.nDoorOpenCount + 1;
+	ELSIF eDoorPrev = E_DoorState.Open AND eDoorState = E_DoorState.Closing THEN
+		stRecord.fDwellTime := fDoorTime;
+		stRecord.nDwellCount := stRecord.nDwellCount + 1;
+	ELSIF eDoorPrev = E_DoorState.Closing AND eDoorState = E_DoorState.Closed THEN
+		stRecord.fDoorCloseTime := fDoorTime;
+		stRecord.nDoorCloseCount := stRecord.nDoorCloseCount + 1;
+	END_IF
+	fDoorTime := 0;
+END_IF
+fDoorTime := fDoorTime + fDt;
+eDoorPrev := eDoorState;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

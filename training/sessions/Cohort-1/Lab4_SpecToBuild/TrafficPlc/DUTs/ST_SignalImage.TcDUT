@@ -1,0 +1,12 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_SignalImage" Id="{e0005173-7d6f-4a42-acbd-48014818f38e}">
+    <Declaration><![CDATA[TYPE ST_SignalImage :
+STRUCT
+	aHead : ARRAY[1..GVL_Param.nPHASES] OF ST_HeadLamps;
+	aPed : ARRAY[1..GVL_Param.nPEDS] OF ST_PedLamps;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

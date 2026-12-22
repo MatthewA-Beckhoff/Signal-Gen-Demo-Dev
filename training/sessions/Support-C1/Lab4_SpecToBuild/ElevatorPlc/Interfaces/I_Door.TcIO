@@ -1,0 +1,57 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_Door" Id="{90c7ab25-a845-423d-a49c-4b391893dda7}">
+    <Declaration><![CDATA[INTERFACE I_Door
+]]></Declaration>
+    <Property Name="IsFullyClosed" Id="{833748b1-fec8-46d9-88c1-89809d0c9520}">
+      <Declaration><![CDATA[PROPERTY IsFullyClosed : BOOL]]></Declaration>
+      <Get Name="Get" Id="{16c63ad2-b3d6-4583-a63e-c9516e6e0942}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Property Name="IsFullyOpen" Id="{9f719b29-482d-4b1b-a24f-a29d7dc44648}">
+      <Declaration><![CDATA[PROPERTY IsFullyOpen : BOOL]]></Declaration>
+      <Get Name="Get" Id="{e11e496b-73ff-4dec-9d44-b93bc5d7ccac}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Property Name="IsObstructed" Id="{db997583-9e73-40ab-9e61-9f2c00758de3}">
+      <Declaration><![CDATA[PROPERTY IsObstructed : BOOL]]></Declaration>
+      <Get Name="Get" Id="{0f7de060-de39-4169-805d-409dd89ef503}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Property Name="IsStalled" Id="{576f3571-13a7-4759-a303-01d4451cdacb}">
+      <Declaration><![CDATA[PROPERTY IsStalled : BOOL]]></Declaration>
+      <Get Name="Get" Id="{81080dbf-33dd-4d40-a0b4-18cd8d0f4499}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Method Name="M_Close" Id="{688864bf-a5b4-4a27-96fd-51a5dd0bbcee}">
+      <Declaration><![CDATA[// Drives the doors closed. An object in the way stops them.
+METHOD M_Close
+VAR_INPUT
+	fSpeedFactor : LREAL; // share of normal speed
+END_VAR]]></Declaration>
+    </Method>
+    <Method Name="M_Halt" Id="{ca88b31f-e33b-428a-bb3d-664fb807a5f5}">
+      <Declaration><![CDATA[// Stops the doors where they are.
+METHOD M_Halt]]></Declaration>
+    </Method>
+    <Method Name="M_Open" Id="{bc0cb93c-39f2-4e38-97c9-aa50dc8c5e5b}">
+      <Declaration><![CDATA[// Drives the doors open and keeps them open.
+METHOD M_Open
+VAR_INPUT
+	fSpeedFactor : LREAL; // share of normal speed
+END_VAR]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

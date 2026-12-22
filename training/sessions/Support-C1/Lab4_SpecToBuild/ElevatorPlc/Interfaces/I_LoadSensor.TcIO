@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_LoadSensor" Id="{50fdbe56-3e8e-4b43-ae3f-dc38eea8e4bf}">
+    <Declaration><![CDATA[INTERFACE I_LoadSensor
+]]></Declaration>
+    <Property Name="Load" Id="{80c99243-dc12-46f4-bc74-2233ae65dcdd}">
+      <Declaration><![CDATA[PROPERTY Load : LREAL]]></Declaration>
+      <Get Name="Get" Id="{7dd8a4a7-d512-41ba-99a8-01309fe41cdf}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+  </Itf>
+</TcPlcObject>

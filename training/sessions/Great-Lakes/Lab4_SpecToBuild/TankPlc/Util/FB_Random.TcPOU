@@ -1,0 +1,43 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Random" Id="{d8128ab9-c0ec-4cc3-a49d-8b5719655d3f}" SpecialFunc="None">
+    <Declaration><![CDATA[// xorshift32 pseudo-random generator (no dynamic memory, deterministic per seed).
+FUNCTION_BLOCK FB_Random
+VAR
+	nState : UDINT := 1;
+END_VAR
+VAR CONSTANT
+	nSHIFT_A   : UINT := 13;
+	nSHIFT_B   : UINT := 17;
+	nSHIFT_C   : UINT := 5;
+	fUDINT_MAX : LREAL := 4294967295.0;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="NextBipolar" Id="{94097b76-db82-4a40-bb06-b8f77d070455}">
+      <Declaration><![CDATA[// Next value, uniformly distributed in -1...1.
+METHOD NextBipolar : LREAL]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nState := nState XOR SHL(nState, nSHIFT_A);
+nState := nState XOR SHR(nState, nSHIFT_B);
+nState := nState XOR SHL(nState, nSHIFT_C);
+NextBipolar := 2.0 * UDINT_TO_LREAL(nState) / fUDINT_MAX - 1.0;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Seed" Id="{0e43d891-7571-4bfb-9ad0-af3604ad9143}">
+      <Declaration><![CDATA[// Restart the sequence; seed 0 is replaced by 1 (xorshift can't leave 0).
+METHOD Seed
+VAR_INPUT
+	nSeed : UDINT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nSeed = 0 THEN
+	nState := 1;
+ELSE
+	nState := nSeed;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

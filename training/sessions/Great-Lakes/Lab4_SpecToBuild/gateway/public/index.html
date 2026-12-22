@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tank Filling Control</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <header class="topbar">
+    <a id="logo" class="logo" href="#/overview" aria-label="Overview"></a>
+    <span class="app-title">Tank Filling Control</span>
+    <nav>
+      <a href="#/overview" data-view="overview">Overview</a>
+      <a href="#/alarms" data-view="alarms">Alarms</a>
+      <a href="#/trend/1" data-view="trend">Trend</a>
+    </nav>
+    <span id="badge" class="badge off">Connecting…</span>
+  </header>
+  <div id="banner" class="banner" role="alert">Connecting to the gateway…</div>
+  <main id="view"></main>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

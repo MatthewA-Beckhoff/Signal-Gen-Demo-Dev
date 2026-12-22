@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_ModeName" Id="{48be942e-c3d3-4533-be53-9582605d5896}" SpecialFunc="None">
+    <Declaration><![CDATA[// Name of a controller mode for the event log.
+FUNCTION F_ModeName : STRING(12)
+VAR_INPUT
+	eMode : E_ControllerMode;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[CASE eMode OF
+	E_ControllerMode.Startup: F_ModeName := 'Startup';
+	E_ControllerMode.Normal: F_ModeName := 'Normal';
+	E_ControllerMode.FlashEntry: F_ModeName := 'FlashEntry';
+	E_ControllerMode.Flash: F_ModeName := 'Flash';
+	E_ControllerMode.FlashExit: F_ModeName := 'FlashExit';
+	E_ControllerMode.Fault: F_ModeName := 'Fault';
+END_CASE
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

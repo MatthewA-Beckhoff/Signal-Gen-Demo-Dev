@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_Hmi" Id="{03613ab6-a076-4b9a-aa54-1b921a74085c}">
+    <Declaration><![CDATA[// Data exchange with the web page. Only MAIN reads and writes it.
+{attribute 'qualified_only'}
+VAR_GLOBAL
+	// Commands, written by the bridge
+	aCars       : ARRAY[1..GVL_Const.nCars] OF ST_CarCommands;
+	abHallUp    : ARRAY[1..GVL_Const.nFloors] OF BOOL; // pulse
+	abHallDown  : ARRAY[1..GVL_Const.nFloors] OF BOOL; // pulse
+	stOperator  : ST_OperatorCommands;
+	stRequested : ST_Parameters;                       // used after stOperator.bApplySettings
+
+	// Status, written by the PLC
+	stStatus    : ST_BuildingStatus;
+END_VAR]]></Declaration>
+  </GVL>
+</TcPlcObject>

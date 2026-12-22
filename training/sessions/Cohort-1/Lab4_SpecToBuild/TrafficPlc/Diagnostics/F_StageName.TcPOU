@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_StageName" Id="{0418b209-319a-4c8e-8d62-fb1915a45932}" SpecialFunc="None">
+    <Declaration><![CDATA[// Name of a stage for the event log.
+FUNCTION F_StageName : STRING(12)
+VAR_INPUT
+	eStage : E_Stage;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[CASE eStage OF
+	E_Stage.None: F_StageName := 'None';
+	E_Stage.NsRest: F_StageName := 'NsRest';
+	E_Stage.Nb: F_StageName := 'Nb';
+	E_Stage.Sb: F_StageName := 'Sb';
+	E_Stage.NsLefts: F_StageName := 'NsLefts';
+	E_Stage.EwLefts: F_StageName := 'EwLefts';
+	E_Stage.Eb: F_StageName := 'Eb';
+	E_Stage.Wb: F_StageName := 'Wb';
+	E_Stage.Ew: F_StageName := 'Ew';
+END_CASE
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

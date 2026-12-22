@@ -1,0 +1,687 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_CarControl" Id="{5700a4f1-bd47-4724-8c77-a352b8e14ef2}" SpecialFunc="None">
+    <Declaration><![CDATA[// Controller of one car: collective-selective service of its stops (CALL-6), motion, doors and load.
+// Drive and door operator are reached only through I_CarDrive / I_DoorDrive; stops come from the call registry.
+FUNCTION_BLOCK FB_CarControl IMPLEMENTS I_CarStatus, I_CarPanel, I_CarCommand
+VAR_INPUT
+	fDt             : LREAL;              // s
+	fAccelLimit     : LREAL;              // m/s², limit for the next trip (MOT-4)
+	itfTiming       : I_FloorDoorTiming;  // door timing of the floor the car is at
+	fLoadKg         : LREAL;              // LOAD-1
+END_VAR
+VAR_OUTPUT
+	nFloor          : INT;                // IND-5
+	bMoving         : BOOL;               // in a trip, including the cycle it ends
+	eCarState       : E_CarState;
+	eDirection      : E_Direction;
+	eDoorState      : E_DoorState;
+	fTripAccelLimit : LREAL;              // limit of the running trip, m/s² (the current limit when idle)
+	bFullLoad       : BOOL;               // LOAD-2
+	bOverload       : BOOL;               // LOAD-3
+END_VAR
+VAR
+	nCar              : INT;
+	itfDrive          : I_CarDrive;
+	itfDoorDrive      : I_DoorDrive;
+	refRegistry       : REFERENCE TO FB_CallRegistry;
+	fbMotion          : FB_MotionProfile;
+	fbDoor            : FB_DoorControl;
+	nTargetFloor      : INT;
+	nNext             : INT;
+	nUp               : INT;
+	nDown             : INT;
+	fActualPos        : LREAL;
+	bAtFloor          : BOOL;
+	bServiceOpen      : BOOL;               // doors must open for service at this floor
+	bArrivalPending   : BOOL;               // a trip ended at a stop; cleared when the doors start opening
+	eTravelDir        : E_Direction;        // collective-selective travel direction, None = no stops
+	eServe            : E_Direction;
+	eServeDir         : E_Direction;        // hall direction served at the current stop (lantern), None = car call only
+	nLanternFloor     : INT;                // floor whose lantern this car lit, 0 = none
+	nPrioUp           : INT;
+	nPrioDown         : INT;
+	bExpressUp        : BOOL;               // PH-4: authorised penthouse car call
+	bExpressDown      : BOOL;               // PH-5: answering an authorised penthouse hall call
+	bAfterPickup      : BOOL;               // PH-5: picked up at the penthouse, until the first car call is served
+	bExpress          : BOOL;
+	nParkTarget       : INT;                // PARK-4: parking floor, 0 = none
+	bParking          : BOOL;               // a parking move is running
+	bCancelPark       : BOOL;
+	bRequest          : BOOL;               // the car has a stop request somewhere
+	nF                : INT;
+	fStopPos          : LREAL;
+	nStopCount        : UDINT;
+	nEvilArrivalCount : UDINT;              // EVIL-2
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Load (LOAD-2/3)
+bOverload := fLoadKg > GVL_Param.stParam.fRatedLoad;
+bFullLoad := fLoadKg >= GVL_Param.stParam.fRatedLoad * GVL_Param.stParam.fFullLoadPercent / GVL_Const.PERCENT_FULL_SCALE;
+
+// Motion
+fbMotion(fDt := fDt);
+IF itfDrive <> 0 THEN
+	itfDrive.M_SetSetpoint(fPos := fbMotion.fPos, fVel := fbMotion.fVel, fAcc := fbMotion.fAcc);
+	fActualPos := itfDrive.Position;
+ELSE
+	fActualPos := fbMotion.fPos;
+END_IF
+
+bMoving := fbMotion.bBusy OR fbMotion.bDone;
+IF fbMotion.bBusy THEN
+	fTripAccelLimit := fbMotion.fAccelLimit;
+	IF fbMotion.fTarget > fbMotion.fPos THEN
+		eDirection := E_Direction.Up;
+	ELSE
+		eDirection := E_Direction.Down;
+	END_IF
+	nFloor := F_FloorPassed(fPosition := fbMotion.fPos, eDirection := eDirection);
+ELSE
+	fTripAccelLimit := fAccelLimit;
+	nFloor := F_NearestFloor(fActualPos);
+	eDirection := E_Direction.None;
+END_IF
+bAtFloor := NOT fbMotion.bBusy AND ABS(fActualPos - F_FloorPosition(nFloor)) <= GVL_Param.stParam.fLevelTolerance;
+
+IF __ISVALIDREF(refRegistry) THEN
+	// Express service (PH-4/5)
+	bExpressUp := refRegistry.M_IsExpressUp(nCar := nCar);
+	bExpressDown := refRegistry.M_ExpressDownFor(nCar := nCar);
+	bExpress := bExpressUp OR bExpressDown OR bAfterPickup;
+
+	// Arrival: open the doors only if the floor is a stop (a parking move opens none)
+	IF fbMotion.bDone THEN
+		IF bParking THEN
+			bParking := FALSE;             // parked: no door opening (PARK-4)
+			bCancelPark := FALSE;
+			nParkTarget := GVL_Const.NO_FLOOR;
+		END_IF
+		IF M_StopHere(nAt := nFloor, eServe => eServe) THEN
+			bServiceOpen := TRUE;
+			bArrivalPending := TRUE;
+			eServeDir := eServe;
+			IF eServe <> E_Direction.None THEN
+				eTravelDir := eServe;
+			END_IF
+		END_IF
+		nTargetFloor := GVL_Const.NO_FLOOR;
+	END_IF
+
+	// Parking move: cancelled at once by any stop request (PARK-4); the car stops at the next reachable floor
+	// unless a request lies ahead
+	IF bParking AND fbMotion.bBusy THEN
+		bRequest := FALSE;
+		FOR nF := GVL_Const.LOBBY_FLOOR TO GVL_Param.nFloorsApplied DO
+			IF refRegistry.M_HasStop(nCar := nCar, nFloor := nF) THEN
+				bRequest := TRUE;
+			END_IF
+		END_FOR
+		IF bRequest OR bCancelPark THEN
+			bParking := FALSE;
+			bCancelPark := FALSE;
+			nParkTarget := GVL_Const.NO_FLOOR;
+			IF NOT fbMotion.bDecelerating THEN
+				fStopPos := fbMotion.M_StoppingPosition();
+				nNext := M_NextStop(eDir := eTravelDir, fFromPos := fStopPos, bInclusive := TRUE);
+				IF nNext = GVL_Const.NO_FLOOR THEN
+					IF eTravelDir = E_Direction.Up THEN
+						FOR nF := GVL_Param.nFloorsApplied TO GVL_Const.LOBBY_FLOOR BY -1 DO
+							IF F_FloorPosition(nF) >= fStopPos - GVL_Const.POSITION_EPSILON THEN
+								nNext := nF;
+							END_IF
+						END_FOR
+					ELSE
+						FOR nF := GVL_Const.LOBBY_FLOOR TO GVL_Param.nFloorsApplied DO
+							IF F_FloorPosition(nF) <= fStopPos + GVL_Const.POSITION_EPSILON THEN
+								nNext := nF;
+							END_IF
+						END_FOR
+					END_IF
+				END_IF
+				IF nNext <> GVL_Const.NO_FLOOR AND nNext <> nTargetFloor THEN
+					IF fbMotion.M_Retarget(fNewTarget := F_FloorPosition(nNext)) THEN
+						nTargetFloor := nNext;
+					END_IF
+				END_IF
+			END_IF
+		END_IF
+	END_IF
+
+	// Moving: stop at a nearer request that can still be reached (CALL-6)
+	IF fbMotion.bBusy AND NOT fbMotion.bDecelerating THEN
+		nNext := M_NextStop(eDir := eTravelDir, fFromPos := fbMotion.M_StoppingPosition(), bInclusive := TRUE);
+		IF nNext <> GVL_Const.NO_FLOOR AND nNext <> nTargetFloor THEN
+			IF fbMotion.M_Retarget(fNewTarget := F_FloorPosition(nNext)) THEN
+				nTargetFloor := nNext;
+			END_IF
+		END_IF
+	END_IF
+
+	// Stopped with doors closed: serve this floor, continue, reverse or go idle (CALL-6, DOOR-2, LOAD-3)
+	IF NOT fbMotion.bBusy AND NOT bServiceOpen AND fbDoor.bClosedAndLocked AND NOT bOverload THEN
+		IF bAtFloor AND M_StopHere(nAt := nFloor, eServe => eServe) THEN
+			bServiceOpen := TRUE;
+			eServeDir := eServe;
+			IF eServe <> E_Direction.None THEN
+				eTravelDir := eServe;
+			END_IF
+		ELSE
+			nUp := M_NextStop(eDir := E_Direction.Up, fFromPos := fActualPos, bInclusive := FALSE);
+			nDown := M_NextStop(eDir := E_Direction.Down, fFromPos := fActualPos, bInclusive := FALSE);
+			nNext := GVL_Const.NO_FLOOR;
+			IF eTravelDir = E_Direction.Up AND nUp <> GVL_Const.NO_FLOOR THEN
+				nNext := nUp;
+			ELSIF eTravelDir = E_Direction.Down AND nDown <> GVL_Const.NO_FLOOR THEN
+				nNext := nDown;
+			ELSIF nUp <> GVL_Const.NO_FLOOR AND nDown <> GVL_Const.NO_FLOOR THEN
+				// both ways: the higher hall call priority first (PRI-2), else the nearer stop
+				nPrioUp := refRegistry.M_StopPriority(nCar := nCar, nFloor := nUp);
+				nPrioDown := refRegistry.M_StopPriority(nCar := nCar, nFloor := nDown);
+				IF nPrioUp > nPrioDown OR (nPrioUp = nPrioDown AND nUp - nFloor <= nFloor - nDown) THEN
+					nNext := nUp;
+				ELSE
+					nNext := nDown;
+				END_IF
+			ELSIF nUp <> GVL_Const.NO_FLOOR THEN
+				nNext := nUp;
+			ELSE
+				nNext := nDown;
+			END_IF
+			IF nNext <> GVL_Const.NO_FLOOR THEN
+				nParkTarget := GVL_Const.NO_FLOOR;     // a request wins over a pending parking move
+			ELSIF nParkTarget <> GVL_Const.NO_FLOOR AND nParkTarget <> nFloor THEN
+				nNext := nParkTarget;
+				bParking := TRUE;
+			ELSE
+				nParkTarget := GVL_Const.NO_FLOOR;
+			END_IF
+			IF nNext = GVL_Const.NO_FLOOR THEN
+				eTravelDir := E_Direction.None;
+				bAfterPickup := FALSE;       // no destination chosen after the pickup
+			ELSIF NOT fbMotion.M_Start(
+					fTargetPos := F_FloorPosition(nNext),
+					fSpeed := GVL_Param.stParam.fRatedSpeed,
+					fAccelMax := fAccelLimit,
+					fJerkMax := GVL_Param.stParam.fJerk)
+			THEN
+				bParking := FALSE;
+				bCancelPark := FALSE;
+				nParkTarget := GVL_Const.NO_FLOOR;
+			ELSE
+				IF nNext > nFloor THEN
+					eTravelDir := E_Direction.Up;
+				ELSE
+					eTravelDir := E_Direction.Down;
+				END_IF
+				nTargetFloor := nNext;
+				bArrivalPending := FALSE;
+				bAtFloor := FALSE;           // departing: the doors must stay closed (DOOR-2)
+			END_IF
+		END_IF
+	END_IF
+END_IF
+
+// Doors
+IF bServiceOpen OR (bOverload AND bAtFloor) THEN
+	fbDoor.M_RequestOpen();
+END_IF
+fbDoor(
+	fDt := fDt,
+	itfDrive := itfDoorDrive,
+	itfTiming := itfTiming,
+	tOpen := GVL_Param.stParam.tDoorOpen,
+	tClose := GVL_Param.stParam.tDoorClose,
+	tDwell := GVL_Param.stParam.tDwell,
+	bAtFloor := bAtFloor,
+	bOverload := bOverload);
+IF fbDoor.bOpeningStarted AND bArrivalPending THEN
+	nStopCount := nStopCount + 1;
+	IF nFloor = GVL_Const.EVIL_FLOOR AND GVL_Const.EVIL_FLOOR <= GVL_Param.nFloorsApplied THEN
+		nEvilArrivalCount := nEvilArrivalCount + 1;
+	END_IF
+	bArrivalPending := FALSE;
+END_IF
+IF fbDoor.bOpeningStarted OR fbDoor.eState <> E_DoorState.Closed THEN
+	bServiceOpen := FALSE;
+END_IF
+eDoorState := fbDoor.eState;
+
+// Calls here are served once the doors open (CALL-4): car call cleared, hall call cleared with lantern and chime (IND-2)
+IF __ISVALIDREF(refRegistry) THEN
+	IF bAtFloor AND (eDoorState = E_DoorState.Opening OR eDoorState = E_DoorState.Open) THEN
+		IF bAfterPickup AND nFloor <> F_PenthouseFloor() AND refRegistry.M_CarCallAt(nCar := nCar, nFloor := nFloor) THEN
+			bAfterPickup := FALSE;           // first car-call destination after the pickup served (PH-5)
+		END_IF
+		refRegistry.M_ClearCarCall(nCar := nCar, nFloor := nFloor);
+		IF eServeDir = E_Direction.None AND M_StopHere(nAt := nFloor, eServe => eServe) AND eServe <> E_Direction.None THEN
+			eServeDir := eServe;      // a hall call here was assigned while the doors are open
+			eTravelDir := eServe;
+		END_IF
+		IF eServeDir <> E_Direction.None AND refRegistry.M_ServeHall(nCar := nCar, nFloor := nFloor, eDir := eServeDir) THEN
+			nLanternFloor := nFloor;
+			IF bExpressDown THEN
+				bAfterPickup := TRUE;        // PH-5: no hall calls until the first car-call destination
+			END_IF
+		END_IF
+	ELSIF eDoorState = E_DoorState.Closed AND NOT bServiceOpen THEN
+		IF nLanternFloor <> GVL_Const.NO_FLOOR THEN
+			refRegistry.M_ClearLantern(nCar := nCar, nFloor := nLanternFloor);
+			nLanternFloor := GVL_Const.NO_FLOOR;
+		END_IF
+		eServeDir := E_Direction.None;
+	END_IF
+END_IF
+
+// Car state
+IF fbMotion.bBusy THEN
+	IF bParking THEN
+		eCarState := E_CarState.Parking;
+	ELSIF fbMotion.bDecelerating THEN
+		eCarState := E_CarState.Stopping;
+	ELSE
+		eCarState := E_CarState.Moving;
+	END_IF
+ELSIF eDoorState <> E_DoorState.Closed OR bServiceOpen OR eTravelDir <> E_Direction.None THEN
+	// doors just closed but direction not yet resolved: not Idle yet (same rule as M_View.bIdle)
+	eCarState := E_CarState.AtFloor;
+ELSE
+	eCarState := E_CarState.Idle;
+END_IF
+]]></ST>
+    </Implementation>
+    <Method Name="M_CancelPark" Id="{3a811e10-3f44-4d9b-b73c-9d9761f971ce}">
+      <Declaration><![CDATA[// Cancels a pending or running parking move; a running one stops at the next reachable floor.
+METHOD M_CancelPark : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF bParking THEN
+	bCancelPark := TRUE;
+ELSE
+	nParkTarget := GVL_Const.NO_FLOOR;
+END_IF
+M_CancelPark := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_DoorClose" Id="{a20775ac-a9ad-4724-a3b0-be66bc158077}">
+      <Declaration><![CDATA[// Door Close button (DOOR-4). Refused while moving, obstructed or overloaded.
+METHOD M_DoorClose : BOOL
+VAR_OUTPUT
+	sReason : STRING(GVL_Const.REASON_LEN);
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF fbMotion.bBusy THEN
+	sReason := 'car moving';
+ELSE
+	M_DoorClose := fbDoor.M_DoorClose(sReason => sReason);
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_DoorOpen" Id="{be78f9f1-ec8a-44ec-b662-9f003ff23be5}">
+      <Declaration><![CDATA[// Door Open button pressed (DOOR-3); bHold keeps the doors open until M_DoorOpenRelease. Refused while moving.
+METHOD M_DoorOpen : BOOL
+VAR_INPUT
+	bHold   : BOOL;
+END_VAR
+VAR_OUTPUT
+	sReason : STRING(GVL_Const.REASON_LEN);
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF fbMotion.bBusy THEN
+	sReason := 'car moving';
+ELSIF NOT bAtFloor THEN
+	sReason := 'not level at a floor';
+ELSE
+	M_DoorOpen := fbDoor.M_DoorOpen(bHold := bHold);
+	IF fbDoor.eState = E_DoorState.Closed THEN
+		bServiceOpen := TRUE;      // the press wins over a departure in the same cycle
+	END_IF
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_DoorOpenRelease" Id="{09e8ca11-57e3-4730-b6f7-eee5c1bbb210}">
+      <Declaration><![CDATA[// Door Open button released.
+METHOD M_DoorOpenRelease : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_DoorOpenRelease := fbDoor.M_DoorOpenRelease();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_FillState" Id="{fd144b0a-e842-4495-8beb-10e67b7525c4}">
+      <Declaration><![CDATA[// Copies the car's own status fields into the published car state.
+METHOD M_FillState : BOOL
+VAR_IN_OUT
+	stCar : ST_CarState;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[stCar.nFloor := nFloor;
+stCar.eDirection := eDirection;
+stCar.eCarState := eCarState;
+stCar.nNextStop := nTargetFloor;
+stCar.eDoorState := fbDoor.eState;
+stCar.fDoorPosition := fbDoor.fPosition;
+stCar.bDoorCreak := fbDoor.bCreak;
+stCar.bObstructed := fbDoor.bObstructed;
+stCar.fLoadKg := fLoadKg;
+stCar.bFullLoad := bFullLoad;
+stCar.bOverload := bOverload;
+stCar.bExpress := bExpress;
+stCar.nParkTarget := nParkTarget;
+stCar.nStopCount := nStopCount;
+stCar.nEvilArrivalCount := nEvilArrivalCount;
+IF itfDrive <> 0 THEN
+	stCar.fPosition := itfDrive.Position;
+	stCar.fVelocity := itfDrive.Velocity;
+	stCar.fAccel := itfDrive.Acceleration;
+END_IF
+M_FillState := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_HallAllowed" Id="{2793da7a-2d08-4a81-bb2c-9d2018d5fdb3}">
+      <Declaration><![CDATA[// TRUE if the car may stop for hall calls at the floor: not full load (LOAD-2), not express up or after an
+// express-down pickup (PH-4/5); during express down only at the penthouse.
+METHOD PRIVATE M_HallAllowed : BOOL
+VAR_INPUT
+	nAt : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_HallAllowed := NOT bFullLoad AND NOT bExpressUp AND NOT bAfterPickup
+	AND (NOT bExpressDown OR nAt = F_PenthouseFloor());
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_HasCarCalls" Id="{43a89c49-3aa5-4351-a14f-0a5ada3065ae}">
+      <Declaration><![CDATA[// TRUE if the car has at least one registered car call.
+METHOD PRIVATE M_HasCarCalls : BOOL
+VAR
+	nF : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT __ISVALIDREF(refRegistry) THEN
+	RETURN;
+END_IF
+FOR nF := GVL_Const.LOBBY_FLOOR TO GVL_Param.nFloorsApplied DO
+	IF refRegistry.M_CarCallAt(nCar := nCar, nFloor := nF) THEN
+		M_HasCarCalls := TRUE;
+		RETURN;
+	END_IF
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Init" Id="{97948de5-a2b2-451b-926b-940e134ba0d0}">
+      <Declaration><![CDATA[// Wires the car to its index, drive, door operator and the call registry; called once by MAIN.
+METHOD M_Init : BOOL
+VAR_INPUT
+	nCarIndex   : INT;
+	itfCarDrive : I_CarDrive;
+	itfCarDoor  : I_DoorDrive;
+END_VAR
+VAR_IN_OUT
+	fbRegistry  : FB_CallRegistry;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nCar := nCarIndex;
+itfDrive := itfCarDrive;
+itfDoorDrive := itfCarDoor;
+refRegistry REF= fbRegistry;
+M_Init := itfDrive <> 0 AND itfDoorDrive <> 0;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_NextStop" Id="{222c1c04-fdb4-4736-967e-87acd556ddc0}">
+      <Declaration><![CDATA[// Next stop in direction eDir beyond fFromPos (at fFromPos too if bInclusive); 0 = none (CALL-6).
+// The nearest car call or same-direction hall call wins; otherwise the farthest opposite-direction hall call (turnaround).
+METHOD PRIVATE M_NextStop : INT
+VAR_INPUT
+	eDir       : E_Direction;
+	fFromPos   : LREAL;      // m
+	bInclusive : BOOL;
+END_VAR
+VAR
+	nF         : INT;
+	nStep      : INT;
+	nFirst     : INT;
+	nLast      : INT;
+	eOpposite  : E_Direction;
+	fAhead     : LREAL;      // m ahead of fFromPos in eDir
+	bHall      : BOOL;       // the car may stop for hall calls at nF
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT __ISVALIDREF(refRegistry) THEN
+	RETURN;
+END_IF
+IF eDir = E_Direction.Up THEN
+	nFirst := GVL_Const.LOBBY_FLOOR;
+	nLast := GVL_Param.nFloorsApplied;
+	nStep := 1;
+	eOpposite := E_Direction.Down;
+ELSIF eDir = E_Direction.Down THEN
+	nFirst := GVL_Param.nFloorsApplied;
+	nLast := GVL_Const.LOBBY_FLOOR;
+	nStep := -1;
+	eOpposite := E_Direction.Up;
+ELSE
+	RETURN;
+END_IF
+FOR nF := nFirst TO nLast BY nStep DO
+	fAhead := INT_TO_LREAL(nStep) * (F_FloorPosition(nF) - fFromPos);
+	IF fAhead > GVL_Const.POSITION_EPSILON OR (bInclusive AND fAhead >= -GVL_Const.POSITION_EPSILON) THEN
+		bHall := M_HallAllowed(nAt := nF);
+		IF refRegistry.M_CarCallAt(nCar := nCar, nFloor := nF)
+			OR (bHall AND refRegistry.M_HallAssignedAt(nCar := nCar, nFloor := nF, eDir := eDir))
+		THEN
+			M_NextStop := nF;
+			RETURN;
+		END_IF
+		IF bHall AND refRegistry.M_HallAssignedAt(nCar := nCar, nFloor := nF, eDir := eOpposite) THEN
+			M_NextStop := nF;      // keep the farthest; a same-direction stop found later still wins
+		END_IF
+	END_IF
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Park" Id="{6233e3b3-16c0-4fee-87b9-9c03e101bef0}">
+      <Declaration><![CDATA[// Sends an idle car to a parking floor without opening its doors (PARK-4). FALSE if the car is not idle.
+METHOD M_Park : BOOL
+VAR_INPUT
+	nFloor : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nFloor >= GVL_Const.LOBBY_FLOOR AND nFloor <= GVL_Param.nFloorsApplied
+	AND NOT fbMotion.bBusy AND fbDoor.bClosedAndLocked AND NOT bServiceOpen AND eTravelDir = E_Direction.None
+THEN
+	nParkTarget := nFloor;
+	M_Park := TRUE;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_PlaceAt" Id="{1740326e-eec2-4f0a-b777-b4eb4e0be592}">
+      <Declaration><![CDATA[// Simulation/test only: puts an idle car with closed doors at a floor.
+METHOD M_PlaceAt : BOOL
+VAR_INPUT
+	nToFloor : INT;
+END_VAR
+VAR_OUTPUT
+	sReason  : STRING(GVL_Const.REASON_LEN);
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nToFloor < GVL_Const.LOBBY_FLOOR OR nToFloor > GVL_Param.nFloorsApplied THEN
+	sReason := 'floor out of range';
+ELSIF fbMotion.bBusy THEN
+	sReason := 'car moving';
+ELSIF NOT fbDoor.bClosedAndLocked OR bServiceOpen THEN
+	sReason := 'doors not closed';
+ELSIF eTravelDir <> E_Direction.None THEN
+	sReason := 'car busy';
+ELSE
+	M_PlaceAt := fbMotion.M_SetPosition(fNewPos := F_FloorPosition(nToFloor));
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RouteTo" Id="{37d9b3d4-6440-49fe-9a0a-87247b8e5ae4}">
+      <Declaration><![CDATA[// Route of the car to a hall call along its planned stops: stops before it, distance, and whether it must reverse.
+METHOD M_RouteTo : BOOL
+VAR_INPUT
+	nFloor    : INT;
+	eDir      : E_Direction;
+END_VAR
+VAR_OUTPUT
+	nStops    : INT;
+	fDistance : LREAL;     // m
+	bReverse  : BOOL;
+END_VAR
+VAR
+	fSign     : LREAL;     // +1 travelling up, -1 down
+	fFrom     : LREAL;     // m, where the car is committed to (stopping position while moving)
+	fCall     : LREAL;     // m
+	fTurn     : LREAL;     // m, turnaround: farthest planned stop ahead
+	fF        : LREAL;
+	nF        : INT;
+	nBeyond   : INT;       // planned stops ahead beyond the call
+	bAhead    : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT __ISVALIDREF(refRegistry) OR nFloor < GVL_Const.LOBBY_FLOOR OR nFloor > GVL_Param.nFloorsApplied THEN
+	RETURN;
+END_IF
+fCall := F_FloorPosition(nFloor);
+IF fbMotion.bBusy THEN
+	fFrom := fbMotion.M_StoppingPosition();
+ELSE
+	fFrom := fActualPos;
+END_IF
+IF eTravelDir = E_Direction.Up THEN
+	fSign := 1;
+ELSIF eTravelDir = E_Direction.Down THEN
+	fSign := -1;
+ELSE
+	fDistance := ABS(fCall - fActualPos);
+	M_RouteTo := TRUE;
+	RETURN;
+END_IF
+
+// Planned stops ahead in the travel direction (excluding the call floor itself)
+fTurn := fFrom;
+FOR nF := GVL_Const.LOBBY_FLOOR TO GVL_Param.nFloorsApplied DO
+	fF := F_FloorPosition(nF);
+	IF nF <> nFloor AND fSign * (fF - fFrom) >= -GVL_Const.POSITION_EPSILON AND refRegistry.M_HasStop(nCar := nCar, nFloor := nF) THEN
+		IF fSign * (fF - fTurn) > 0 THEN
+			fTurn := fF;
+		END_IF
+		IF fSign * (fF - fCall) > 0 THEN
+			nBeyond := nBeyond + 1;
+		ELSE
+			nStops := nStops + 1;
+		END_IF
+	END_IF
+END_FOR
+
+bAhead := fSign * (fCall - fFrom) >= -GVL_Const.POSITION_EPSILON;
+IF bAhead AND (eDir = eTravelDir OR nBeyond = 0) THEN
+	// on the way: served before any turnaround
+	fDistance := fSign * (fCall - fActualPos);
+ELSE
+	// run to the turnaround, then back to the call
+	nStops := nStops + nBeyond;
+	fDistance := ABS(fTurn - fActualPos) + ABS(fTurn - fCall);
+	bReverse := TRUE;
+END_IF
+M_RouteTo := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_StopHere" Id="{09d8615d-9052-4365-b4fc-69d3f95bbc4c}">
+      <Declaration><![CDATA[// TRUE if the car must open its doors at floor nAt; eServe is the hall direction it serves there (None = car call only).
+// An opposite-direction hall call is served only where the car turns around (CALL-6).
+METHOD PRIVATE M_StopHere : BOOL
+VAR_INPUT
+	nAt    : INT;
+END_VAR
+VAR_OUTPUT
+	eServe : E_Direction;
+END_VAR
+VAR
+	bHall  : BOOL;
+	bUp    : BOOL;
+	bDown  : BOOL;
+	bAhead : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT __ISVALIDREF(refRegistry) THEN
+	RETURN;
+END_IF
+bHall := M_HallAllowed(nAt := nAt);
+bUp := bHall AND refRegistry.M_HallAssignedAt(nCar := nCar, nFloor := nAt, eDir := E_Direction.Up);
+bDown := bHall AND refRegistry.M_HallAssignedAt(nCar := nCar, nFloor := nAt, eDir := E_Direction.Down);
+IF eTravelDir = E_Direction.Up OR eTravelDir = E_Direction.Down THEN
+	bAhead := M_NextStop(eDir := eTravelDir, fFromPos := F_FloorPosition(nAt), bInclusive := FALSE) <> GVL_Const.NO_FLOOR;
+END_IF
+
+IF eTravelDir = E_Direction.Up AND bUp THEN
+	eServe := E_Direction.Up;
+ELSIF eTravelDir = E_Direction.Down AND bDown THEN
+	eServe := E_Direction.Down;
+ELSIF eTravelDir = E_Direction.Up AND bDown AND NOT bAhead THEN
+	eServe := E_Direction.Down;
+ELSIF eTravelDir = E_Direction.Down AND bUp AND NOT bAhead THEN
+	eServe := E_Direction.Up;
+ELSIF eTravelDir = E_Direction.None AND bUp THEN
+	eServe := E_Direction.Up;
+ELSIF eTravelDir = E_Direction.None AND bDown THEN
+	eServe := E_Direction.Down;
+END_IF
+M_StopHere := eServe <> E_Direction.None OR refRegistry.M_CarCallAt(nCar := nCar, nFloor := nAt);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_View" Id="{245ed273-d60f-4986-a931-a4993322de48}">
+      <Declaration><![CDATA[// Read-only snapshot of the car.
+METHOD M_View : ST_CarView
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_View.nFloor := nFloor;
+M_View.fPosition := fActualPos;
+M_View.eDirection := eDirection;
+M_View.eCarState := eCarState;
+M_View.eDoorState := fbDoor.eState;
+M_View.bMoving := fbMotion.bBusy;
+M_View.bDoorsClosed := fbDoor.bClosedAndLocked;
+M_View.bAtFloor := bAtFloor;
+M_View.bIdle := NOT fbMotion.bBusy AND fbDoor.bClosedAndLocked AND NOT bServiceOpen AND eTravelDir = E_Direction.None;
+M_View.bFullLoad := bFullLoad;
+M_View.bOverload := bOverload;
+M_View.bExpress := bExpress;
+M_View.nParkTarget := nParkTarget;
+M_View.bHasCarCalls := M_HasCarCalls();
+IF GVL_Param.stParam.fRatedLoad > 0 THEN
+	M_View.fLoadRatio := fLoadKg / GVL_Param.stParam.fRatedLoad;
+END_IF
+IF fbMotion.bDecelerating THEN
+	M_View.nCommittedStop := nTargetFloor;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

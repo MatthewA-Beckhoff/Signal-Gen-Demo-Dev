@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SimLoad" Id="{a3d4fd91-2177-4963-8516-000013ad9c10}" SpecialFunc="None">
+    <Declaration><![CDATA[// Simulated load cell of one car (LOAD-1); a real I/O layer replaces it.
+FUNCTION_BLOCK FB_SimLoad
+VAR_INPUT
+	fLoadSetKg : LREAL;     // load set from the page
+END_VAR
+VAR_OUTPUT
+	fLoadKg    : LREAL;     // measured load, never negative
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[fLoadKg := MAX(fLoadSetKg, 0.0);
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

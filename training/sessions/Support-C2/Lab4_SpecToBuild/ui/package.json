@@ -1,0 +1,15 @@
+{
+  "name": "tank-management-ui",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Local Node.js ADS/WebSocket bridge and browser UI for the TwinCAT tank management lab",
+  "main": "bridge/server.js",
+  "scripts": {
+    "start": "node bridge/server.js",
+    "smoke": "node test/ws-smoke.js"
+  },
+  "dependencies": {
+    "ads-client": "^2.2.0",
+    "ws": "^8.23.2"
+  }
+}

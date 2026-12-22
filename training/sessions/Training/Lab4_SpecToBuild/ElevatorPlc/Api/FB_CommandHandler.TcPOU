@@ -1,0 +1,232 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_CommandHandler" Id="{cc0d78a4-e28a-426c-a471-040a2a52b7dd}" SpecialFunc="None">
+    <Declaration><![CDATA[// Processes one mailbox command per cycle (WEB-3): a new nSeq is executed once, then acknowledged.
+FUNCTION_BLOCK FB_CommandHandler
+VAR_INPUT
+	aPanel          : ARRAY[1..GVL_Const.NUM_CARS] OF I_CarPanel;    // wired once by MAIN
+	aStatus         : ARRAY[1..GVL_Const.NUM_CARS] OF I_CarStatus;   // wired once by MAIN
+	itfAccess       : I_AccessControl;                               // wired once by MAIN
+END_VAR
+VAR_IN_OUT
+	aSim            : ARRAY[1..GVL_Const.NUM_CARS] OF ST_SimInputs;  // simulated sensor inputs
+	fbRegistry      : FB_CallRegistry;
+END_VAR
+VAR_OUTPUT
+	nConfigRevision : UDINT;
+END_VAR
+VAR
+	stCmd     : ST_Command;
+	stView    : ST_CarView;
+	sReason   : STRING(GVL_Const.REASON_LEN);
+	bAccepted : BOOL;
+	bDoorOpen : BOOL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF GVL_Api.stCmd.nSeq = GVL_Api.stAck.nSeq THEN
+	RETURN;
+END_IF
+
+stCmd := GVL_Api.stCmd;
+sReason := '';
+bAccepted := FALSE;
+
+CASE stCmd.eCmd OF
+	E_CommandType.ApplyConfig:
+		bAccepted := M_ApplyConfig(bCheckCars := TRUE, fbRegistry := fbRegistry, sReason => sReason);
+	E_CommandType.EnterPin:
+		IF stCmd.nCar < GVL_Const.HALL_PANEL OR stCmd.nCar > GVL_Const.NUM_CARS THEN
+			sReason := 'panel out of range';
+		ELSIF F_PenthouseFloor() = GVL_Const.NO_FLOOR THEN
+			sReason := 'penthouse disabled';
+		ELSIF itfAccess = 0 THEN
+			sReason := 'access control not wired';
+		ELSIF itfAccess.M_Authorise(nPanel := stCmd.nCar, sPin := stCmd.sText) THEN
+			bAccepted := TRUE;
+		ELSE
+			sReason := 'wrong PIN';
+		END_IF
+	E_CommandType.HallCall:
+		bAccepted := fbRegistry.M_RegisterHallCall(nFloor := stCmd.nFloor, eDir := stCmd.eDir, sReason => sReason);
+	E_CommandType.CarCall:
+		IF M_ValidCar(nCar := stCmd.nCar, sReason => sReason) THEN
+			bAccepted := fbRegistry.M_RegisterCarCall(nCar := stCmd.nCar, nFloor := stCmd.nFloor, sReason => sReason, bDoorOpen => bDoorOpen);
+			IF bAccepted AND bDoorOpen THEN
+				aPanel[stCmd.nCar].M_DoorOpen(bHold := FALSE, sReason => sReason);    // CALL-5
+			END_IF
+		END_IF
+	E_CommandType.SetLoad:
+		IF M_ValidCar(nCar := stCmd.nCar, sReason => sReason) THEN
+			IF stCmd.fValue < 0 THEN
+				sReason := 'load must not be negative';
+			ELSE
+				aSim[stCmd.nCar].fLoadKg := stCmd.fValue;
+				bAccepted := TRUE;
+			END_IF
+		END_IF
+	E_CommandType.SimPlaceCar:
+		IF M_ValidCar(nCar := stCmd.nCar, sReason => sReason) THEN
+			bAccepted := aPanel[stCmd.nCar].M_PlaceAt(nToFloor := stCmd.nFloor, sReason => sReason);
+		END_IF
+
+	E_CommandType.ResetDiagnostics:
+		bAccepted := M_ResetDiagnostics();
+
+	E_CommandType.DoorOpenPress:
+		IF M_ValidCar(nCar := stCmd.nCar, sReason => sReason) THEN
+			bAccepted := aPanel[stCmd.nCar].M_DoorOpen(bHold := TRUE, sReason => sReason);
+		END_IF
+
+	E_CommandType.DoorOpenRelease:
+		IF M_ValidCar(nCar := stCmd.nCar, sReason => sReason) THEN
+			bAccepted := aPanel[stCmd.nCar].M_DoorOpenRelease();
+		END_IF
+
+	E_CommandType.DoorClose:
+		IF M_ValidCar(nCar := stCmd.nCar, sReason => sReason) THEN
+			bAccepted := aPanel[stCmd.nCar].M_DoorClose(sReason => sReason);
+		END_IF
+
+	E_CommandType.SetObstruction:
+		IF M_ValidCar(nCar := stCmd.nCar, sReason => sReason) AND_THEN aStatus[stCmd.nCar] <> 0 THEN
+			stView := aStatus[stCmd.nCar].M_View();
+			IF stCmd.fValue <> 0 AND stView.bMoving THEN
+				sReason := 'car moving';
+			ELSE
+				aSim[stCmd.nCar].bObstruction := stCmd.fValue <> 0;
+				bAccepted := TRUE;
+			END_IF
+		END_IF
+
+	E_CommandType.TestMoveCar:
+		sReason := 'removed';    // Phases 2-3 only; the value stays reserved
+ELSE
+	sReason := 'not implemented yet';
+END_CASE
+
+GVL_Api.stState.stDiag.nCommandCount := GVL_Api.stState.stDiag.nCommandCount + 1;
+IF bAccepted THEN
+	GVL_Api.stAck.eResult := E_CommandResult.Accepted;
+ELSE
+	GVL_Api.stAck.eResult := E_CommandResult.Rejected;
+	GVL_Api.stState.stDiag.nRejectedCommands := GVL_Api.stState.stDiag.nRejectedCommands + 1;
+	GVL_Api.stState.stDiag.sLastRejectReason := sReason;
+END_IF
+GVL_Api.stAck.sReason := sReason;
+GVL_Api.stAck.nSeq := stCmd.nSeq;
+]]></ST>
+    </Implementation>
+    <Method Name="M_ApplyConfig" Id="{be0eed88-ffba-453f-906c-e94a5c6f921c}">
+      <Declaration><![CDATA[// Puts the requested floor count, penthouse and floor height into effect (CFG-3). With bCheckCars, only while
+// every car is idle with closed doors; then clears all calls and re-places the cars at MIN(floor, new top floor).
+METHOD M_ApplyConfig : BOOL
+VAR_INPUT
+	bCheckCars : BOOL;
+END_VAR
+VAR_IN_OUT
+	fbRegistry : FB_CallRegistry;
+END_VAR
+VAR_OUTPUT
+	sReason    : STRING(GVL_Const.REASON_LEN);
+END_VAR
+VAR
+	i          : INT;
+	aOldFloor  : ARRAY[1..GVL_Const.NUM_CARS] OF INT;
+	sIgnored   : STRING(GVL_Const.REASON_LEN);
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF bCheckCars THEN
+	FOR i := 1 TO GVL_Const.NUM_CARS DO
+		IF aStatus[i] = 0 THEN
+			sReason := CONCAT(CONCAT('car ', INT_TO_STRING(i)), ' not wired');
+			RETURN;
+		END_IF
+		stView := aStatus[i].M_View();
+		IF stView.bMoving THEN
+			sReason := CONCAT(CONCAT('car ', INT_TO_STRING(i)), ' moving');
+			RETURN;
+		ELSIF NOT stView.bDoorsClosed THEN
+			sReason := CONCAT(CONCAT('car ', INT_TO_STRING(i)), ' doors open');
+			RETURN;
+		ELSIF NOT stView.bIdle THEN
+			sReason := CONCAT(CONCAT('car ', INT_TO_STRING(i)), ' busy');
+			RETURN;
+		END_IF
+		aOldFloor[i] := stView.nFloor;
+	END_FOR
+END_IF
+
+GVL_Param.nFloorsApplied := GVL_Param.stParam.nFloors;
+GVL_Param.nPenthouseApplied := GVL_Param.stParam.nPenthouseFloor;
+GVL_Param.fFloorHeightApplied := GVL_Param.stParam.fFloorHeight;
+fbRegistry.M_ClearAll();
+IF bCheckCars THEN
+	FOR i := 1 TO GVL_Const.NUM_CARS DO
+		IF aPanel[i] <> 0 THEN
+			aPanel[i].M_PlaceAt(nToFloor := MIN(aOldFloor[i], GVL_Param.nFloorsApplied), sReason => sIgnored);
+		END_IF
+	END_FOR
+END_IF
+nConfigRevision := nConfigRevision + 1;
+M_ApplyConfig := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Init" Id="{7f3f06e3-8781-4e74-b5f3-93832d195733}">
+      <Declaration><![CDATA[// First start: puts the requested configuration into effect without the idle checks.
+METHOD M_Init : BOOL
+VAR_IN_OUT
+	fbRegistry : FB_CallRegistry;
+END_VAR
+VAR
+	sIgnored   : STRING(GVL_Const.REASON_LEN);
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF GVL_Param.nFloorsApplied = GVL_Const.NO_FLOOR THEN
+	M_ApplyConfig(bCheckCars := FALSE, fbRegistry := fbRegistry, sReason => sIgnored);
+END_IF
+M_Init := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ResetDiagnostics" Id="{96f5fffe-0642-4d6d-abdf-2a20a2cc726d}">
+      <Declaration><![CDATA[// Clears all diagnostic counters and latched flags.
+METHOD M_ResetDiagnostics : BOOL
+VAR
+	stEmpty : ST_Diagnostics;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[stEmpty.fActiveAccelLimit := GVL_Api.stState.stDiag.fActiveAccelLimit;
+stEmpty.bHallAuthorised := GVL_Api.stState.stDiag.bHallAuthorised;
+GVL_Api.stState.stDiag := stEmpty;
+M_ResetDiagnostics := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ValidCar" Id="{af7060fb-4788-4474-897f-d30c953b36b0}">
+      <Declaration><![CDATA[// TRUE if nCar addresses a wired car panel.
+METHOD PRIVATE M_ValidCar : BOOL
+VAR_INPUT
+	nCar    : INT;
+END_VAR
+VAR_OUTPUT
+	sReason : STRING(GVL_Const.REASON_LEN);
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nCar < 1 OR nCar > GVL_Const.NUM_CARS THEN
+	sReason := 'car out of range';
+ELSIF aPanel[nCar] = 0 THEN
+	sReason := 'car not wired';
+ELSE
+	M_ValidCar := TRUE;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

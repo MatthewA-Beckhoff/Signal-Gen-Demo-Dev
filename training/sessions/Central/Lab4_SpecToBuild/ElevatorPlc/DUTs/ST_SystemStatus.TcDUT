@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_SystemStatus" Id="{9659ff68-2970-40f5-8361-b3dd19c9b7e3}">
+    <Declaration><![CDATA[// Everything the HTML page shows, in one struct so the bridge reads it with one ADS read.
+TYPE ST_SystemStatus :
+STRUCT
+	fSimTime   : LREAL;		// s of simulation time since start
+	nCycle     : UDINT;		// PLC cycle counter
+	fTimeScale : LREAL;
+	aCar       : ARRAY[1..GVL_Param.nCARS] OF ST_CarStatus;
+	stGroup    : ST_GroupStatus;
+	stScenario : ST_ScenarioStatus;
+	stTask     : ST_TaskStatus;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -1,0 +1,595 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Car" Id="{9dddd65a-27b5-4f91-a903-4f703d641eba}" SpecialFunc="None">
+    <Declaration><![CDATA[// One elevator car: motion state machine. Orchestrates its stop plan and door controller and commands the injected
+// hoist and door. Depends on interfaces only (I_Hoist, I_Door, I_Button, I_HallCalls), so real I/O replaces only the plant FBs.
+FUNCTION_BLOCK FB_Car IMPLEMENTS I_CarStatus
+VAR_INPUT
+	fDt           : LREAL;		// s sim time of this cycle
+	bOutOfService : BOOL;		// key switch
+END_VAR
+VAR
+	nIndex        : INT;
+	itfHoist      : I_Hoist;
+	itfDoor       : I_Door;
+	aButtons      : ARRAY[1..GVL_Param.nCAR_BUTTONS] OF I_Button;
+	fbStopPlan    : FB_StopPlan;
+	fbDoorCtrl    : FB_DoorController;
+	eState        : E_CarState;
+	eDirection    : E_Direction;		// travel direction, None while standing
+	eAnnounced    : E_Direction;		// direction announced at the current stop
+	nTarget       : INT;				// committed stop while moving, 0 = none
+	nFloor        : INT;				// nearest floor
+	fPos          : LREAL;
+	fVel          : LREAL;
+	bLevel        : BOOL;
+	bStanding     : BOOL;				// level at a floor in Idle, AtFloor or OutOfService: door inputs count
+	bCoincident   : BOOL;				// a car call for the floor the car stands at, this cycle
+	bOpenPressed  : BOOL;
+	bOpenHeld     : BOOL;
+	bClosePressed : BOOL;
+	fIdleTime     : LREAL;				// s Idle with doors closed and no calls (parking delay, open point 4)
+	eHere         : E_Direction;
+	n             : INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF itfHoist = 0 OR itfDoor = 0 THEN
+	RETURN;
+END_IF
+
+fPos := itfHoist.Position;
+fVel := itfHoist.Velocity;
+nFloor := F_NearestFloor(fPos);
+bLevel := itfHoist.Level;
+
+// Key switch: unavailable at once (the dispatcher takes its hall calls back this cycle), car calls cleared,
+// stop at the next reachable floor.
+IF bOutOfService AND eState <> E_CarState.OutOfService THEN
+	fbStopPlan.ClearAll();
+	eAnnounced := E_Direction.None;
+	IF (eState = E_CarState.Moving OR eState = E_CarState.Parking) AND eDirection <> E_Direction.None THEN
+		nTarget := LIMIT(1, F_FirstReachableFloor(fPos, itfHoist.StoppingDistance, eDirection), GVL_Param.nFLOORS);
+		itfHoist.MoveTo(F_FloorPosition(nTarget));
+	ELSE
+		nTarget := 0;
+		eDirection := E_Direction.None;
+	END_IF
+	eState := E_CarState.OutOfService;
+END_IF
+
+bStanding := bLevel AND (eState = E_CarState.Idle OR eState = E_CarState.AtFloor OR eState = E_CarState.OutOfService);
+ReadButtons();
+fbDoorCtrl(fDt := fDt, bCanOpen := bLevel, bInputsActive := bStanding,
+	bOpenPressed := bOpenPressed, bOpenHeld := bOpenHeld, bClosePressed := bClosePressed,
+	bHoldOpen := eState = E_CarState.OutOfService AND bOutOfService);
+
+CASE eState OF
+E_CarState.Idle:
+	IF bCoincident OR fbStopPlan.HasDemand(nFloor) THEN
+		Arrive(E_Direction.None);			// car call, or a hall call assigned here (coincident, cost 0)
+	ELSIF fbDoorCtrl.eState <> E_DoorState.Closed THEN
+		eState := E_CarState.AtFloor;		// Door Open at a standing car
+	ELSIF NOT TryDepart() THEN
+		fIdleTime := fIdleTime + fDt;
+		IF nFloor <> GVL_Param.nLOBBY AND fIdleTime >= GVL_Param.fPARK_DELAY - GVL_Param.fTIME_EPS THEN
+			eState := E_CarState.Parking;
+			nTarget := GVL_Param.nLOBBY;
+			IF nTarget > nFloor THEN
+				eDirection := E_Direction.Up;
+			ELSE
+				eDirection := E_Direction.Down;
+			END_IF
+			itfHoist.MoveTo(F_FloorPosition(nTarget));
+		END_IF
+	END_IF
+
+E_CarState.Moving:
+	IF fVel = 0 AND nTarget <> 0 AND ABS(fPos - F_FloorPosition(nTarget)) <= GVL_Param.fLEVEL_TOL THEN
+		Arrive(eDirection);
+	ELSE
+		UpdateTarget();
+	END_IF
+
+E_CarState.Parking:
+	// Available throughout: a call assigned or entered during the trip re-plans from position and speed.
+	IF fbStopPlan.CommittedStops > 0 THEN
+		eState := E_CarState.Moving;
+		nTarget := 0;
+		UpdateTarget();
+	ELSIF fVel = 0 AND ABS(fPos - F_FloorPosition(nTarget)) <= GVL_Param.fLEVEL_TOL THEN
+		eState := E_CarState.Idle;		// at the lobby; doors stay closed
+		eDirection := E_Direction.None;
+		nTarget := 0;
+	ELSE
+		itfHoist.MoveTo(F_FloorPosition(nTarget));
+	END_IF
+
+E_CarState.AtFloor:
+	IF bCoincident THEN
+		fbDoorCtrl.StartCycle(GVL_Param.fDWELL_CAR);
+	END_IF
+	// A hall call assigned here while the doors are still open is served at once: reopen or restart the dwell.
+	eHere := eAnnounced;
+	IF eHere = E_Direction.None THEN
+		eHere := fbStopPlan.Announce(nFloor, E_Direction.None);
+	END_IF
+	IF eHere <> E_Direction.None AND fbDoorCtrl.eState <> E_DoorState.Closed AND fbStopPlan.HallCall(nFloor, eHere) THEN
+		IF fbDoorCtrl.StartCycle(GVL_Param.fDWELL_HALL) THEN
+			eAnnounced := eHere;
+			fbStopPlan.ClearHallCall(nFloor, eHere);
+		END_IF
+	END_IF
+	IF fbDoorCtrl.eState = E_DoorState.Closed AND itfDoor.ClosedLocked THEN
+		IF NOT TryDepart() THEN
+			IF fbStopPlan.HasDemand(nFloor) THEN
+				Arrive(E_Direction.None);		// a call for this floor came in while the doors closed
+			ELSE
+				eState := E_CarState.Idle;
+				eAnnounced := E_Direction.None;
+			END_IF
+		END_IF
+	END_IF
+
+E_CarState.OutOfService:
+	IF nTarget <> 0 THEN
+		IF fVel = 0 AND ABS(fPos - F_FloorPosition(nTarget)) <= GVL_Param.fLEVEL_TOL THEN
+			nTarget := 0;					// stopped at the next reachable floor; the doors open and stay open
+			eDirection := E_Direction.None;
+		ELSE
+			itfHoist.MoveTo(F_FloorPosition(nTarget));
+		END_IF
+	ELSIF NOT bOutOfService AND fbDoorCtrl.eState = E_DoorState.Closed AND itfDoor.ClosedLocked THEN
+		eState := E_CarState.Idle;			// key off: the doors have closed normally
+		eAnnounced := E_Direction.None;
+	END_IF
+END_CASE
+
+IF eState <> E_CarState.Idle THEN
+	fIdleTime := 0;
+END_IF
+
+FOR n := 1 TO GVL_Param.nFLOORS DO
+	IF aButtons[n] <> 0 THEN
+		aButtons[n].Lamp := fbStopPlan.CarCall(n);
+	END_IF
+END_FOR
+]]></ST>
+    </Implementation>
+    <Property Name="AnnouncedDirection" Id="{6d649b81-5cff-475d-a5fb-e6af5b9c7308}">
+      <Declaration><![CDATA[PROPERTY PUBLIC AnnouncedDirection : E_Direction]]></Declaration>
+      <Get Name="Get" Id="{97b211ed-1e4a-4669-b101-8ddc0989923a}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[AnnouncedDirection := eAnnounced;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Arrive" Id="{c5753d3a-44f0-47df-94ac-2f33c3c6cb2d}">
+      <Declaration><![CDATA[// The car stands level at nFloor: announce the next direction, clear what is served and start the door cycle.
+// Only the hall call matching the announced direction is cleared (SPEC §5.4).
+METHOD PRIVATE Arrive
+VAR_INPUT
+	eTravel : E_Direction;		// direction the car arrived in, None for a standing car
+END_VAR
+VAR
+	bHall   : BOOL;
+	bServe  : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nTarget := 0;
+eDirection := E_Direction.None;
+eAnnounced := fbStopPlan.Announce(nFloor, eTravel);
+bHall := eAnnounced <> E_Direction.None AND fbStopPlan.HallCall(nFloor, eAnnounced);
+bServe := bHall OR fbStopPlan.CarCall(nFloor) OR bCoincident;
+fbStopPlan.ClearCarCall(nFloor);
+
+IF bServe THEN
+	IF bHall THEN
+		fbDoorCtrl.StartCycle(GVL_Param.fDWELL_HALL);
+		fbStopPlan.ClearHallCall(nFloor, eAnnounced);
+	ELSE
+		fbDoorCtrl.StartCycle(GVL_Param.fDWELL_CAR);
+	END_IF
+	eState := E_CarState.AtFloor;
+ELSE
+	// Stopped where nothing is left to serve (the call went away): doors stay closed.
+	eAnnounced := E_Direction.None;
+	eState := E_CarState.Idle;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="Available" Id="{1514c855-89de-4bcb-8df6-355355e2da8a}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Available : BOOL]]></Declaration>
+      <Get Name="Get" Id="{93d0d0af-dd62-40a1-af6d-dc738dbe9873}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[// Unavailable while out of service, or while the doors have been held open fREASSIGN_DELAY beyond the dwell
+// (until closed and locked).
+Available := itfHoist <> 0 AND itfDoor <> 0 AND NOT bOutOfService AND eState <> E_CarState.OutOfService
+	AND fbDoorCtrl.fHeldOpenTime < GVL_Param.fREASSIGN_DELAY - GVL_Param.fTIME_EPS;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="Buzzer" Id="{bd518868-24d3-4f2e-a2df-20387dd8dacc}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Buzzer : BOOL]]></Declaration>
+      <Get Name="Get" Id="{06fd8f23-d154-4fed-acd4-d407b5f754c9}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Buzzer := fbDoorCtrl.bBuzzer;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="CarCall" Id="{df767e9a-f226-465c-a224-119cb198f3fc}">
+      <Declaration><![CDATA[METHOD CarCall : BOOL
+VAR_INPUT
+	nFloor : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CarCall := fbStopPlan.CarCall(nFloor);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="CommittedStops" Id="{0495b2fb-9724-499a-b608-a6bfbed0e0f6}">
+      <Declaration><![CDATA[PROPERTY PUBLIC CommittedStops : INT]]></Declaration>
+      <Get Name="Get" Id="{933986d2-67e4-451d-b3fe-ad860572bade}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[CommittedStops := fbStopPlan.CommittedStops;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="Direction" Id="{c84017b2-400c-4c79-a43a-3be276251937}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Direction : E_Direction]]></Declaration>
+      <Get Name="Get" Id="{c961e91b-8150-4ec4-8740-546088a168b7}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Direction := eDirection;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="DoorPosition" Id="{7371558d-d364-48d0-9863-8552dc3d391d}">
+      <Declaration><![CDATA[PROPERTY PUBLIC DoorPosition : LREAL]]></Declaration>
+      <Get Name="Get" Id="{d51d9def-693a-46be-9b83-1be389fc0e10}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[IF itfDoor <> 0 THEN
+	DoorPosition := itfDoor.Position;
+END_IF
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="DoorsClosedLocked" Id="{3f18ab58-c2e5-4f52-9747-29c4c5c21832}">
+      <Declaration><![CDATA[PROPERTY PUBLIC DoorsClosedLocked : BOOL]]></Declaration>
+      <Get Name="Get" Id="{5603cd8f-5c07-4af9-a5f2-7670f534250c}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[IF itfDoor <> 0 THEN
+	DoorsClosedLocked := itfDoor.ClosedLocked;
+END_IF
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="DoorState" Id="{79c41c90-fc72-46ef-b2b4-1b41f3996af6}">
+      <Declaration><![CDATA[PROPERTY PUBLIC DoorState : E_DoorState]]></Declaration>
+      <Get Name="Get" Id="{d03f6497-1e51-487e-8460-33205cbc8a44}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[DoorState := fbDoorCtrl.eState;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="EstimateArrival" Id="{66f8c858-1222-404f-9a7d-54be3aa50518}">
+      <Declaration><![CDATA[METHOD EstimateArrival : LREAL
+VAR_INPUT
+	nFloor : INT;
+	eDir   : E_Direction;
+END_VAR
+VAR
+	eSweep : E_Direction;
+	nFirst : INT;
+END_VAR
+VAR CONSTANT
+	fUNREACHABLE : LREAL := 1.0E6;	// s
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[EstimateArrival := fUNREACHABLE;
+IF itfHoist = 0 OR itfDoor = 0 THEN
+	RETURN;
+END_IF
+
+IF eState = E_CarState.Idle OR eState = E_CarState.AtFloor THEN
+	// Standing car: a coincident call costs nothing.
+	IF nFloor = THIS^.nFloor AND (eAnnounced = eDir OR eAnnounced = E_Direction.None)
+		AND fbDoorCtrl.eState <> E_DoorState.Nudging THEN
+		EstimateArrival := 0;
+		RETURN;
+	END_IF
+	eSweep := eAnnounced;
+	IF eSweep = E_Direction.None THEN
+		IF nFloor >= THIS^.nFloor THEN
+			eSweep := E_Direction.Up;
+		ELSE
+			eSweep := E_Direction.Down;
+		END_IF
+	END_IF
+	nFirst := THIS^.nFloor + F_FloorStep(eSweep);
+	EstimateArrival := fbStopPlan.Estimate(nFloor, eDir, eSweep, nFirst, fPos, fbDoorCtrl.RemainingTime());
+ELSIF eDirection <> E_Direction.None THEN
+	nFirst := F_FirstReachableFloor(fPos, itfHoist.StoppingDistance, eDirection);
+	EstimateArrival := fbStopPlan.Estimate(nFloor, eDir, eDirection, nFirst, fPos, 0);
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="Floor" Id="{8f5a1e4d-54c7-44ae-b8a3-d0116e31e10e}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Floor : INT]]></Declaration>
+      <Get Name="Get" Id="{002eed75-e593-43e8-a5fc-5c031578104f}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Floor := nFloor;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="HeldOpenTime" Id="{0aea10af-72b9-4af8-86aa-38d83fa5e17e}">
+      <Declaration><![CDATA[PROPERTY PUBLIC HeldOpenTime : LREAL]]></Declaration>
+      <Get Name="Get" Id="{bc48ec7b-7e2f-422c-adcd-d6013863365f}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[HeldOpenTime := fbDoorCtrl.fHeldOpenTime;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Inject" Id="{e676d99a-4ddd-4c1c-b9b1-5c5120516dad}">
+      <Declaration><![CDATA[// Wires the car to its hoist, door and the hall call registry (dependency injection by FB_ElevatorSystem).
+METHOD Inject
+VAR_INPUT
+	nIndex       : INT;
+	itfHoist     : I_Hoist;
+	itfDoor      : I_Door;
+	itfHallCalls : I_HallCalls;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[THIS^.nIndex := nIndex;
+THIS^.itfHoist := itfHoist;
+THIS^.itfDoor := itfDoor;
+fbDoorCtrl.Inject(itfDoor);
+fbStopPlan.SetHallCalls(nIndex, itfHallCalls);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="Level" Id="{ebda81a7-d068-460f-8229-ac34a1bc629a}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Level : BOOL]]></Declaration>
+      <Get Name="Get" Id="{213faa64-206b-44c8-8db4-24e055f7bdc3}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[IF itfHoist <> 0 THEN
+	Level := itfHoist.Level;
+END_IF
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="NextStop" Id="{a2d3fe64-510d-4aab-a89d-c1a73e8d78ba}">
+      <Declaration><![CDATA[PROPERTY PUBLIC NextStop : INT]]></Declaration>
+      <Get Name="Get" Id="{88696c4b-6d87-49df-91c6-eade142a4833}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[NextStop := nTarget;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="Obstructed" Id="{2c855c7c-0c13-440d-a55b-414f1894e0a9}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Obstructed : BOOL]]></Declaration>
+      <Get Name="Get" Id="{038c9b89-79bc-49c3-8d0c-1a83820d011c}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Obstructed := fbDoorCtrl.bObstructed;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="OutOfService" Id="{ad505b7e-a6c0-489c-ae44-667c3acd568f}">
+      <Declaration><![CDATA[PROPERTY PUBLIC OutOfService : BOOL]]></Declaration>
+      <Get Name="Get" Id="{de6c9f82-3f20-4f29-a31c-42e767e26ab3}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[OutOfService := eState = E_CarState.OutOfService;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="Position" Id="{08deefd4-aca2-466a-8d83-b340b3a6d006}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Position : LREAL]]></Declaration>
+      <Get Name="Get" Id="{61146a3f-60f4-4200-9e14-88434516416b}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[IF itfHoist <> 0 THEN
+	Position := itfHoist.Position;
+END_IF
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="ReadButtons" Id="{701b2e0d-82b0-462e-8991-5aee5c7f3298}">
+      <Declaration><![CDATA[// Registers car calls and reads the door buttons. A call for the floor the car stands at is served at once
+// instead (coincident call); during nudging it is ignored. Out of service ignores car calls.
+METHOD PRIVATE ReadButtons
+VAR
+	nBtn : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bCoincident := FALSE;
+FOR nBtn := 1 TO GVL_Param.nFLOORS DO
+	IF aButtons[nBtn] <> 0 AND eState <> E_CarState.OutOfService THEN
+		IF aButtons[nBtn].Pressed THEN
+			IF bStanding AND nBtn = nFloor THEN
+				bCoincident := fbDoorCtrl.eState <> E_DoorState.Nudging;
+			ELSE
+				fbStopPlan.AddCarCall(nBtn);
+			END_IF
+		END_IF
+	END_IF
+END_FOR
+
+bOpenPressed := FALSE;
+bOpenHeld := FALSE;
+bClosePressed := FALSE;
+IF aButtons[GVL_Param.nBTN_DOOR_OPEN] <> 0 THEN
+	bOpenPressed := aButtons[GVL_Param.nBTN_DOOR_OPEN].Pressed;
+	bOpenHeld := aButtons[GVL_Param.nBTN_DOOR_OPEN].Held;
+END_IF
+IF aButtons[GVL_Param.nBTN_DOOR_CLOSE] <> 0 THEN
+	bClosePressed := aButtons[GVL_Param.nBTN_DOOR_CLOSE].Pressed;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="SetButton" Id="{ea257dfc-ce1f-4665-8458-9dcdfc38acee}">
+      <Declaration><![CDATA[// Wires one panel button: 1..nFLOORS floor buttons, nBTN_DOOR_OPEN, nBTN_DOOR_CLOSE.
+METHOD SetButton
+VAR_INPUT
+	nButton   : INT;
+	itfButton : I_Button;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nButton >= 1 AND nButton <= GVL_Param.nCAR_BUTTONS THEN
+	aButtons[nButton] := itfButton;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="State" Id="{248ca544-f0a8-4d22-a1e2-6c45c090a7e7}">
+      <Declaration><![CDATA[PROPERTY PUBLIC State : E_CarState]]></Declaration>
+      <Get Name="Get" Id="{d2211bbb-def4-4304-a41e-127507967cca}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[State := eState;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="TryDepart" Id="{b8a64c81-4877-4fea-a680-9e3a9a3316b5}">
+      <Declaration><![CDATA[// Leaves the floor if there is demand elsewhere and the doors are closed and locked. TRUE if the car departs.
+// A hall call at this floor in the direction the car would take is served first (the caller reopens).
+METHOD PRIVATE TryDepart : BOOL
+VAR
+	eDir  : E_Direction;
+	nStop : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT itfDoor.ClosedLocked OR fbDoorCtrl.eState <> E_DoorState.Closed THEN
+	RETURN;
+END_IF
+
+IF eAnnounced <> E_Direction.None AND fbStopPlan.DemandBeyond(nFloor, eAnnounced) THEN
+	eDir := eAnnounced;
+ELSE
+	eDir := fbStopPlan.Announce(nFloor, E_Direction.None);
+	IF NOT fbStopPlan.DemandBeyond(nFloor, eDir) OR fbStopPlan.HallCall(nFloor, eDir) THEN
+		RETURN;
+	END_IF
+END_IF
+
+nStop := fbStopPlan.NextStop(nFloor + F_FloorStep(eDir), eDir);
+IF nStop = 0 THEN
+	RETURN;
+END_IF
+eDirection := eDir;
+eAnnounced := E_Direction.None;
+nTarget := nStop;
+itfHoist.MoveTo(F_FloorPosition(nTarget));
+eState := E_CarState.Moving;
+TryDepart := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="UpdateTarget" Id="{d20bb948-178f-46ce-8908-b5dfefda81e6}">
+      <Declaration><![CDATA[// While moving: commit to the nearest stop the car can still brake for. Once braking for the target it is kept.
+METHOD PRIVATE UpdateTarget
+VAR
+	nFirst : INT;
+	nNext  : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nFirst := F_FirstReachableFloor(fPos, itfHoist.StoppingDistance, eDirection);
+IF nTarget = 0 OR (nTarget - nFirst) * F_FloorStep(eDirection) >= 0 THEN
+	nNext := fbStopPlan.NextStop(nFirst, eDirection);
+	IF nNext <> 0 THEN
+		nTarget := nNext;
+	ELSIF nTarget = 0 THEN
+		nTarget := LIMIT(1, nFirst, GVL_Param.nFLOORS);		// nothing ahead: stop at the next reachable floor
+	END_IF
+END_IF
+itfHoist.MoveTo(F_FloorPosition(nTarget));
+]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="Velocity" Id="{22d530ce-1fb6-431f-a613-4622874bc4cb}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Velocity : LREAL]]></Declaration>
+      <Get Name="Get" Id="{dfcc1e38-0e53-4082-a824-680f35dd8b3a}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[IF itfHoist <> 0 THEN
+	Velocity := itfHoist.Velocity;
+END_IF
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+  </POU>
+</TcPlcObject>

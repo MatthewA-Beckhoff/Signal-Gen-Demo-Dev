@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_CallStats" Id="{ec6d4d5d-c5f0-44cf-8e65-cdd65acb569b}">
+    <Declaration><![CDATA[// Statistics of one call input, waits in simulated seconds from call placed to green / WALK.
+TYPE ST_CallStats :
+STRUCT
+	nServices : UDINT;
+	fTotalWait : LREAL;
+	fAvgWait : LREAL;
+	fMaxWait : LREAL;
+	nCleared : UDINT;	// E-W left calls cleared at the end of their FYA
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_PedState" Id="{c62e8b5b-16bf-4e33-8f04-2f63ff2abdf6}">
+    <Declaration><![CDATA[TYPE ST_PedState :
+STRUCT
+	eState : E_PedState;
+	fElapsed : LREAL;
+	fDuration : LREAL;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

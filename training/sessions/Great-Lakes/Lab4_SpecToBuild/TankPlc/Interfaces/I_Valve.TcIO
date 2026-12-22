@@ -1,0 +1,37 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_Valve" Id="{02cc64ff-8e4b-4961-8f9b-00298fb8103a}">
+    <Declaration><![CDATA[INTERFACE I_Valve
+]]></Declaration>
+    <Property Name="Command" Id="{f00bec6f-e2f4-4b79-b8c4-bc545f0ae7b4}">
+      <Declaration><![CDATA[// Commanded opening, 0-100 %.
+PROPERTY Command : LREAL]]></Declaration>
+      <Get Name="Get" Id="{014a759b-deff-4eeb-92cf-c49fc8030c11}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+      <Set Name="Set" Id="{a99d40d2-c1cc-4fa8-9760-0870a6539e41}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Set>
+    </Property>
+    <Method Name="Execute" Id="{d27887c8-d74c-48c3-95c3-e86f06db5f64}">
+      <Declaration><![CDATA[// Move the actual position toward the command.
+METHOD Execute
+VAR_INPUT
+	fDt : LREAL;   // s
+END_VAR]]></Declaration>
+    </Method>
+    <Property Name="Position" Id="{e814065f-7440-427a-aedd-5548a50704c0}">
+      <Declaration><![CDATA[// Actual opening, 0-100 %.
+PROPERTY Position : LREAL]]></Declaration>
+      <Get Name="Get" Id="{7aa158db-4f0e-4e5d-b7c7-310fd9fcffb8}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+  </Itf>
+</TcPlcObject>

@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_HeadLamps" Id="{345da147-4e73-4c89-bdd6-5c146a7b0118}">
+    <Declaration><![CDATA[// Lamps of one vehicle head. On a left head red, yellow and green are arrows.
+TYPE ST_HeadLamps :
+STRUCT
+	bRed : BOOL;
+	bYellow : BOOL;
+	bFlashYellowArrow : BOOL;	// FYA section, left heads only
+	bGreen : BOOL;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

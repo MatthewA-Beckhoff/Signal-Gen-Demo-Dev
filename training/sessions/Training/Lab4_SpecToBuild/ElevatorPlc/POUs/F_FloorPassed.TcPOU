@@ -1,0 +1,39 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_FloorPassed" Id="{a1c0e94d-064f-4a59-a4ad-a868998bb367}" SpecialFunc="None">
+    <Declaration><![CDATA[// Last floor passed while moving in eDirection (IND-5); the nearest floor without a direction.
+FUNCTION F_FloorPassed : INT
+VAR_INPUT
+	fPosition  : LREAL;    // m
+	eDirection : E_Direction;
+END_VAR
+VAR
+	nIndex     : DINT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF GVL_Param.fFloorHeightApplied <= 0 THEN
+	F_FloorPassed := GVL_Const.LOBBY_FLOOR;
+	RETURN;
+END_IF
+
+CASE eDirection OF
+	E_Direction.Up:
+		nIndex := TRUNC(MAX(0, fPosition + GVL_Const.POSITION_EPSILON) / GVL_Param.fFloorHeightApplied);
+	E_Direction.Down:
+		nIndex := TRUNC(MAX(0, fPosition - GVL_Const.POSITION_EPSILON) / GVL_Param.fFloorHeightApplied);
+		IF INT_TO_LREAL(DINT_TO_INT(nIndex)) * GVL_Param.fFloorHeightApplied < fPosition - GVL_Const.POSITION_EPSILON THEN
+			nIndex := nIndex + 1;
+		END_IF
+ELSE
+	F_FloorPassed := F_NearestFloor(fPosition);
+	RETURN;
+END_CASE
+
+F_FloorPassed := LIMIT(GVL_Const.LOBBY_FLOOR,
+	DINT_TO_INT(nIndex) + GVL_Const.LOBBY_FLOOR,
+	MAX(GVL_Param.nFloorsApplied, GVL_Const.LOBBY_FLOOR));
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

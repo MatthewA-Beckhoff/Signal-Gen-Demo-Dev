@@ -1,0 +1,52 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_Test" Id="{edab4f76-ccb4-49c6-8849-bb72134031e1}">
+    <Declaration><![CDATA[// Test commands and results. Not used by control logic.
+{attribute 'qualified_only'}
+VAR_GLOBAL
+	bResetViolations : BOOL;		// command, cleared by the PLC
+	bResetStats      : BOOL;		// command, cleared by the PLC
+	bResetProbe      : BOOL;		// command, cleared by the PLC
+	bResetTaskDiag   : BOOL;		// command, cleared by the PLC
+	nScenario        : INT;			// selected scenario 1..nSCENARIOS, 0 = none
+	bStart           : BOOL;		// command: run the selected scenario, cleared by the PLC
+	bStartAll        : BOOL;		// command: run scenarios 1..nSCENARIOS in a row, cleared by the PLC
+	bAbort           : BOOL;		// command, cleared by the PLC
+	nSeed            : INT := GVL_Test.nRANDOM_SEED;	// random traffic seed, 0 is replaced by 1
+	stTask           : ST_TaskStatus;
+	stSelfCheck      : ST_SelfCheck;
+END_VAR
+VAR_GLOBAL CONSTANT
+	nPROBE_LOG           : INT := 200;		// probe ring buffer size
+	nSELF_CHECK_CASES    : INT := 6;		// invariants 1, 2, 3 (range), 3 (speed), 4, then a safe case
+	nSCENARIOS           : INT := 11;		// SPEC §11.3 rows
+	nSCENARIO_CHECKS     : INT := 8;		// measured values per scenario
+	aSCENARIO_NAME       : ARRAY[1..nSCENARIOS] OF STRING(31) := [
+		'Travel 1-13', 'Door timing', 'Door Open while closing', 'Door Open held', 'Door Close',
+		'Obstruction while closing', 'Nudging', 'Dispatch', 'Parking', 'Out of service', 'Random traffic'];
+
+	// Acceptance tolerances (SPEC §11.3)
+	fTOL_TIME_REL        : LREAL := 0.02;	// ±2 % on times
+	fTOL_SPEED_REL       : LREAL := 0.01;	// ±1 % on peak speed
+	nMAX_REACTION_CYCLES : INT := 2;		// door reversal after Door Open or obstruction
+
+	// Scenario timing
+	fSTEP_TIMEOUT        : LREAL := 120.0;	// s sim time per scenario step
+	fHOLD_TEST_TIME      : LREAL := 15.0;	// s Door Open held
+	fREVERSE_DOOR_POS    : LREAL := 60.0;	// % open: Door Open or obstruction once closing has reached this
+	fOBSTRUCT_TEST_TIME  : LREAL := 3.0;	// s obstructed while open
+	fLATE_CLOSE_DELAY    : LREAL := 1.5;	// s after fully open: a Door Close press past the minimum open time
+	fNUDGE_HOLD_RELEASE  : LREAL := 1.0;	// s into nudging the Door Open hold is released
+	fOOS_OPEN_TEST_TIME  : LREAL := 5.0;	// s the doors must stay open out of service
+
+	// Random traffic (open point 7)
+	nRANDOM_SEED         : INT := 12345;
+	nRANDOM_PASSENGERS   : INT := 40;
+	fRANDOM_GAP_MIN      : LREAL := 2.0;	// s sim time between passengers
+	fRANDOM_GAP_MAX      : LREAL := 8.0;
+	fRANDOM_TIME_SCALE   : LREAL := 10.0;	// not a timing test
+	fRANDOM_TIMEOUT      : LREAL := 2000.0;	// s sim time
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>

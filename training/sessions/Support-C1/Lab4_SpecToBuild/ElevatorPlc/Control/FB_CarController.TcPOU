@@ -1,0 +1,620 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_CarController" Id="{f083be7c-2b8f-4057-bbc3-adcc5f6126c6}" SpecialFunc="None">
+    <Declaration><![CDATA[// One car: its calls, direction, mode and trips. Hall calls come from the dispatcher as assigned stops.
+FUNCTION_BLOCK FB_CarController
+VAR_INPUT
+	fCycle         : LREAL;   // s
+	abHallUp       : ARRAY[1..GVL_Const.nFloors] OF BOOL; // hall calls assigned to this car
+	abHallDown     : ARRAY[1..GVL_Const.nFloors] OF BOOL;
+	bFireRecall    : BOOL;
+	nRecallFloor   : INT;
+	bOutOfService  : BOOL;
+	nParkFloor     : INT;     // parking position while idle, 0 = stay
+	bOpenHeld      : BOOL;    // door open button
+	nOpenAlive     : UDINT;   // must keep changing while the button is held
+END_VAR
+VAR_OUTPUT
+	eMode          : E_CarMode := E_CarMode.Normal;
+	eState         : E_CarState := E_CarState.Waiting;
+	eDirection     : E_Direction := E_Direction.None; // direction of travel, or direction served while stopped
+	nFloor         : INT := 1; // nearest floor
+	nTarget        : INT;      // 0 = none
+	bServedUp      : BOOL;     // for one cycle: hall call at nFloor answered
+	bServedDown    : BOOL;
+	bServedCar     : BOOL;     // for one cycle: car call answered
+	nTrips         : UDINT;
+	bIdle          : BOOL;     // no calls for the idle time
+END_VAR
+VAR
+	nCar           : INT;
+	bConfigured    : BOOL;
+	itfDrive       : I_Drive;
+	itfLoad        : I_LoadSensor;
+	itfLog         : I_EventSink;
+	refParams      : REFERENCE TO ST_Parameters;
+	aRules         : ARRAY[1..nMaxRules] OF I_AccessRule;
+	nRules         : INT;
+	fbDoor         : FB_DoorController;
+
+	stCalls        : ST_CallSet;
+	bAnyCall       : BOOL;
+	bStopped       : BOOL;
+	bLevel         : BOOL;     // stopped within the level tolerance
+	bWasMoving     : BOOL;
+	bParkingTrip   : BOOL;
+	bPassThrough   : BOOL;     // heading for the next possible floor only to stop or turn there
+	bFault         : BOOL;
+	bFaultStop     : BOOL;     // brake command given
+	bRecovering    : BOOL;
+	bOverload      : BOOL;
+	bServiceDone   : BOOL;     // out of service: the final door cycle is done
+	fLoad          : LREAL;
+	fIdle          : LREAL;    // s without calls
+	eCallRefusal   : E_Refusal;
+	nRefusedFloor  : INT;
+	fRefusalTime   : LREAL;
+	nStep          : INT;
+	bTurnaround    : BOOL;
+	eHold          : E_Refusal;
+	i              : INT;
+END_VAR
+VAR CONSTANT
+	nMaxRules      : INT := 4;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF NOT bConfigured THEN
+	RETURN;
+END_IF
+
+// Readings
+bStopped := itfDrive.IsStandstill;
+nFloor := LIMIT(1, LREAL_TO_INT(itfDrive.Position / refParams.fFloorHeight) + 1, GVL_Const.nFloors);
+bLevel := bStopped AND ABS(itfDrive.Position - (nFloor - 1) * refParams.fFloorHeight) <= GVL_Const.fLevelTolerance;
+fLoad := itfLoad.Load;
+bOverload := fLoad > refParams.fRatedLoad;
+bServedUp := FALSE;
+bServedDown := FALSE;
+bServedCar := FALSE;
+
+IF bWasMoving AND bStopped THEN
+	itfLog.M_Log(SEL(bLevel, E_EventCode.Stopping, E_EventCode.Arrived), nCar, nFloor, itfDrive.Position);
+	nTarget := 0;
+	bParkingTrip := FALSE;
+END_IF
+bWasMoving := NOT bStopped;
+
+fRefusalTime := MAX(0, fRefusalTime - fCycle);
+IF fRefusalTime = 0 THEN
+	eCallRefusal := E_Refusal.None;
+	nRefusedFloor := 0;
+END_IF
+
+M_UpdateMode();
+stCalls.abUp := abHallUp;
+stCalls.abDown := abHallDown;
+
+// Doors
+eHold := E_Refusal.None;
+IF bLevel THEN
+	IF eMode = E_CarMode.FireRecall AND nFloor = nRecallFloor THEN
+		eHold := E_Refusal.FireRecall;
+	ELSIF bOverload AND (eMode = E_CarMode.FireRecall OR eMode = E_CarMode.Overload) THEN
+		eHold := E_Refusal.Overload;
+	END_IF
+END_IF
+
+bTurnaround := FALSE;
+IF bLevel AND eDirection = E_Direction.Up THEN
+	bTurnaround := stCalls.abDown[nFloor] AND NOT stCalls.abUp[nFloor]
+		AND F_NextStop(stCalls, E_Direction.Up, nFloor + 1) = 0;
+ELSIF bLevel AND eDirection = E_Direction.Down THEN
+	bTurnaround := stCalls.abUp[nFloor] AND NOT stCalls.abDown[nFloor]
+		AND F_NextStop(stCalls, E_Direction.Down, nFloor - 1) = 0;
+END_IF
+
+fbDoor(
+	fCycle := fCycle,
+	bPermission := bLevel,
+	bFreeze := eMode = E_CarMode.Fault,
+	eHoldOpen := eHold,
+	bTurnaround := bTurnaround,
+	nFloor := nFloor,
+	bOpenHeld := bOpenHeld,
+	nOpenAlive := nOpenAlive);
+
+IF fbDoor.bTurnaroundDue THEN
+	eDirection := SEL(eDirection = E_Direction.Up, E_Direction.Up, E_Direction.Down);
+	M_ServeHere(TRUE);
+END_IF
+
+// Trips
+bAnyCall := FALSE;
+FOR i := 1 TO GVL_Const.nFloors DO
+	bAnyCall := bAnyCall OR stCalls.abCar[i] OR stCalls.abUp[i] OR stCalls.abDown[i];
+END_FOR
+
+IF eMode = E_CarMode.Fault THEN
+	IF NOT bFaultStop THEN
+		bFaultStop := TRUE;
+		nTarget := 0;
+		itfDrive.M_Stop();
+	END_IF
+ELSIF NOT bStopped THEN
+	M_Steer();
+ELSIF fbDoor.eState = E_DoorState.Closed THEN
+	M_AtRest();
+ELSE
+	M_DoorsOpen();
+END_IF
+
+// State for display and planning
+IF NOT itfDrive.IsStandstill THEN
+	eState := SEL(bParkingTrip, E_CarState.Moving, E_CarState.Parking);
+ELSIF NOT bLevel THEN
+	eState := E_CarState.Stranded;
+ELSIF fbDoor.eState = E_DoorState.Closed THEN
+	eState := E_CarState.Waiting;
+ELSE
+	eState := E_CarState.Stopped;
+END_IF
+
+IF eMode = E_CarMode.Normal AND NOT bAnyCall AND (eState = E_CarState.Waiting OR eState = E_CarState.Parking) THEN
+	fIdle := fIdle + fCycle;
+ELSE
+	fIdle := 0;
+END_IF
+bIdle := fIdle >= refParams.fIdleTime;]]></ST>
+    </Implementation>
+    <Method Name="M_AddRule" Id="{86e0b058-8416-4405-87c6-0d8288a71f36}">
+      <Declaration><![CDATA[// Adds an access rule that every floor button press must pass.
+METHOD M_AddRule : BOOL
+VAR_INPUT
+	itfRule : I_AccessRule;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_AddRule := itfRule <> 0 AND nRules < nMaxRules;
+IF M_AddRule THEN
+	nRules := nRules + 1;
+	aRules[nRules] := itfRule;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_AtRest" Id="{352dd626-5055-4517-baf8-2bacae97f659}">
+      <Declaration><![CDATA[// Stopped with closed doors: answer calls here, start the next trip, or park.
+METHOD PRIVATE M_AtRest
+VAR
+	nNext : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE eMode OF
+	E_CarMode.FireRecall:
+		IF NOT bLevel OR (nFloor <> nRecallFloor AND NOT bOverload) THEN
+			M_Travel(nRecallFloor, refParams.fTopSpeed);
+		END_IF
+
+	E_CarMode.Overload:
+		; // the doors open and stay open
+
+	E_CarMode.Recovery:
+		IF bLevel THEN
+			M_CancelCalls();
+			bRecovering := FALSE;
+			eDirection := E_Direction.None;
+			fbDoor.M_Arrive(TRUE, FALSE, E_Direction.None);
+		ELSE
+			M_Travel(MIN(nFloor, GVL_Const.nPenthouse - 1), refParams.fRecoverySpeed);
+		END_IF
+
+	E_CarMode.Normal, E_CarMode.OutOfService:
+		IF NOT bLevel THEN
+			M_Travel(MIN(nFloor, GVL_Const.nPenthouse - 1), refParams.fRecoverySpeed);
+			RETURN;
+		END_IF
+		IF M_ServeHere(FALSE) THEN
+			RETURN;
+		END_IF
+		IF eDirection <> E_Direction.None THEN
+			nNext := F_NextStop(stCalls, eDirection, nFloor + SEL(eDirection = E_Direction.Up, -1, 1));
+			IF nNext <> 0 THEN
+				M_Travel(nNext, refParams.fTopSpeed);
+			END_IF
+		ELSIF eMode = E_CarMode.OutOfService THEN
+			IF NOT bServiceDone THEN
+				IF nFloor = GVL_Const.nPenthouse AND bPassThrough THEN
+					M_Travel(GVL_Const.nPenthouse - 1, refParams.fTopSpeed);
+				ELSE
+					bServiceDone := TRUE;
+					fbDoor.M_Arrive(TRUE, FALSE, E_Direction.None);
+				END_IF
+			END_IF
+		ELSIF bIdle AND nParkFloor <> 0 AND nParkFloor <> nFloor THEN
+			bParkingTrip := M_Travel(nParkFloor, refParams.fTopSpeed);
+			IF bParkingTrip THEN
+				itfLog.M_Log(E_EventCode.ParkingTrip, nCar, nParkFloor, 0);
+			END_IF
+		END_IF
+END_CASE]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_CancelCalls" Id="{e55ee2f6-8824-4347-99d8-4f691478b274}">
+      <Declaration><![CDATA[// Clears all car calls.
+METHOD M_CancelCalls
+VAR
+	n : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR n := 1 TO GVL_Const.nFloors DO
+	IF stCalls.abCar[n] THEN
+		stCalls.abCar[n] := FALSE;
+		itfLog.M_Log(E_EventCode.CarCallCancelled, nCar, n, 0);
+	END_IF
+END_FOR]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Configure" Id="{8bbdd25b-9cc8-4d80-ab16-3a4be5b17ff6}">
+      <Declaration><![CDATA[// Connects the car's hardware and shared services. FALSE: a required part is missing and the car stays stopped.
+METHOD M_Configure : BOOL
+VAR_INPUT
+	nCarNumber   : INT;
+	itfCarDrive  : I_Drive;
+	itfCarDoor   : I_Door;
+	itfCarLoad   : I_LoadSensor;
+	itfDoorTheme : I_DoorTheme;  // optional
+	itfEventSink : I_EventSink;
+	refSettings  : REFERENCE TO ST_Parameters;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nCar := nCarNumber;
+itfDrive := itfCarDrive;
+itfLoad := itfCarLoad;
+itfLog := itfEventSink;
+refParams REF= refSettings;
+bConfigured := fbDoor.M_Configure(nCarNumber, itfCarDoor, itfDoorTheme, itfEventSink, refSettings)
+	AND itfDrive <> 0 AND itfLoad <> 0 AND itfLog <> 0 AND __ISVALIDREF(refParams);
+M_Configure := bConfigured;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_DoorsOpen" Id="{c42997ef-e0b2-4930-9b5f-fe72de0eda86}">
+      <Declaration><![CDATA[// Stopped with doors not closed: answer new calls at this floor, or hurry up for a special mode.
+METHOD PRIVATE M_DoorsOpen]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE eMode OF
+	E_CarMode.FireRecall:
+		eDirection := E_Direction.None;
+		IF eHold = E_Refusal.None THEN
+			fbDoor.M_RequestClose(TRUE);
+		END_IF
+
+	E_CarMode.Recovery:
+		M_CancelCalls();
+		bRecovering := FALSE;
+		eDirection := E_Direction.None;
+		IF fbDoor.eState = E_DoorState.Closing OR fbDoor.eState = E_DoorState.Nudging THEN
+			fbDoor.M_Arrive(TRUE, FALSE, E_Direction.None);
+		END_IF
+
+	E_CarMode.Normal, E_CarMode.OutOfService, E_CarMode.Overload:
+		IF eMode = E_CarMode.OutOfService AND NOT bAnyCall THEN
+			bServiceDone := TRUE;
+		END_IF
+		IF fbDoor.eState = E_DoorState.Nudging THEN
+			RETURN; // answering calls here would reopen the doors again and again
+		END_IF
+		IF eDirection = E_Direction.None THEN
+			eDirection := F_DirectionAt(stCalls, nFloor, E_Direction.None);
+		END_IF
+		M_ServeHere(TRUE);
+END_CASE]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_FirstFloor" Id="{5aeb0e26-5b67-43cd-9e7d-457e81b526ec}">
+      <Declaration><![CDATA[// First floor in the direction of travel where the car can still stop. Never a floor it has already left.
+METHOD PRIVATE M_FirstFloor : INT
+VAR
+	fAhead : LREAL; // m the car still needs, less the tolerance
+	fStop  : LREAL; // earliest stop position, in floors above floor 1
+END_VAR
+VAR CONSTANT
+	fRounding : LREAL := 1E-6; // m
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fAhead := MAX(itfDrive.StoppingDistance - GVL_Const.fPositionTolerance, -fRounding);
+IF eDirection = E_Direction.Down THEN
+	fStop := (itfDrive.Position - fAhead) / refParams.fFloorHeight;
+	M_FirstFloor := TRUNC_INT(fStop) + 1;
+ELSE
+	fStop := MAX(0, itfDrive.Position + fAhead) / refParams.fFloorHeight;
+	M_FirstFloor := TRUNC_INT(fStop) + 1;
+	IF fStop > TRUNC_INT(fStop) THEN
+		M_FirstFloor := M_FirstFloor + 1;
+	END_IF
+END_IF
+M_FirstFloor := LIMIT(1, M_FirstFloor, GVL_Const.nFloors);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_GetSnapshot" Id="{1b00bb8c-3772-4901-8bd7-3ed99b50bf24}">
+      <Declaration><![CDATA[// Copies what dispatching and parking need.
+METHOD M_GetSnapshot
+VAR_IN_OUT
+	stSnapshot : ST_CarSnapshot;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT bConfigured THEN
+	stSnapshot.bAvailable := FALSE;
+	stSnapshot.bIdle := FALSE;
+	RETURN;
+END_IF
+
+stSnapshot.stCalls := stCalls;
+stSnapshot.fPosition := itfDrive.Position;
+stSnapshot.fSpeed := ABS(itfDrive.Velocity);
+stSnapshot.fTimeToClosed := fbDoor.M_TimeToClosed(fWaitLeft => stSnapshot.fWaitLeft);
+stSnapshot.eDirection := eDirection;
+stSnapshot.nFloor := nFloor;
+stSnapshot.nTarget := nTarget;
+stSnapshot.bMoving := NOT itfDrive.IsStandstill;
+stSnapshot.nFirstFloor := M_FirstFloor();
+stSnapshot.bBraking := stSnapshot.bMoving AND nTarget <> 0
+	AND ABS((nTarget - 1) * refParams.fFloorHeight - itfDrive.Position) <= itfDrive.StoppingDistance + GVL_Const.fPositionTolerance;
+stSnapshot.bDoorsClosed := fbDoor.eState = E_DoorState.Closed;
+stSnapshot.bDoorsClosing := fbDoor.eState = E_DoorState.Closing OR fbDoor.eState = E_DoorState.Nudging;
+stSnapshot.bDoorsBlocked := fbDoor.bBlocked;
+stSnapshot.bAvailable := eMode = E_CarMode.Normal AND NOT bOverload;
+stSnapshot.bFull := fLoad > refParams.fBypassLoad * refParams.fRatedLoad;
+stSnapshot.bIdle := bIdle;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_PressClose" Id="{93c54676-ca3f-4365-a813-d25619145913}">
+      <Declaration><![CDATA[// Door close button.
+METHOD M_PressClose : E_Refusal]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_PressClose := fbDoor.M_RequestClose(FALSE);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_PressFloor" Id="{8ea149e1-96f7-4245-8eee-8d58edab0dfc}">
+      <Declaration><![CDATA[// Floor button in the car. A lit button stays lit; a refusal is shown for a short time.
+METHOD M_PressFloor : E_Refusal
+VAR_INPUT
+	nButton : INT;
+END_VAR
+VAR
+	n : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_PressFloor := E_Refusal.None;
+IF nButton < 1 OR nButton > GVL_Const.nFloors THEN
+	M_PressFloor := E_Refusal.NoSuchCall;
+	RETURN;
+END_IF
+IF NOT bConfigured THEN
+	M_PressFloor := E_Refusal.NotReady;
+	RETURN;
+END_IF
+IF stCalls.abCar[nButton] THEN
+	RETURN;
+END_IF
+
+IF bFault OR bRecovering THEN
+	M_PressFloor := E_Refusal.CarFault;
+ELSIF bFireRecall THEN
+	M_PressFloor := E_Refusal.FireRecall;
+ELSIF bOutOfService THEN
+	M_PressFloor := E_Refusal.OutOfService;
+ELSE
+	FOR n := 1 TO nRules DO
+		M_PressFloor := aRules[n].M_IsAllowed(nCar, nButton);
+		IF M_PressFloor <> E_Refusal.None THEN
+			EXIT;
+		END_IF
+	END_FOR
+END_IF
+
+IF M_PressFloor = E_Refusal.None THEN
+	FOR n := 1 TO nRules DO
+		aRules[n].M_Accepted(nCar, nButton);
+	END_FOR
+	stCalls.abCar[nButton] := TRUE;
+	itfLog.M_Log(E_EventCode.CarCallAccepted, nCar, nButton, 0);
+ELSE
+	eCallRefusal := M_PressFloor;
+	nRefusedFloor := nButton;
+	fRefusalTime := GVL_Const.fIndicationTime;
+	itfLog.M_Log(E_EventCode.CarCallRefused, nCar, nButton, TO_LREAL(M_PressFloor));
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ResetFault" Id="{a2a4895c-66ee-469b-a7bb-85a796f1b142}">
+      <Declaration><![CDATA[// Ends a fault. The car then goes slowly to the nearest floor, opens its doors and returns to service.
+METHOD M_ResetFault]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF bFault THEN
+	bFault := FALSE;
+	bFaultStop := FALSE;
+	bRecovering := TRUE;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ServeHere" Id="{508ac519-ec8c-4470-bb4b-cb415aa2df7b}">
+      <Declaration><![CDATA[// Answers the calls at this floor that fit the direction. FALSE: nothing to answer here.
+METHOD PRIVATE M_ServeHere : BOOL
+VAR_INPUT
+	bKeepDirection : BOOL; // doors are open for a direction already
+END_VAR
+VAR
+	bUp   : BOOL;
+	bDown : BOOL;
+	bCar  : BOOL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT bKeepDirection OR eDirection = E_Direction.None THEN
+	eDirection := F_DirectionAt(stCalls, nFloor, eDirection);
+END_IF
+
+bUp := eDirection = E_Direction.Up AND stCalls.abUp[nFloor];
+bDown := eDirection = E_Direction.Down AND stCalls.abDown[nFloor];
+bCar := stCalls.abCar[nFloor];
+M_ServeHere := bUp OR bDown OR bCar;
+IF NOT M_ServeHere THEN
+	RETURN;
+END_IF
+
+// A car call at a floor where the doors are open already needs no new arrival signal.
+fbDoor.M_Arrive(bCar, bUp OR bDown, SEL(bUp OR bDown OR NOT bKeepDirection, E_Direction.None, eDirection));
+
+IF bCar THEN
+	stCalls.abCar[nFloor] := FALSE;
+	bServedCar := TRUE;
+	itfLog.M_Log(E_EventCode.CarCallServed, nCar, nFloor, 0);
+END_IF
+IF bUp THEN
+	stCalls.abUp[nFloor] := FALSE;
+	bServedUp := TRUE;
+	itfLog.M_Log(E_EventCode.HallCallServed, nCar, nFloor, TO_LREAL(E_Direction.Up));
+END_IF
+IF bDown THEN
+	stCalls.abDown[nFloor] := FALSE;
+	bServedDown := TRUE;
+	itfLog.M_Log(E_EventCode.HallCallServed, nCar, nFloor, TO_LREAL(E_Direction.Down));
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_SetFault" Id="{c9f5351c-9253-4106-bb68-14498f6da39e}">
+      <Declaration><![CDATA[// Puts the car in fault: it brakes where it is and stays there until M_ResetFault.
+METHOD M_SetFault]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bFault := TRUE;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Steer" Id="{99bb1fa9-176a-4fb1-b6a2-677960649bd8}">
+      <Declaration><![CDATA[// Moving: retarget when the calls changed. Without a stop ahead, the car stops at the next possible floor.
+METHOD PRIVATE M_Steer
+VAR
+	nFirst : INT;
+	nNext  : INT;
+	bPass  : BOOL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nFirst := M_FirstFloor();
+
+CASE eMode OF
+	E_CarMode.FireRecall:
+		nNext := nRecallFloor;
+	E_CarMode.Normal, E_CarMode.OutOfService:
+		nNext := F_NextStop(stCalls, eDirection, nFirst);
+		IF nNext <> 0 THEN
+			bParkingTrip := FALSE;
+		ELSIF bParkingTrip AND NOT bAnyCall AND eMode = E_CarMode.Normal THEN
+			nNext := nParkFloor;
+		END_IF
+ELSE
+	RETURN; // recovery trips keep their target
+END_CASE
+
+IF nNext = 0 OR (eDirection = E_Direction.Up AND nNext < nFirst) OR (eDirection = E_Direction.Down AND nNext > nFirst) THEN
+	nNext := nFirst;
+	bPass := TRUE;
+END_IF
+
+IF nNext <> nTarget THEN
+	IF itfDrive.M_MoveTo((nNext - 1) * refParams.fFloorHeight, refParams.fTopSpeed) THEN
+		nTarget := nNext;
+		bPassThrough := bPass;
+	END_IF
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Travel" Id="{91ae8b09-e082-42bb-b179-50dffcf72e95}">
+      <Declaration><![CDATA[// Starts a trip from standstill.
+METHOD PRIVATE M_Travel : BOOL
+VAR_INPUT
+	nGoal  : INT;
+	fSpeed : LREAL; // m/s
+END_VAR
+VAR
+	fGoal : LREAL; // m
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fGoal := (nGoal - 1) * refParams.fFloorHeight;
+M_Travel := itfDrive.M_MoveTo(fGoal, fSpeed);
+IF M_Travel THEN
+	eDirection := SEL(fGoal > itfDrive.Position, E_Direction.Down, E_Direction.Up);
+	nTarget := nGoal;
+	bPassThrough := FALSE;
+	nTrips := nTrips + 1;
+	itfLog.M_Log(E_EventCode.Departed, nCar, nFloor, nGoal);
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_UpdateMode" Id="{cf95cf0b-0e99-4a33-b04c-0247d77ced6e}">
+      <Declaration><![CDATA[// The one place that decides which condition wins: fault, fire recall, overload, recovery, out of service, normal.
+METHOD PRIVATE M_UpdateMode
+VAR
+	eNew : E_CarMode;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF bFault THEN
+	eNew := E_CarMode.Fault;
+ELSIF bFireRecall THEN
+	eNew := E_CarMode.FireRecall;
+ELSIF bOverload AND bLevel THEN
+	eNew := E_CarMode.Overload;
+ELSIF bRecovering THEN
+	eNew := E_CarMode.Recovery;
+ELSIF bOutOfService THEN
+	eNew := E_CarMode.OutOfService;
+ELSE
+	eNew := E_CarMode.Normal;
+END_IF
+
+IF bFireRecall THEN
+	M_CancelCalls();
+	IF NOT bFault THEN
+		bRecovering := FALSE;
+	END_IF
+END_IF
+IF NOT bOutOfService THEN
+	bServiceDone := FALSE;
+END_IF
+
+IF eNew <> eMode THEN
+	eMode := eNew;
+	itfLog.M_Log(E_EventCode.ModeChanged, nCar, nFloor, TO_LREAL(eMode));
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_WriteStatus" Id="{aa195349-18bc-447d-b9f5-1344db3c1939}">
+      <Declaration><![CDATA[// Fills the part of the status that this class knows.
+METHOD M_WriteStatus
+VAR_IN_OUT
+	stStatus : ST_CarStatus;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT bConfigured THEN
+	RETURN;
+END_IF
+
+stStatus.fPosition := itfDrive.Position;
+stStatus.fVelocity := itfDrive.Velocity;
+stStatus.fLoad := fLoad;
+stStatus.fLoadShare := fLoad / refParams.fRatedLoad;
+stStatus.abCalls := stCalls.abCar;
+stStatus.eMode := eMode;
+stStatus.eState := eState;
+stStatus.eDoor := fbDoor.eState;
+stStatus.eDirection := eDirection;
+stStatus.eLantern := SEL(fbDoor.eState = E_DoorState.Opening OR fbDoor.eState = E_DoorState.Open, E_Direction.None, eDirection);
+stStatus.nFloor := nFloor;
+stStatus.nTarget := nTarget;
+stStatus.nParkFloor := nParkFloor;
+stStatus.eCallRefusal := eCallRefusal;
+stStatus.nRefusedFloor := nRefusedFloor;
+stStatus.eDoorRefusal := fbDoor.eRefusal;
+stStatus.bCloseLit := fbDoor.bCloseLit;
+stStatus.bOpenLit := fbDoor.bOpenActive;
+stStatus.bBuzzer := fbDoor.bBuzzer;
+stStatus.bIdle := bIdle;]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

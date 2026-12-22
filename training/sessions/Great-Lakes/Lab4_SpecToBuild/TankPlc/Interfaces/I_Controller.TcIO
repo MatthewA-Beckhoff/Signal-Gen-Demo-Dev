@@ -1,0 +1,29 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_Controller" Id="{c3abfb21-123a-446e-9abb-fa97158f5240}">
+    <Declaration><![CDATA[INTERFACE I_Controller
+]]></Declaration>
+    <Method Name="Execute" Id="{66cd9aba-3c37-4299-88dc-112687847e18}">
+      <Declaration><![CDATA[// Output 0-100 %; follows fTrackValue while bTrack (bumpless transfer).
+METHOD Execute : LREAL
+VAR_INPUT
+	fSetpoint   : LREAL;
+	fActual     : LREAL;
+	fDt         : LREAL;   // s
+	bTrack      : BOOL;
+	fTrackValue : LREAL;
+END_VAR]]></Declaration>
+    </Method>
+    <Method Name="Reset" Id="{0bba7362-fc1c-4438-905b-c84262d7f641}">
+      <Declaration><![CDATA[// Clear integral and derivative state.
+METHOD Reset]]></Declaration>
+    </Method>
+    <Method Name="SetTuning" Id="{36ddb5a8-434e-43e3-9200-ad2318b6748e}">
+      <Declaration><![CDATA[// FALSE if the tuning is invalid; the old tuning is kept.
+METHOD SetTuning : BOOL
+VAR_INPUT
+	stTuning : ST_PidTuning;
+END_VAR]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

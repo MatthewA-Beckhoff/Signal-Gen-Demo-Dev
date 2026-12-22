@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_RequirePositiveTime" Id="{4c9cb5d1-2c1d-4928-b1ca-168bd25b6de2}" SpecialFunc="None">
+    <Declaration><![CDATA[// Replaces a zero duration with its default. Returns TRUE if it did.
+FUNCTION F_RequirePositiveTime : BOOL
+VAR_IN_OUT
+	tValue   : TIME;
+END_VAR
+VAR_INPUT
+	tDefault : TIME;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF tValue = T#0S THEN
+	tValue := tDefault;
+	F_RequirePositiveTime := TRUE;
+END_IF
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

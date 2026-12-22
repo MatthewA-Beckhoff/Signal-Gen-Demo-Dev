@@ -1,0 +1,27 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_CarSnapshot" Id="{b7e85c8c-6aa4-46a3-a6ea-6beb769cf722}">
+    <Declaration><![CDATA[// Everything dispatching and parking need to know about one car. A copy, so strategies have no access to the car itself.
+TYPE ST_CarSnapshot :
+STRUCT
+	stCalls        : ST_CallSet;
+	fPosition      : LREAL;       // m
+	fSpeed         : LREAL;       // m/s, >= 0
+	fTimeToClosed  : LREAL;       // s until the doors are closed, if nobody interferes
+	fWaitLeft      : LREAL;       // s of it before closing starts
+	eDirection     : E_Direction; // direction of travel, or direction served while stopped
+	nFloor         : INT;         // nearest floor
+	nFirstFloor    : INT;         // first floor the car can still stop at, while moving
+	nTarget        : INT;         // 0 = none
+	bMoving        : BOOL;
+	bBraking       : BOOL;        // already slowing down for nTarget
+	bDoorsClosed   : BOOL;
+	bDoorsClosing  : BOOL;
+	bDoorsBlocked  : BOOL;        // held open, obstructed or overloaded: time to closed is unknown
+	bAvailable     : BOOL;        // may get hall calls
+	bFull          : BOOL;        // above the bypass load
+	bIdle          : BOOL;        // no calls for the idle time
+END_STRUCT
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_SimInputs" Id="{2d12365f-20ae-467e-9e6c-0a73e50ca1df}">
+    <Declaration><![CDATA[// Simulated sensor inputs of one car, set by commands from the page (a real I/O layer replaces them).
+TYPE ST_SimInputs :
+STRUCT
+	bObstruction : BOOL;     // door light curtain
+	fLoadKg      : LREAL;    // load cell
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

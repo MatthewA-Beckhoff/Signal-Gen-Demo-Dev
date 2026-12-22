@@ -1,0 +1,19 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_Finite" Id="{9639a5ce-f99a-4c28-b38c-69795431c2d1}" SpecialFunc="None">
+    <Declaration><![CDATA[// Returns fValue, or fFallback if fValue is NaN or infinite. For every LREAL that comes in over ADS:
+// comparing or calculating with NaN raises an exception that stops the PLC.
+FUNCTION F_Finite : LREAL
+VAR_INPUT
+	fValue    : LREAL;
+	fFallback : LREAL;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF LrealIsFinite(fValue) THEN
+	F_Finite := fValue;
+ELSE
+	F_Finite := fFallback;
+END_IF]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,91 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_TraceRecorder" Id="{ac2c92cb-d0a6-48b9-9985-5d66fad4f68a}" SpecialFunc="None">
+    <Declaration><![CDATA[// Records the final outputs into GVL_Test.aTrace on every change of a lamp, the mode or the stage.
+FUNCTION_BLOCK FB_TraceRecorder
+VAR_INPUT
+	fSimTime : LREAL;
+	fRealTime : LREAL;
+	nMode : INT;
+	nStage : INT;
+END_VAR
+VAR_IN_OUT CONSTANT
+	aHead : ARRAY[1..GVL_Param.nPHASES] OF ST_HeadLamps;
+	aPed : ARRAY[1..GVL_Param.nPEDS] OF ST_PedLamps;
+END_VAR
+VAR
+	nLamps : LWORD;
+	nLastLamps : LWORD;
+	nLastMode : INT;
+	nLastStage : INT;
+	bFirst : BOOL := TRUE;
+	nBase : INT;
+	i : INT;
+END_VAR
+VAR CONSTANT
+	nBITS_PER_HEAD : INT := 4;
+	nBIT_YELLOW : INT := 1;
+	nBIT_FYA : INT := 2;
+	nBIT_GREEN : INT := 3;
+	nPED_BASE : INT := 32;
+	nBITS_PER_PED : INT := 2;
+	nBIT_WALK : INT := 1;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF GVL_Test.bTraceClear THEN
+	GVL_Test.bTraceClear := FALSE;
+	GVL_Test.nTraceIndex := 1;
+	GVL_Test.nTraceCount := 0;
+	bFirst := TRUE;
+END_IF
+
+nLamps := 0;
+FOR i := 1 TO GVL_Param.nPHASES DO
+	nBase := (i - 1) * nBITS_PER_HEAD;
+	IF aHead[i].bRed THEN
+		nLamps := nLamps OR SHL(LWORD#1, nBase);
+	END_IF
+	IF aHead[i].bYellow THEN
+		nLamps := nLamps OR SHL(LWORD#1, nBase + nBIT_YELLOW);
+	END_IF
+	IF aHead[i].bFlashYellowArrow THEN
+		nLamps := nLamps OR SHL(LWORD#1, nBase + nBIT_FYA);
+	END_IF
+	IF aHead[i].bGreen THEN
+		nLamps := nLamps OR SHL(LWORD#1, nBase + nBIT_GREEN);
+	END_IF
+END_FOR
+FOR i := 1 TO GVL_Param.nPEDS DO
+	nBase := nPED_BASE + (i - 1) * nBITS_PER_PED;
+	IF aPed[i].bDontWalk THEN
+		nLamps := nLamps OR SHL(LWORD#1, nBase);
+	END_IF
+	IF aPed[i].bWalk THEN
+		nLamps := nLamps OR SHL(LWORD#1, nBase + nBIT_WALK);
+	END_IF
+END_FOR
+
+IF bFirst OR nLamps <> nLastLamps OR nMode <> nLastMode OR nStage <> nLastStage THEN
+	bFirst := FALSE;
+	nLastLamps := nLamps;
+	nLastMode := nMode;
+	nLastStage := nStage;
+
+	GVL_Test.aTrace[GVL_Test.nTraceIndex].fSimTime := fSimTime;
+	GVL_Test.aTrace[GVL_Test.nTraceIndex].fRealTime := fRealTime;
+	GVL_Test.aTrace[GVL_Test.nTraceIndex].nLamps := nLamps;
+	GVL_Test.aTrace[GVL_Test.nTraceIndex].nMode := nMode;
+	GVL_Test.aTrace[GVL_Test.nTraceIndex].nStage := nStage;
+
+	IF GVL_Test.nTraceIndex >= INT_TO_UDINT(GVL_Param.nTRACE_SIZE) THEN
+		GVL_Test.nTraceIndex := 1;
+	ELSE
+		GVL_Test.nTraceIndex := GVL_Test.nTraceIndex + 1;
+	END_IF
+	GVL_Test.nTraceCount := GVL_Test.nTraceCount + 1;
+END_IF
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

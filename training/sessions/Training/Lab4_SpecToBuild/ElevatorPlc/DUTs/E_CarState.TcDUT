@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="E_CarState" Id="{1fc43c3d-ee66-48f7-b4e7-2632f9a685fe}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+TYPE E_CarState :
+(
+	Idle     := 0,
+	Moving   := 1,
+	Stopping := 2,
+	AtFloor  := 3,
+	Parking  := 4
+) INT;
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

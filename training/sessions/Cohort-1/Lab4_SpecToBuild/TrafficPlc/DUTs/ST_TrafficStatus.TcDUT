@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_TrafficStatus" Id="{f5897fcc-6549-4dc3-9558-b6ddb638565d}">
+    <Declaration><![CDATA[TYPE ST_TrafficStatus :
+STRUCT
+	eMode : E_ControllerMode;
+	eStage : E_Stage;
+	fSimTime : LREAL;
+	fRealTime : LREAL;
+	fSpeedFactor : LREAL;
+	nHeartbeat : UDINT;
+	fModeRemaining : LREAL;	// startup / flash exit interval, simulated s
+	aRemaining : ARRAY[1..GVL_Param.nPHASES] OF LREAL;	// simulated s left in each group's timed interval, 0 = untimed
+	aPedRemaining : ARRAY[1..GVL_Param.nPEDS] OF LREAL;
+	aVehCall : ARRAY[1..GVL_Param.nPHASES] OF BOOL;	// latched calls
+	aPedCall : ARRAY[1..GVL_Param.nPEDS] OF BOOL;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

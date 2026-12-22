@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_CarCommands" Id="{79cf3d6f-214b-4966-ba74-f1a4b18ced27}">
+    <Declaration><![CDATA[// Buttons and simulated conditions of one car. The PLC clears each pulse after reading it.
+TYPE ST_CarCommands :
+STRUCT
+	abFloor       : ARRAY[1..GVL_Const.nFloors] OF BOOL; // pulse
+	bClose        : BOOL;   // pulse
+	bOpenHeld     : BOOL;   // TRUE while the button is held
+	nOpenAlive    : UDINT;  // must change at least every 2 s while bOpenHeld is TRUE
+	bCredential   : BOOL;   // pulse: valid credential shown to the reader
+	bFault        : BOOL;   // pulse
+	bFaultReset   : BOOL;   // pulse
+	bOutOfService : BOOL;   // level
+	bObstruction  : BOOL;   // level
+	fManualLoad   : LREAL;  // kg, added to the simulated passengers
+END_STRUCT
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

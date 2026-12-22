@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_FloorStep" Id="{3e6ca549-b7cb-4baa-a38b-a146f6fa882d}" SpecialFunc="None">
+    <Declaration><![CDATA[// Floor index step for a travel direction: +1 up, -1 down, 0 none.
+FUNCTION F_FloorStep : INT
+VAR_INPUT
+	eDir : E_Direction;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[CASE eDir OF
+E_Direction.Up:
+	F_FloorStep := 1;
+E_Direction.Down:
+	F_FloorStep := -1;
+ELSE
+	F_FloorStep := 0;
+END_CASE
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

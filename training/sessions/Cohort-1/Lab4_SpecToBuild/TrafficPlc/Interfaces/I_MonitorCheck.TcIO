@@ -1,0 +1,41 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_MonitorCheck" Id="{7b3c9084-137f-4942-8ef1-a1a8da3497d7}">
+    <Declaration><![CDATA[// One conflict-monitor check (SPEC 7.2). The monitor calls every check each cycle.
+INTERFACE I_MonitorCheck
+]]></Declaration>
+    <Method Name="Check" Id="{b75b71b8-409e-4671-9b87-0faebcb7908c}">
+      <Declaration><![CDATA[// Evaluates this cycle's lamps; TRUE = OK. On FALSE, Detail says what failed.
+METHOD Check : BOOL
+VAR_IN_OUT CONSTANT
+	stIn : ST_MonitorInputs;
+END_VAR
+]]></Declaration>
+    </Method>
+    <Property Name="Detail" Id="{9008d918-0a67-48ed-9455-719c0e2cf5db}">
+      <Declaration><![CDATA[// What failed in the last failing Check, with measured values.
+PROPERTY Detail : STRING(80)
+]]></Declaration>
+      <Get Name="Get" Id="{0c2472c0-08d7-4521-9629-755e43c55609}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Property Name="Name" Id="{6f7e3011-b3a1-4e5a-bda1-62d6a4b44ed0}">
+      <Declaration><![CDATA[// Short name shown on the HMI.
+PROPERTY Name : STRING(20)
+]]></Declaration>
+      <Get Name="Get" Id="{e84d3af1-2b13-42cc-9e1b-cda11ab4d9b2}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Method Name="Reset" Id="{d5c83e6f-9e88-425f-93a3-3b0b977f7090}">
+      <Declaration><![CDATA[// Forgets the lamp history after a monitor reset.
+METHOD Reset
+]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

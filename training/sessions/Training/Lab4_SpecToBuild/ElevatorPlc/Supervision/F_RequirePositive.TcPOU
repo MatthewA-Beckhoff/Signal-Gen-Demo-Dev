@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_RequirePositive" Id="{123d0744-ba28-46af-9872-fc1bd27f5782}" SpecialFunc="None">
+    <Declaration><![CDATA[// Replaces a value that is not > 0 (including NaN) with its default. Returns TRUE if it did.
+FUNCTION F_RequirePositive : BOOL
+VAR_IN_OUT
+	fValue   : LREAL;
+END_VAR
+VAR_INPUT
+	fDefault : LREAL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF NOT (fValue > 0) THEN
+	fValue := fDefault;
+	F_RequirePositive := TRUE;
+END_IF
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

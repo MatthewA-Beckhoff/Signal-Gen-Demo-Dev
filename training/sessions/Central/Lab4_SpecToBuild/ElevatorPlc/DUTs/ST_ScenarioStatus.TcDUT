@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_ScenarioStatus" Id="{b1e05eb1-9d0e-40ae-851e-b4038075f9b7}">
+    <Declaration><![CDATA[// Scenario runner state and results.
+TYPE ST_ScenarioStatus :
+STRUCT
+	nScenario : INT;		// selected / running scenario, 0 = none
+	bRunning  : BOOL;
+	nStep     : INT;
+	sMessage  : STRING(80);
+	nPassed   : INT;
+	nFailed   : INT;
+	aResult   : ARRAY[1..GVL_Test.nSCENARIOS] OF ST_ScenarioResult;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

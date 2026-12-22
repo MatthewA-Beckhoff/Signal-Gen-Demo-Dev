@@ -1,0 +1,93 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Pid" Id="{af96c7ff-39c2-4ff9-95ff-5beaf2fd8119}" SpecialFunc="None">
+    <Declaration><![CDATA[// PID controller, ideal form, derivative on measurement, anti-windup by conditional integration.
+FUNCTION_BLOCK FB_Pid IMPLEMENTS I_Controller
+VAR
+	stTuning    : ST_PidTuning;
+	fI          : LREAL;   // integral part, %
+	fD          : LREAL;   // filtered derivative part, %
+	fPrevActual : LREAL;
+	bHavePrev   : BOOL;
+	fOut        : LREAL;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Execute" Id="{34406130-9465-494a-a242-d4a3482c1b3b}">
+      <Declaration><![CDATA[// Output 0-100 %; follows fTrackValue while bTrack (bumpless transfer).
+METHOD Execute : LREAL
+VAR_INPUT
+	fSetpoint   : LREAL;
+	fActual     : LREAL;
+	fDt         : LREAL;   // s
+	bTrack      : BOOL;
+	fTrackValue : LREAL;
+END_VAR
+VAR
+	fError : LREAL;
+	fP     : LREAL;
+	fAlpha  : LREAL;
+	fITry   : LREAL;
+	fOutTry : LREAL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF fDt <= 0 THEN
+	Execute := fOut;
+	RETURN;
+END_IF
+
+fError := fSetpoint - fActual;
+fP := stTuning.fKp * fError;
+
+IF stTuning.fTv > 0 AND bHavePrev THEN
+	fAlpha := fDt / (GVL_Param.fPID_DFILTER_S + fDt);
+	fD := fD + fAlpha * (-stTuning.fKp * stTuning.fTv * (fActual - fPrevActual) / fDt - fD);
+ELSE
+	fD := 0;
+END_IF
+fPrevActual := fActual;
+bHavePrev := TRUE;
+
+IF bTrack THEN
+	fOut := LIMIT(GVL_Param.fPCT_MIN, fTrackValue, GVL_Param.fPCT_MAX);
+	fI := fOut - fP - fD;
+ELSE
+	// Anti-windup (conditional integration): integrate only while the output is not saturated
+	// in the direction the error would drive it.
+	fITry := fI + stTuning.fKp / stTuning.fTn * fError * fDt;
+	fOutTry := fP + fITry + fD;
+	IF NOT ((fOutTry > GVL_Param.fPCT_MAX AND fError > 0) OR (fOutTry < GVL_Param.fPCT_MIN AND fError < 0)) THEN
+		fI := fITry;
+	END_IF
+	fOut := LIMIT(GVL_Param.fPCT_MIN, fP + fI + fD, GVL_Param.fPCT_MAX);
+END_IF
+Execute := fOut;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Reset" Id="{002d1ded-7d7c-4881-8984-9097a623a8c8}">
+      <Declaration><![CDATA[// Clear integral and derivative state.
+METHOD Reset]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fI := 0;
+fD := 0;
+fOut := 0;
+bHavePrev := FALSE;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="SetTuning" Id="{025ef074-b579-4afb-9bd0-a1094acecb06}">
+      <Declaration><![CDATA[// FALSE if the tuning is invalid (Kp < 0, Tn <= 0, Tv < 0 or NaN); the old tuning is kept.
+METHOD SetTuning : BOOL
+VAR_INPUT
+	stTuning : ST_PidTuning;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[SetTuning := F_IsFinite(stTuning.fKp) AND F_IsFinite(stTuning.fTn) AND F_IsFinite(stTuning.fTv)
+             AND_THEN (stTuning.fKp >= 0 AND stTuning.fTn > 0 AND stTuning.fTv >= 0);
+IF SetTuning THEN
+	THIS^.stTuning := stTuning;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

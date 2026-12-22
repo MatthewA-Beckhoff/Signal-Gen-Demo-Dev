@@ -1,0 +1,115 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="MAIN" Id="{d0aa2b24-1b28-4d3c-9fab-8c3d0d538870}" SpecialFunc="None">
+    <Declaration><![CDATA[PROGRAM MAIN
+VAR
+	bInitDone      : BOOL;
+	nTaskIndex     : DINT;
+	fDt            : LREAL;      // task cycle time, s
+	fAccelLimit    : LREAL;      // m/s², MOT-4
+	nMapRevision   : UDINT;      // configuration revision the timing map was built for
+	i              : INT;
+	fbCommands     : FB_CommandHandler;
+	fbRegistry     : FB_CallRegistry;
+	fbTimingMap    : FB_FloorTimingMap;
+	fbEtaDispatch  : FB_EtaDispatch;
+	fbAccess       : FB_PinAccess;
+	fbParkStrategy : FB_ZonedSpreadParking;
+	fbParking      : FB_ParkingManager;
+	fbDispatcher   : FB_Dispatcher;
+	aCar           : ARRAY[1..GVL_Const.NUM_CARS] OF FB_CarControl;
+	aDrive         : ARRAY[1..GVL_Const.NUM_CARS] OF FB_SimCarDrive;
+	aDoorDrive     : ARRAY[1..GVL_Const.NUM_CARS] OF FB_SimDoorDrive;
+	aLoad          : ARRAY[1..GVL_Const.NUM_CARS] OF FB_SimLoad;
+	aSim           : ARRAY[1..GVL_Const.NUM_CARS] OF ST_SimInputs;
+	aRecorder      : ARRAY[1..GVL_Const.NUM_CARS] OF FB_TripRecorder;
+	fbGLimit       : FB_GLimitSupervisor;
+	fbPublisher    : FB_StatePublisher;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[nTaskIndex := GETCURTASKINDEXEX();
+IF nTaskIndex > 0 THEN
+	fDt := UDINT_TO_LREAL(TwinCAT_SystemInfoVarList._TaskInfo[nTaskIndex].CycleTime) / GVL_Const.TICKS_PER_SECOND;
+END_IF
+
+IF NOT bInitDone THEN
+	FOR i := 1 TO GVL_Const.NUM_CARS DO
+		aCar[i].M_Init(nCarIndex := i, itfCarDrive := aDrive[i], itfCarDoor := aDoorDrive[i], fbRegistry := fbRegistry);
+		fbRegistry.aStatus[i] := aCar[i];
+		fbDispatcher.aStatus[i] := aCar[i];
+		fbParking.aStatus[i] := aCar[i];
+		fbParking.aCommand[i] := aCar[i];
+		fbCommands.aPanel[i] := aCar[i];
+		fbCommands.aStatus[i] := aCar[i];
+		fbPublisher.aStatus[i] := aCar[i];
+	END_FOR
+	fbCommands.itfAccess := fbAccess;
+	fbRegistry.itfAccess := fbAccess;
+	fbCommands.M_Init(fbRegistry := fbRegistry);
+	fbTimingMap.M_Rebuild(nFloors := GVL_Param.nFloorsApplied);
+	nMapRevision := fbCommands.nConfigRevision;
+	bInitDone := TRUE;
+END_IF
+
+// 1. Parameters
+F_SanitizeParams(fDt := fDt, stParam := GVL_Param.stParam, stDiag := GVL_Api.stState.stDiag);
+fAccelLimit := MIN(GVL_Param.stParam.fAccel, GVL_Param.stParam.fGLimit * GVL_Const.G_STANDARD);
+
+// 2. Commands
+fbCommands(aSim := aSim, fbRegistry := fbRegistry);
+IF fbCommands.nConfigRevision <> nMapRevision THEN
+	fbTimingMap.M_Rebuild(nFloors := GVL_Param.nFloorsApplied);
+	nMapRevision := fbCommands.nConfigRevision;
+END_IF
+
+// 3. Access control: authorisation timeouts (PH-3)
+fbAccess.M_Cyclic(fDt := fDt);
+
+// 4. Dispatcher (on its interval) and parking
+fbDispatcher(fDt := fDt, itfStrategy := fbEtaDispatch, fbRegistry := fbRegistry, stDiag := GVL_Api.stState.stDiag);
+fbParking(fDt := fDt, itfStrategy := fbParkStrategy, nConfigRevision := fbCommands.nConfigRevision);
+
+// 5. Simulated sensors take the commanded inputs before the cars read them, so state and ack agree in the same cycle
+FOR i := 1 TO GVL_Const.NUM_CARS DO
+	aDoorDrive[i].bObstruction := aSim[i].bObstruction;
+	aLoad[i](fLoadSetKg := aSim[i].fLoadKg);
+END_FOR
+
+// 6. Car controllers
+FOR i := 1 TO GVL_Const.NUM_CARS DO
+	aCar[i](
+		fDt := fDt,
+		fAccelLimit := fAccelLimit,
+		itfTiming := fbTimingMap.M_TimingFor(aCar[i].nFloor),
+		fLoadKg := aLoad[i].fLoadKg);
+END_FOR
+
+// 7. Plant
+FOR i := 1 TO GVL_Const.NUM_CARS DO
+	aDrive[i](fDt := fDt);
+	aDoorDrive[i](fDt := fDt);
+END_FOR
+
+// 8. Supervision and trip recorder
+FOR i := 1 TO GVL_Const.NUM_CARS DO
+	fbGLimit.aAccel[i] := aDrive[i].Acceleration;
+	fbGLimit.aLimit[i] := aCar[i].fTripAccelLimit;
+	aRecorder[i](
+		fDt := fDt,
+		fPosition := aDrive[i].Position,
+		fVelocity := aDrive[i].Velocity,
+		fAccel := aDrive[i].Acceleration,
+		bMoving := aCar[i].bMoving,
+		eDoorState := aCar[i].eDoorState);
+	fbPublisher.aTrip[i] := aRecorder[i].stRecord;
+END_FOR
+fbGLimit();
+
+// 9. State for Node
+fbPublisher(fDt := fDt, nConfigRevision := fbCommands.nConfigRevision, fAccelLimit := fAccelLimit);
+fbRegistry.M_Publish(stState := GVL_Api.stState);
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

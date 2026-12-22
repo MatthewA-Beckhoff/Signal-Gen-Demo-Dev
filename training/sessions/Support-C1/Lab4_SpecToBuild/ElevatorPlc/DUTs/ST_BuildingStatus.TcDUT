@@ -1,0 +1,40 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_BuildingStatus" Id="{a0fbbdb9-6a6d-4f1b-8835-0da2a525625c}">
+    <Declaration><![CDATA[// Everything the web page shows. Written once per cycle, so readers never see mixed data.
+TYPE ST_BuildingStatus :
+STRUCT
+	nCycle         : UDINT;       // changes every cycle: sign of life
+	fTime          : LREAL;       // s since PLC start
+	aCars          : ARRAY[1..GVL_Const.nCars] OF ST_CarStatus;
+	aFloors        : ARRAY[1..GVL_Const.nFloors] OF ST_FloorStatus;
+	stParameters   : ST_Parameters;
+	stStatistics   : ST_Statistics;
+	fClock         : LREAL;       // s of day, building clock
+	fClockSpeed    : LREAL;
+	fTrafficRate   : LREAL;       // passengers per minute
+	fExecTime      : LREAL;       // ms
+	fExecTimeMax   : LREAL;       // ms
+	nOverruns      : UDINT;
+	anViolations   : ARRAY[1..5] OF UDINT; // safety monitor counters
+	nWaiting       : INT;         // simulated passengers
+	nRiding        : INT;
+	nAlarmFloor    : INT;
+	nRecallFloor   : INT;         // 0 = no recall
+	eRecallRefusal : E_Refusal;   // last recall reset, shown for a short time
+	nApplied       : UDINT;       // settings accepted since PLC start
+	nRejected      : UDINT;       // settings rejected since PLC start
+	sRejected      : STRING(31);  // first rejected field
+	bReady         : BOOL;        // accepts calls
+	bConfigError   : BOOL;        // a part is missing, all cars stay stopped
+	bFireAlarm     : BOOL;
+	bFireRecall    : BOOL;
+	bClockPaused   : BOOL;
+	bPoolOpen      : BOOL;        // floor 2
+	bPranks        : BOOL;        // operator switch
+	bTheme         : BOOL;        // floor 13 theme is active (switch on, no fire recall)
+	bTraffic       : BOOL;
+END_STRUCT
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

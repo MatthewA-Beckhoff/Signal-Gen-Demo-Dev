@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_TankSettings" Id="{426b675a-1d0a-4f1e-a0e1-23b62a605dae}">
+    <Declaration><![CDATA[// Persistent per-tank settings. nSignature marks an element as initialised (PLAN D4).
+TYPE ST_TankSettings :
+STRUCT
+	nSignature : UDINT := GVL_Param.nSETTINGS_SIGNATURE;
+	fSetpoint  : LREAL := GVL_Param.fDEF_SETPOINT;     // %
+	stTuning   : ST_PidTuning;
+	stLimits   : ST_AlarmLimits;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

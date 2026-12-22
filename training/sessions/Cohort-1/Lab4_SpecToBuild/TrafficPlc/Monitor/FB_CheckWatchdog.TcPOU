@@ -1,0 +1,147 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_CheckWatchdog" Id="{cf424bf7-bcde-4e5b-b147-70918426558a}" SpecialFunc="None">
+    <Declaration><![CDATA[// Watchdog (SPEC 7.2). Hang: the controller's heartbeat unchanged for fWATCHDOG_TIMEOUT real time.
+// Stall: a display other than N-S throughs green or the flash pattern unchanged for fSTALL_TIMEOUT simulated
+// time. The flash pattern only counts once it has held longer than a blink half, so the dark half of an FYA
+// during a yellow can't look like flash.
+FUNCTION_BLOCK FB_CheckWatchdog IMPLEMENTS I_MonitorCheck
+VAR CONSTANT
+	nBITS_PER_HEAD : INT := 4;
+	nBIT_YELLOW : INT := 1;
+	nBIT_FYA : INT := 2;
+	nBIT_GREEN : INT := 3;
+END_VAR
+VAR
+	nLastHeartbeat : UDINT;
+	bHeartbeatSeen : BOOL;
+	fStale : LREAL;	// real s since the heartbeat last changed
+	nLastSignature : LWORD;
+	fStall : LREAL;	// simulated s with the same non-rest display
+	fFlashAge : LREAL;	// real s the flash pattern has held
+	aFyaAge : ARRAY[1..GVL_Param.nPHASES] OF LREAL;	// real s the head has been dark since its FYA lamp was lit
+	sDetail : STRING(80);
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Check" Id="{8f73db6d-5083-45a3-8c06-34d94f1b6e6a}">
+      <Declaration><![CDATA[// Evaluates this cycle; TRUE = the controller is alive and its display isn't stuck.
+METHOD Check : BOOL
+VAR_IN_OUT CONSTANT
+	stIn : ST_MonitorInputs;
+END_VAR
+VAR
+	i : INT;
+	nSignature : LWORD;
+	nHead : LWORD;
+	bNsThroughsGreen : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// Hang
+IF bHeartbeatSeen AND stIn.nHeartbeat = nLastHeartbeat THEN
+	fStale := fStale + stIn.fRealDt;
+ELSE
+	fStale := 0.0;
+END_IF
+nLastHeartbeat := stIn.nHeartbeat;
+bHeartbeatSeen := TRUE;
+IF fStale >= GVL_Param.fWATCHDOG_TIMEOUT - GVL_Param.fTIME_EPS THEN
+	sDetail := CONCAT(CONCAT('Heartbeat unchanged for ', DINT_TO_STRING(LREAL_TO_DINT(fStale * GVL_Param.fS_TO_MS))), ' ms');
+	Check := FALSE;
+	RETURN;
+END_IF
+
+// Stall: a blink-independent signature of the display (FYA held over its dark half, peds by WALK only)
+nSignature := 0;
+bNsThroughsGreen := TRUE;
+FOR i := 1 TO GVL_Param.nPHASES DO
+	IF stIn.stImage.aHead[i].bFlashYellowArrow THEN
+		aFyaAge[i] := 0.0;
+	ELSIF stIn.stImage.aHead[i].bRed OR stIn.stImage.aHead[i].bYellow OR stIn.stImage.aHead[i].bGreen THEN
+		aFyaAge[i] := GVL_Param.fNEVER_AGE;
+	ELSE
+		aFyaAge[i] := aFyaAge[i] + stIn.fRealDt;
+	END_IF
+	nHead := BOOL_TO_LWORD(stIn.stImage.aHead[i].bRed)
+		OR SHL(BOOL_TO_LWORD(stIn.stImage.aHead[i].bYellow), nBIT_YELLOW)
+		OR SHL(BOOL_TO_LWORD(aFyaAge[i] < GVL_Param.fBLINK_HOLD), nBIT_FYA)
+		OR SHL(BOOL_TO_LWORD(stIn.stImage.aHead[i].bGreen), nBIT_GREEN);
+	nSignature := SHL(nSignature, nBITS_PER_HEAD) OR nHead;
+	IF GVL_Param.aIS_NS[i] AND NOT GVL_Param.aIS_LEFT[i] AND NOT stIn.stImage.aHead[i].bGreen THEN
+		bNsThroughsGreen := FALSE;
+	END_IF
+END_FOR
+FOR i := 1 TO GVL_Param.nPEDS DO
+	nSignature := SHL(nSignature, 1) OR BOOL_TO_LWORD(stIn.stImage.aPed[i].bWalk);
+END_FOR
+
+IF F_IsFlashPattern(stImage := stIn.stImage) THEN
+	fFlashAge := fFlashAge + stIn.fRealDt;
+ELSE
+	fFlashAge := 0.0;
+END_IF
+
+IF bNsThroughsGreen OR fFlashAge > GVL_Param.fBLINK_HOLD OR nSignature <> nLastSignature THEN
+	fStall := 0.0;
+ELSE
+	fStall := fStall + stIn.fSimDt;
+END_IF
+nLastSignature := nSignature;
+IF fStall >= GVL_Param.fSTALL_TIMEOUT - GVL_Param.fTIME_EPS THEN
+	sDetail := CONCAT(CONCAT('Display unchanged for ', DINT_TO_STRING(LREAL_TO_DINT(fStall))), ' s');
+	Check := FALSE;
+	RETURN;
+END_IF
+Check := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="Detail" Id="{3581ed4f-7abd-46c2-a8e8-9519d449a989}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Detail : STRING(80)]]></Declaration>
+      <Get Name="Get" Id="{bee631ee-3b52-481f-ae04-e028ab500621}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Detail := sDetail;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="Name" Id="{d7037722-1583-4c12-81e5-c91edd818fdb}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Name : STRING(20)]]></Declaration>
+      <Get Name="Get" Id="{5b743736-92c4-4afd-8ad9-bcd3b1f740dc}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Name := 'Watchdog';
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Reset" Id="{1ce26687-2464-4916-9827-39541f262669}">
+      <Declaration><![CDATA[// Forgets the heartbeat and display history after a monitor reset.
+METHOD Reset
+VAR
+	i : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bHeartbeatSeen := FALSE;
+fStale := 0.0;
+fStall := 0.0;
+fFlashAge := 0.0;
+nLastSignature := 0;
+FOR i := 1 TO GVL_Param.nPHASES DO
+	aFyaAge[i] := GVL_Param.fNEVER_AGE;
+END_FOR
+sDetail := '';
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

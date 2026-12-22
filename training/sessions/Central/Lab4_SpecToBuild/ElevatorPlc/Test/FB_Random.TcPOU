@@ -1,0 +1,78 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Random" Id="{b409089d-9158-46ba-9f96-bbcfb2e6525b}" SpecialFunc="None">
+    <Declaration><![CDATA[// Test only: xorshift32 pseudo-random numbers (Marsaglia 2003). The same seed gives the same sequence.
+FUNCTION_BLOCK FB_Random
+VAR CONSTANT
+	nSHIFT_1     : INT := 13;		// xorshift32 triple (13, 17, 5)
+	nSHIFT_2     : INT := 17;
+	nSHIFT_3     : INT := 5;
+	fUDINT_RANGE : LREAL := 4294967296.0;	// 2^32
+END_VAR
+VAR
+	nState       : UDINT := 1;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="NextInt" Id="{0db481e8-b38f-4d71-ba40-126ceecd36d8}">
+      <Declaration><![CDATA[// Integer in nMin .. nMax inclusive.
+METHOD NextInt : INT
+VAR_INPUT
+	nMin : INT;
+	nMax : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nMax <= nMin THEN
+	NextInt := nMin;
+	RETURN;
+END_IF
+NextInt := nMin + UDINT_TO_INT(NextValue() MOD INT_TO_UDINT(nMax - nMin + 1));
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="NextReal" Id="{45e2b43e-a7ee-4e0b-b606-b8e93ca5d7f0}">
+      <Declaration><![CDATA[// Real number in fMin .. fMax.
+METHOD NextReal : LREAL
+VAR_INPUT
+	fMin : LREAL;
+	fMax : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[NextReal := fMin + (fMax - fMin) * UDINT_TO_LREAL(NextValue()) / fUDINT_RANGE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="NextValue" Id="{8aa9070f-a13a-45ab-b841-429c501aafee}">
+      <Declaration><![CDATA[// Next raw value, 1 .. 2^32 - 1.
+METHOD NextValue : UDINT
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nState := nState XOR SHL(nState, nSHIFT_1);
+nState := nState XOR SHR(nState, nSHIFT_2);
+nState := nState XOR SHL(nState, nSHIFT_3);
+NextValue := nState;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Seed" Id="{d34de0b8-f34f-43b6-91cd-45a3b2dc8bee}">
+      <Declaration><![CDATA[// Restarts the sequence. xorshift32 never leaves 0, so seed 0 is replaced by 1.
+METHOD Seed
+VAR_INPUT
+	nSeed : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nSeed = 0 THEN
+	nState := 1;
+ELSE
+	nState := nSeed;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

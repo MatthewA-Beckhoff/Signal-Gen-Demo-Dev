@@ -1,0 +1,25 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SimLoadSensor" Id="{7414d5ab-b363-4592-9c6e-2c3a1d98edad}" SpecialFunc="None">
+    <Declaration><![CDATA[// Simulated load sensor: manual load from the operator plus simulated passengers.
+FUNCTION_BLOCK FB_SimLoadSensor IMPLEMENTS I_LoadSensor
+VAR_INPUT
+	fManual     : LREAL; // kg
+	fPassengers : LREAL; // kg
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Property Name="Load" Id="{789cc131-a4db-4f83-9316-4cacc757d531}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Load : LREAL]]></Declaration>
+      <Get Name="Get" Id="{88469e61-76da-4e9b-b5db-7c78343909a0}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Load := MAX(0, fManual) + fPassengers;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+  </POU>
+</TcPlcObject>

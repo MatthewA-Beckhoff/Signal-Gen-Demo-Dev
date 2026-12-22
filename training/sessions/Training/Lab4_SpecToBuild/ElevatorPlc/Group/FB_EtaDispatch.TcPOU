@@ -1,0 +1,99 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_EtaDispatch" Id="{bf78f7a6-1faf-42ca-a328-6b2503aa780f}" SpecialFunc="None">
+    <Declaration><![CDATA[// ETA dispatch cost (DSP-2): travel time by the motion profile + tStopPenalty per planned stop + tReversePenalty
+// + load penalty (0 at empty, tLoadPenaltyMax at fFullLoadPercent) - nPriority * fPriorityCostWeight. Seconds.
+FUNCTION_BLOCK FB_EtaDispatch IMPLEMENTS I_DispatchStrategy
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="M_Cost" Id="{e0dd3fd8-8b00-45f1-9f6e-f4a58f394849}">
+      <Declaration><![CDATA[// Estimated cost in seconds for stCar to serve a hall call, from the route the car computed.
+METHOD M_Cost : LREAL
+VAR_INPUT
+	stCar          : ST_CarView;
+	nStops         : INT;     // stops the car makes before reaching the call
+	fRouteDistance : LREAL;   // m along the car's route to the call
+	bReverse       : BOOL;    // the car must reverse to serve the call
+	nPriority      : INT;     // PRI-1 priority of the call
+END_VAR
+VAR
+	fCost          : LREAL;   // s
+	fLoadFraction  : LREAL;   // 0 at empty .. 1 at full load
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// The route is costed as one continuous trip; the stop penalty covers the extra braking, doors and dwell of each stop.
+fCost := M_TripTime(fDistance := fRouteDistance)
+	+ INT_TO_LREAL(MAX(0, nStops)) * F_TimeToSeconds(GVL_Param.stParam.tStopPenalty);
+
+IF bReverse THEN
+	fCost := fCost + F_TimeToSeconds(GVL_Param.stParam.tReversePenalty);
+END_IF
+
+IF GVL_Param.stParam.fFullLoadPercent > 0 THEN
+	fLoadFraction := LIMIT(0.0, stCar.fLoadRatio * GVL_Const.PERCENT_FULL_SCALE / GVL_Param.stParam.fFullLoadPercent, 1.0);
+ELSIF stCar.fLoadRatio > 0 THEN
+	fLoadFraction := 1.0;
+END_IF
+fCost := fCost + fLoadFraction * F_TimeToSeconds(GVL_Param.stParam.tLoadPenaltyMax);
+
+fCost := fCost - INT_TO_LREAL(MAX(0, nPriority)) * GVL_Param.stParam.fPriorityCostWeight;
+M_Cost := fCost;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_TripTime" Id="{f01306ce-3d5c-4310-9f97-3a5ed37201af}">
+      <Declaration><![CDATA[// Time in s of a jerk-limited trip over fDistance from standstill to standstill, with the current motion parameters.
+// Closed form of the fastest symmetric S-curve; continuous and rising in fDistance. 0 for no distance.
+METHOD M_TripTime : LREAL
+VAR_INPUT
+	fDistance   : LREAL;   // m, sign ignored
+END_VAR
+VAR
+	fD          : LREAL;   // m
+	fV          : LREAL;   // rated speed, m/s
+	fA          : LREAL;   // peak acceleration actually reachable, m/s²
+	fJ          : LREAL;   // jerk, m/s³
+	fAccelTime  : LREAL;   // s from standstill to fV
+	fDFull      : LREAL;   // shortest trip that reaches fV, m
+	fDJerkOnly  : LREAL;   // longest trip that never reaches fA, m
+	fVPeak      : LREAL;   // m/s
+	fTj         : LREAL;   // s
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fD := ABS(fDistance);
+fV := GVL_Param.stParam.fRatedSpeed;
+fJ := GVL_Param.stParam.fJerk;
+IF fD <= GVL_Const.POSITION_EPSILON OR fV <= 0 OR fJ <= 0 THEN
+	RETURN;
+END_IF
+// Same limit as MAIN (MOT-4); with a low rated speed the ramp to fV peaks at SQRT(fV * fJ) instead.
+fA := MIN(MIN(GVL_Param.stParam.fAccel, GVL_Param.stParam.fGLimit * GVL_Const.G_STANDARD), SQRT(fV * fJ));
+IF fA <= GVL_Const.ACCEL_EPSILON THEN
+	RETURN;
+END_IF
+
+fAccelTime := fV / fA + fA / fJ;
+fDFull := fV * fAccelTime;
+fDJerkOnly := 2 * fA * fA * fA / (fJ * fJ);
+
+IF fD >= fDFull THEN
+	// accelerate to fV, cruise, brake
+	M_TripTime := fD / fV + fAccelTime;
+ELSIF fD >= fDJerkOnly THEN
+	// peak speed below fV, constant acceleration still reached: fVPeak² + fVPeak * fA² / fJ - fA * fD = 0
+	fVPeak := (SQRT(fA * fA * fA * fA / (fJ * fJ) + 4 * fA * fD) - fA * fA / fJ) / 2;
+	M_TripTime := fD / fVPeak + fVPeak / fA + fA / fJ;
+ELSE
+	// four jerk ramps of fTj each: fD = 2 * fJ * fTj³
+	fTj := EXPT(fD / (2 * fJ), 1.0 / 3.0);
+	M_TripTime := 4 * fTj;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

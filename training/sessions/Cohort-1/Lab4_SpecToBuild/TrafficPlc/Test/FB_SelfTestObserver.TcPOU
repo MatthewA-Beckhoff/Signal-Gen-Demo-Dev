@@ -1,0 +1,348 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SelfTestObserver" Id="{43535dd8-082b-4183-8bd2-66d95cc85ec2}" SpecialFunc="None">
+    <Declaration><![CDATA[// Decodes the final lamps into one indication per signal (8 heads by phase, then crosswalks P2, P4, P6, P8) and
+// times every change in simulated seconds, like Measure-Trace.ps1. It reads lamps only, never the controller.
+// Blinking: a lamp that goes dark and comes back within fOBS_BLINK_HOLD real s blinks (FlashRed, FlashYellow);
+// FYA is its own lamp and is held over its dark half; flashing DON'T WALK is recognised by its countdown, which
+// stays on display through the dark half. A blinking indication is recognised late, so its start is back-dated
+// to the moment the previous steady lamp went out. The start of FlashRed on a head that was already red is
+// known only to within one lit half (fOBS_BLINK_ON real s).
+FUNCTION_BLOCK FB_SelfTestObserver
+VAR_INPUT
+	fSimTime : LREAL;	// simulated s at the start of this cycle
+	fRealDt : LREAL;	// real s this cycle adds
+END_VAR
+VAR_INPUT CONSTANT
+	stImage : ST_SignalImage;	// final lamps (after fault injection and the monitor)
+END_VAR
+VAR_OUTPUT
+	aCurrent : ARRAY[1..GVL_Param.nOBS_SIGNALS] OF E_ObservedIndication;
+	aStart : ARRAY[1..GVL_Param.nOBS_SIGNALS] OF LREAL;	// simulated s the current indication started
+	aPrevious : ARRAY[1..GVL_Param.nOBS_SIGNALS] OF E_ObservedIndication;
+	aPreviousDuration : ARRAY[1..GVL_Param.nOBS_SIGNALS] OF LREAL;	// simulated s the previous one lasted
+	aChanges : ARRAY[1..GVL_Param.nOBS_SIGNALS] OF UDINT;	// counts every change, also a recognised blink
+END_VAR
+VAR CONSTANT
+	nRAW_DARK : INT := 0;	// lamp class lit in this cycle
+	nRAW_RED : INT := 1;
+	nRAW_YELLOW : INT := 2;
+	nRAW_GREEN : INT := 3;
+	nRAW_FYA : INT := 4;
+	nRAW_DW : INT := 5;
+	nRAW_WALK : INT := 6;
+	nRAW_BAD : INT := 7;
+	nRAW_COUNTDOWN : INT := 8;	// crosswalk showing a countdown: flashing DON'T WALK
+END_VAR
+VAR
+	bInit : BOOL;
+	fLastSimTime : LREAL;
+	fSimPerReal : LREAL := 1.0;	// simulated s per real s, from the clock
+	aLastRaw : ARRAY[1..GVL_Param.nOBS_SIGNALS] OF INT;
+	aDarkReal : ARRAY[1..GVL_Param.nOBS_SIGNALS] OF LREAL;	// real s without any lamp, 0 = lit
+	aLitReal : ARRAY[1..GVL_Param.nOBS_SIGNALS] OF LREAL;	// real s the current lamp has been lit without a break
+	aLitStart : ARRAY[1..GVL_Param.nOBS_SIGNALS] OF LREAL;	// simulated s the current lit run began
+	aOffTime : ARRAY[1..GVL_Param.nOBS_SIGNALS] OF LREAL;	// simulated s the lamps last went out
+	aOffClass : ARRAY[1..GVL_Param.nOBS_SIGNALS] OF INT;	// lamp class that was lit before it went out
+	aPrevStart : ARRAY[1..GVL_Param.nOBS_SIGNALS] OF LREAL;	// start of aPrevious
+	aAfterGap : ARRAY[1..GVL_Param.nOBS_SIGNALS] OF BOOL;	// the current steady lamp lit after a dark gap
+	nSig : INT;
+	nLamp : INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF bInit AND fRealDt > 0.0 THEN
+	fSimPerReal := (fSimTime - fLastSimTime) / fRealDt;
+END_IF
+fLastSimTime := fSimTime;
+bInit := TRUE;
+FOR nSig := 1 TO GVL_Param.nPHASES DO
+	nLamp := M_RawHead(nHead := nSig);
+	M_Step(nSignal := nSig, nRaw := nLamp);
+END_FOR
+FOR nSig := 1 TO GVL_Param.nPEDS DO
+	nLamp := M_RawPed(nPed := nSig);
+	M_Step(nSignal := GVL_Param.nPHASES + nSig, nRaw := nLamp);
+END_FOR
+]]></ST>
+    </Implementation>
+    <Method Name="M_Commit" Id="{00326bbb-1388-4a9f-8bc7-0a1d9d9ce510}">
+      <Declaration><![CDATA[// A new indication replaces the current one from fStart on.
+METHOD PRIVATE M_Commit
+VAR_INPUT
+	nSignal : INT;
+	eNew : E_ObservedIndication;
+	fStart : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[aPrevious[nSignal] := aCurrent[nSignal];
+aPrevStart[nSignal] := aStart[nSignal];
+aPreviousDuration[nSignal] := MAX(0.0, fStart - aStart[nSignal]);
+aCurrent[nSignal] := eNew;
+aStart[nSignal] := fStart;
+aChanges[nSignal] := aChanges[nSignal] + 1;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_FlashOf" Id="{03ce0503-009c-4c9c-95e7-376b8f06c95b}">
+      <Declaration><![CDATA[// Blinking indication of a lamp class that can blink; Dark for the others.
+METHOD PRIVATE M_FlashOf : E_ObservedIndication
+VAR_INPUT
+	nRaw : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE nRaw OF
+	nRAW_RED:
+		M_FlashOf := E_ObservedIndication.FlashRed;
+	nRAW_YELLOW:
+		M_FlashOf := E_ObservedIndication.FlashYellow;
+	nRAW_DW:
+		M_FlashOf := E_ObservedIndication.FlashDontWalk;
+ELSE
+	M_FlashOf := E_ObservedIndication.Dark;
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_IsSteady" Id="{4a14b677-0ba4-4869-8eaf-76988702f354}">
+      <Declaration><![CDATA[// TRUE for an indication whose end is exact: a lamp that doesn't blink.
+METHOD PRIVATE M_IsSteady : BOOL
+VAR_INPUT
+	eIndication : E_ObservedIndication;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_IsSteady := eIndication = E_ObservedIndication.Red OR eIndication = E_ObservedIndication.Yellow
+	OR eIndication = E_ObservedIndication.Green OR eIndication = E_ObservedIndication.DontWalk
+	OR eIndication = E_ObservedIndication.Walk;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_LampOf" Id="{054560ed-42d0-4ca5-a1ee-e82ecf88ad5b}">
+      <Declaration><![CDATA[// Steady indication that a lamp class shows.
+METHOD PRIVATE M_LampOf : E_ObservedIndication
+VAR_INPUT
+	nRaw : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE nRaw OF
+	nRAW_RED:
+		M_LampOf := E_ObservedIndication.Red;
+	nRAW_YELLOW:
+		M_LampOf := E_ObservedIndication.Yellow;
+	nRAW_GREEN:
+		M_LampOf := E_ObservedIndication.Green;
+	nRAW_FYA:
+		M_LampOf := E_ObservedIndication.Fya;
+	nRAW_DW:
+		M_LampOf := E_ObservedIndication.DontWalk;
+	nRAW_WALK:
+		M_LampOf := E_ObservedIndication.Walk;
+ELSE
+	M_LampOf := E_ObservedIndication.Dark;
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RawHead" Id="{9aec37d7-861f-40e4-86c2-3c722184bc1c}">
+      <Declaration><![CDATA[// Lamp class lit on a head in this cycle.
+METHOD PRIVATE M_RawHead : INT
+VAR_INPUT
+	nHead : INT;
+END_VAR
+VAR
+	nLit : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nLit := BOOL_TO_INT(stImage.aHead[nHead].bRed) + BOOL_TO_INT(stImage.aHead[nHead].bYellow)
+	+ BOOL_TO_INT(stImage.aHead[nHead].bFlashYellowArrow) + BOOL_TO_INT(stImage.aHead[nHead].bGreen);
+IF nLit > 1 THEN
+	M_RawHead := nRAW_BAD;
+ELSIF stImage.aHead[nHead].bRed THEN
+	M_RawHead := nRAW_RED;
+ELSIF stImage.aHead[nHead].bYellow THEN
+	M_RawHead := nRAW_YELLOW;
+ELSIF stImage.aHead[nHead].bFlashYellowArrow THEN
+	M_RawHead := nRAW_FYA;
+ELSIF stImage.aHead[nHead].bGreen THEN
+	M_RawHead := nRAW_GREEN;
+ELSE
+	M_RawHead := nRAW_DARK;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RawPed" Id="{b10aff0c-a59d-4db9-ad9b-7bb178eb2646}">
+      <Declaration><![CDATA[// Lamp class lit on a crosswalk in this cycle; a countdown on display means flashing DON'T WALK, lit or not.
+METHOD PRIVATE M_RawPed : INT
+VAR_INPUT
+	nPed : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF stImage.aPed[nPed].bWalk AND stImage.aPed[nPed].bDontWalk THEN
+	M_RawPed := nRAW_BAD;
+ELSIF stImage.aPed[nPed].bWalk THEN
+	M_RawPed := nRAW_WALK;
+ELSIF stImage.aPed[nPed].nCountdown > 0 THEN
+	M_RawPed := nRAW_COUNTDOWN;
+ELSIF stImage.aPed[nPed].bDontWalk THEN
+	M_RawPed := nRAW_DW;
+ELSE
+	M_RawPed := nRAW_DARK;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Reclassify" Id="{cb30d562-75a0-46ba-a207-095777ca1167}">
+      <Declaration><![CDATA[// The current steady lamp turned out to be blinking: same signal, new indication, corrected start.
+METHOD PRIVATE M_Reclassify
+VAR_INPUT
+	nSignal : INT;
+	eNew : E_ObservedIndication;
+	fStart : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[aCurrent[nSignal] := eNew;
+aStart[nSignal] := fStart;
+aPreviousDuration[nSignal] := MAX(0.0, fStart - aPrevStart[nSignal]);
+aChanges[nSignal] := aChanges[nSignal] + 1;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Reset" Id="{4e0cd510-81c9-406e-9bc0-809c48b490b3}">
+      <Declaration><![CDATA[// Forgets all history; every signal reads Dark until its lamps are seen again.
+METHOD M_Reset
+VAR
+	i : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR i := 1 TO GVL_Param.nOBS_SIGNALS DO
+	aCurrent[i] := E_ObservedIndication.Dark;
+	aPrevious[i] := E_ObservedIndication.Dark;
+	aStart[i] := fLastSimTime;
+	aPrevStart[i] := fLastSimTime;
+	aPreviousDuration[i] := 0.0;
+	aLastRaw[i] := nRAW_DARK;
+	aDarkReal[i] := 0.0;
+	aLitReal[i] := 0.0;
+	aLitStart[i] := fLastSimTime;
+	aOffTime[i] := fLastSimTime;
+	aOffClass[i] := nRAW_DARK;
+	aAfterGap[i] := FALSE;
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Step" Id="{fc66444e-9fb8-4e4b-b888-280fcc0e9626}">
+      <Declaration><![CDATA[// Advances the decoder of one signal by one cycle (at most one change per cycle).
+METHOD PRIVATE M_Step
+VAR_INPUT
+	nSignal : INT;
+	nRaw : INT;	// lamp class lit now
+END_VAR
+VAR
+	bGap : BOOL;
+	bBlink : BOOL;
+	eLamp : E_ObservedIndication;
+	eFlash : E_ObservedIndication;
+	fStart : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// Nothing lit: remember when it went dark; only a dark longer than a blink half counts as Dark
+IF nRaw = nRAW_DARK THEN
+	IF aDarkReal[nSignal] <= 0.0 THEN
+		aOffTime[nSignal] := fSimTime;
+		aOffClass[nSignal] := aLastRaw[nSignal];
+	END_IF
+	aDarkReal[nSignal] := aDarkReal[nSignal] + fRealDt;
+	aLitReal[nSignal] := 0.0;
+	IF aDarkReal[nSignal] > GVL_Param.fOBS_BLINK_HOLD AND aCurrent[nSignal] <> E_ObservedIndication.Dark THEN
+		M_Commit(nSignal := nSignal, eNew := E_ObservedIndication.Dark, fStart := aOffTime[nSignal]);
+		aAfterGap[nSignal] := FALSE;
+	END_IF
+	aLastRaw[nSignal] := nRaw;
+	RETURN;
+END_IF
+// Two lamps lit
+IF nRaw = nRAW_BAD THEN
+	IF aCurrent[nSignal] <> E_ObservedIndication.Bad THEN
+		M_Commit(nSignal := nSignal, eNew := E_ObservedIndication.Bad, fStart := fSimTime);
+	END_IF
+	aDarkReal[nSignal] := 0.0;
+	aLitReal[nSignal] := 0.0;
+	aAfterGap[nSignal] := FALSE;
+	aLastRaw[nSignal] := nRaw;
+	RETURN;
+END_IF
+// A countdown is on display: flashing DON'T WALK, exact to the cycle
+IF nRaw = nRAW_COUNTDOWN THEN
+	IF aCurrent[nSignal] <> E_ObservedIndication.FlashDontWalk THEN
+		M_Commit(nSignal := nSignal, eNew := E_ObservedIndication.FlashDontWalk, fStart := fSimTime);
+	END_IF
+	aDarkReal[nSignal] := 0.0;
+	aLitReal[nSignal] := 0.0;
+	aAfterGap[nSignal] := FALSE;
+	aLastRaw[nSignal] := nRaw;
+	RETURN;
+END_IF
+// A lamp is lit
+bGap := aDarkReal[nSignal] > 0.0;
+eLamp := M_LampOf(nRaw := nRaw);
+eFlash := M_FlashOf(nRaw := nRaw);
+IF aLastRaw[nSignal] = nRaw THEN
+	aLitReal[nSignal] := aLitReal[nSignal] + fRealDt;
+ELSE
+	aLitReal[nSignal] := 0.0;
+	aLitStart[nSignal] := fSimTime;
+END_IF
+// The same lamp back after a short dark gap is blinking (FYA is excluded: it has its own lamp)
+bBlink := bGap AND aDarkReal[nSignal] <= GVL_Param.fOBS_BLINK_HOLD AND nRaw = aOffClass[nSignal]
+	AND eFlash <> E_ObservedIndication.Dark;
+IF bBlink THEN
+	IF aCurrent[nSignal] <> eFlash THEN
+		IF aCurrent[nSignal] = eLamp THEN
+			// The steady lamp was blinking all along. After a gap its start is already the end of the previous
+			// steady lamp; without one the blinking began within the last lit half.
+			IF aAfterGap[nSignal] THEN
+				fStart := aStart[nSignal];
+			ELSE
+				fStart := MAX(aStart[nSignal], aOffTime[nSignal] - GVL_Param.fOBS_BLINK_ON * fSimPerReal);
+			END_IF
+			M_Reclassify(nSignal := nSignal, eNew := eFlash, fStart := fStart);
+		ELSE
+			M_Commit(nSignal := nSignal, eNew := eFlash, fStart := fSimTime);
+		END_IF
+		aAfterGap[nSignal] := FALSE;
+	END_IF
+ELSIF eFlash <> E_ObservedIndication.Dark AND aCurrent[nSignal] = eFlash AND aLastRaw[nSignal] <> nRAW_COUNTDOWN THEN
+	// Lit half of a blink (not right after a countdown, which ends exactly); a lamp lit for longer than a half is
+	// steady, and has been since its lit run began
+	IF aLitReal[nSignal] > GVL_Param.fOBS_BLINK_HOLD THEN
+		M_Commit(nSignal := nSignal, eNew := eLamp, fStart := aLitStart[nSignal]);
+		aAfterGap[nSignal] := FALSE;
+	END_IF
+ELSIF aCurrent[nSignal] <> eLamp THEN
+	// A different steady lamp: it starts where the previous steady lamp went out (exact), or now
+	IF bGap AND M_IsSteady(eIndication := aCurrent[nSignal]) THEN
+		fStart := aOffTime[nSignal];
+	ELSE
+		fStart := fSimTime;
+	END_IF
+	M_Commit(nSignal := nSignal, eNew := eLamp, fStart := fStart);
+	aAfterGap[nSignal] := bGap;
+END_IF
+aDarkReal[nSignal] := 0.0;
+aLastRaw[nSignal] := nRaw;
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Elevator Group Control</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --bg:#12151c; --panel:#1a1f2b; --panel2:#222839; --line:#2d3550; --text:#e6e9ef; --dim:#8c95ad;
+  --lamp:#ffb020; --lampglow:rgba(255,176,32,.55); --ok:#35c46a; --bad:#ff4d4d; --warn:#f0b429;
+  --evil:#d11a1a; --evilbg:#4a0d0d; --evillamp:#ff3b30; --rowh:56px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{background:var(--bg);color:var(--text);font:13px/1.35 "Segoe UI",system-ui,Arial,sans-serif;overflow-x:hidden}
+button{font:inherit;color:inherit;cursor:pointer;user-select:none;-webkit-user-select:none;touch-action:manipulation}
+button:disabled{cursor:default;opacity:.5}
+header{height:48px;display:flex;align-items:center;gap:18px;padding:0 14px;background:#161b27;border-bottom:1px solid var(--line)}
+header h1{font-size:16px;margin:0;font-weight:600;letter-spacing:.3px}
+.pill{display:inline-block;padding:2px 10px;border-radius:12px;font-weight:600;font-size:12px;background:#444;white-space:nowrap}
+.pill.ok{background:#14452b;color:#7ff0ad}
+.pill.bad{background:#5a1b1b;color:#ffb0b0}
+.pill.wait{background:#554712;color:#ffe08a}
+#task{color:var(--dim);font-size:12px;white-space:nowrap}
+#task b{color:var(--text);font-weight:600}
+#task .warn{color:var(--bad)}
+.tscale{margin-left:auto;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.tscale input{width:200px}
+.tscale b{display:inline-block;min-width:44px;text-align:right}
+main{display:flex;gap:12px;padding:10px 12px;align-items:flex-start}
+body.stale main{opacity:.55}
+section,aside .card{background:var(--panel);border:1px solid var(--line);border-radius:8px}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.8px;color:var(--dim);margin:0 0 6px;font-weight:600}
+
+/* building */
+#building{padding:8px 10px;flex:0 0 auto}
+.bwrap{display:flex}
+.bhead{height:22px;display:flex;align-items:flex-end;justify-content:center;color:var(--dim);font-size:12px}
+.floors{width:160px;margin-right:6px}
+.frow{height:var(--rowh);display:flex;align-items:center;gap:6px;border-bottom:1px solid #262d44;padding:0 4px}
+.frow.evil{background:linear-gradient(90deg,var(--evilbg),transparent);border-bottom-color:#5a1a1a}
+.flabel{width:30px;text-align:right;font-weight:700;font-size:14px;color:#cfd6ea}
+.frow.evil .flabel{color:#ff7b72}
+.hb{position:relative;width:54px;height:min(34px,calc(var(--rowh) - 8px));border-radius:6px;border:1px solid #4a5270;background:#262c40;color:#b8c0d8;
+  display:flex;align-items:center;justify-content:center;gap:3px;padding:0;font-size:13px}
+.hb.none{visibility:hidden}
+.hb:hover:not(.none){border-color:#7b86ad}
+.hb:active{transform:translateY(1px)}
+.hb.lit{background:#4a3410;border-color:var(--lamp);color:#fff;box-shadow:0 0 10px var(--lampglow)}
+.hb.evil{background:#4c1111;border-color:var(--evil);color:#ff9a94}
+.hb.evil.lit{background:#7a0e0e;border-color:var(--evillamp);color:#fff;box-shadow:0 0 12px rgba(255,59,48,.75)}
+.hb .who{font-size:11px;font-weight:700}
+.shaft{position:relative;width:96px;margin-right:6px;background:#0d1018;border:1px solid #2a3149;border-radius:4px}
+.shaftbody{position:relative}
+.fl{position:absolute;left:0;right:0;height:var(--rowh);border-bottom:1px solid #1d2336}
+.fl.evil{background:linear-gradient(0deg,rgba(209,26,26,.35),rgba(209,26,26,.08))}
+.flames{position:absolute;left:0;right:0;height:var(--rowh);pointer-events:none;overflow:hidden;z-index:1}
+.flames i{position:absolute;bottom:-3px;width:15%;height:88%;border-radius:50% 50% 50% 50%/68% 68% 32% 32%;
+  background:linear-gradient(to top,#ff1f00 0%,#ff7a00 50%,#ffe36b 100%);transform-origin:50% 100%;opacity:.9;
+  animation:flick .55s ease-in-out infinite alternate;filter:blur(.5px)}
+.flames i:nth-child(2n){animation-duration:.38s;height:70%}
+.flames i:nth-child(3n){animation-duration:.47s;height:100%}
+@keyframes flick{0%{transform:scale(.75,.65) skewX(-7deg)}45%{transform:scale(1.05,1.12) skewX(6deg)}100%{transform:scale(.9,.82) skewX(-3deg)}}
+.car{position:absolute;left:16px;right:16px;z-index:3;transition:bottom .2s linear;border:2px solid #9aa4c4;border-radius:3px;background:#3a3320;overflow:hidden}
+.car.oos{border-color:#d33;filter:grayscale(.6)}
+.car.buz{animation:buzz .35s steps(2) infinite}
+@keyframes buzz{50%{border-color:#ff4d4d;box-shadow:0 0 10px #ff4d4d}}
+.car .door{position:absolute;top:0;bottom:0;width:50%;background:linear-gradient(90deg,#8a93b0,#b5bdd6);transition:transform .2s linear}
+.car .door.l{left:0;transform-origin:left center;border-right:1px solid #566}
+.car .door.r{right:0;transform-origin:right center;border-left:1px solid #566}
+.car .cno{position:absolute;left:3px;top:0;z-index:2;font-weight:800;font-size:12px;color:#10131c;text-shadow:0 0 2px #fff}
+.car .arr{position:absolute;right:3px;top:-1px;z-index:2;font-size:13px;font-weight:800;color:#10131c;text-shadow:0 0 3px #fff;line-height:1.1}
+.car .arr.up,.car .arr.down{color:#00a24a}
+.car .bz{position:absolute;left:2px;bottom:1px;z-index:2;font-size:9px;font-weight:800;color:#fff;background:#c00;border-radius:3px;padding:0 3px;display:none}
+.car.buz .bz{display:block}
+
+/* car panels */
+#cars{flex:1 1 auto;padding:8px 10px;min-width:0}
+.cpwrap{display:flex;gap:10px;flex-wrap:wrap}
+.cpanel{flex:1 1 270px;min-width:260px;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:8px}
+.cpanel h3{margin:0 0 6px;font-size:14px;display:flex;align-items:center;gap:8px}
+.st{display:grid;grid-template-columns:auto 1fr;gap:1px 10px;margin:4px 0 8px;font-size:12px}
+.st dt{color:var(--dim)} .st dd{margin:0;font-variant-numeric:tabular-nums}
+.bar{display:inline-block;width:70px;height:7px;background:#12151c;border:1px solid #3a4260;vertical-align:middle;margin-left:6px;border-radius:3px;overflow:hidden}
+.bar i{display:block;height:100%;background:#6aa9ff;width:0}
+.ind{display:inline-block;width:10px;height:10px;border-radius:50%;background:#333;vertical-align:middle;margin-right:5px}
+.ind.on{background:var(--bad);box-shadow:0 0 6px var(--bad)}
+.ind.good.on{background:var(--ok);box-shadow:0 0 6px var(--ok)}
+.fgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:8px}
+.fb{height:34px;border-radius:17px;border:1px solid #4a5270;background:#262c40;font-weight:700;color:#c8d0e8}
+.fb:hover{border-color:#7b86ad}
+.fb:active{transform:translateY(1px)}
+.fb.lit{background:#4a3410;border-color:var(--lamp);color:#fff;box-shadow:0 0 9px var(--lampglow)}
+.fb.evil{background:#4c1111;border-color:var(--evil);color:#ff9a94}
+.fb.evil.lit{background:#7a0e0e;border-color:var(--evillamp);color:#fff;box-shadow:0 0 10px rgba(255,59,48,.75)}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:5px}
+.btn{height:34px;border-radius:6px;border:1px solid #4a5270;background:#2a3150;padding:0 8px}
+.btn:hover:not(:disabled){border-color:#8c99c9;background:#323b60}
+.btn.hold.down{background:#1d4d86;border-color:#6aa9ff}
+.btn.tog.on{background:#6a1b1b;border-color:#ff6b6b}
+.btn.tog.on.oos{background:#6a4b0f;border-color:#ffc04d}
+.btn.warn{background:#3b2a2a;border-color:#7a4a4a}
+
+/* side */
+aside{flex:0 0 372px;display:flex;flex-direction:column;gap:12px}
+aside .card{padding:8px 10px}
+.kpis{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin-bottom:8px;font-variant-numeric:tabular-nums}
+.kpis dt{color:var(--dim)} .kpis dd{margin:0;font-weight:600}
+.kpis dd.bad{color:var(--bad)}
+.row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.row.mt{margin-top:6px}
+select,input[type=number]{background:#10131c;color:var(--text);border:1px solid #3a4260;border-radius:5px;height:28px;padding:0 6px;font:inherit}
+select{flex:1;min-width:0}
+input[type=number]{width:80px}
+.msg{margin:6px 0;color:#cfd6ea;min-height:18px}
+.msg .run{color:#7fd0ff;font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+th,td{padding:2px 5px;border-bottom:1px solid #2a3149;text-align:left}
+th{color:var(--dim);font-weight:600}
+td.n,th.n{text-align:right}
+tr.sel td{background:#222c4a}
+tr.clk{cursor:pointer}
+.ok{color:var(--ok)} .no{color:var(--bad)} .na{color:var(--dim)}
+#scenSummary{max-height:290px;overflow:auto}
+#toast{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);background:#5a1b1b;color:#ffd0d0;padding:6px 14px;border-radius:6px;display:none;z-index:50}
+@media (prefers-reduced-motion:reduce){.flames i{animation-duration:2s}}
+</style>
+</head>
+<body class="stale">
+<header>
+  <h1>Elevator Group Control</h1>
+  <span id="conn" class="pill wait">Connecting...</span>
+  <span id="task"></span>
+  <div class="tscale"><label for="ts">Time scale</label><input id="ts" type="range" min="1" max="10" step="0.5" value="1" disabled><b id="tsv">-</b></div>
+</header>
+<main>
+  <section id="building"><h2>Building</h2><div class="bwrap" id="bwrap"></div></section>
+  <section id="cars"><h2>Cars</h2><div class="cpwrap" id="cpwrap"></div></section>
+  <aside>
+    <div class="card" id="kpiCard">
+      <h2>Group</h2>
+      <dl class="kpis" id="kpis"></dl>
+      <div class="row"><button class="btn" id="btnResetViol">Reset violations</button><button class="btn" id="btnResetStats">Reset stats</button></div>
+    </div>
+    <div class="card" id="scenCard">
+      <h2>Scenario runner</h2>
+      <div class="row"><select id="scenSel" aria-label="Scenario"></select>
+        <label for="seed" class="na">Seed</label><input id="seed" type="number" min="0" max="32767" step="1" value="12345"></div>
+      <div class="row mt"><button class="btn" id="btnStart">Start</button><button class="btn" id="btnStartAll">Run all</button><button class="btn warn" id="btnAbort">Abort</button><span id="scenCounts" class="na"></span></div>
+      <div class="msg" id="scenMsg"></div>
+      <div id="scenSummary"></div>
+      <h2 style="margin-top:8px" id="scenDetailTitle">Checks</h2>
+      <div id="scenDetail"></div>
+    </div>
+  </aside>
+</main>
+<div id="toast"></div>
+
+<script>
+(function () {
+'use strict';
+
+/* Data contract: ui-contract.md. The bridge returns enums as {name,value}; PLC arrays are 0-based JS arrays
+   (element [0] is PLC index 1). Floors and cars come from /api/config only. */
+
+var POLL_MS = 200;
+var HOLD_TAP_MS = 350;       // a Door Open press shorter than this also sends a Tap
+
+var cfg = null, cfgEpoch = null, cfgSig = '';
+var ui = null;               // element references built from cfg
+var held = {};               // symbol name -> true while a hold button is pressed
+var lastStatus = null;
+var lastInputs = null;         // latched car switches read back from the PLC input image (key, light curtain)
+var selScen = 1;
+var tsTouched = 0;
+
+function $(id) { return document.getElementById(id); }
+function el(tag, cls, text) {
+  var e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+function nm(x) { return x === null || x === undefined ? '' : (typeof x === 'object' ? String(x.name) : String(x)); }
+function num(x, d) { return (typeof x === 'number' && isFinite(x)) ? x.toFixed(d) : '-'; }
+function trim(x) { return (typeof x === 'number' && isFinite(x)) ? String(Math.round(x * 1000) / 1000) : '-'; }
+function toast(msg) {
+  var t = $('toast'); t.textContent = msg; t.style.display = 'block';
+  clearTimeout(toast.h); toast.h = setTimeout(function () { t.style.display = 'none'; }, 2500);
+}
+function isEvil(f) { return !!cfg && nm(cfg.aFloorTheme[f - 1]) === 'Evil'; }
+function label(f) { return cfg && cfg.aFloorLabel[f - 1] !== undefined ? cfg.aFloorLabel[f - 1] : String(f); }
+
+/* ---------------------------------------------------------------------------------- network */
+
+function fetchJson(url, opt, ms) {
+  var ctl = new AbortController();
+  var timer = setTimeout(function () { ctl.abort(); }, ms || 1500);
+  opt = opt || {}; opt.signal = ctl.signal; opt.cache = 'no-store';
+  return fetch(url, opt).then(function (r) {
+    return r.text().then(function (txt) {
+      var j = null; try { j = JSON.parse(txt); } catch (e) { /* not JSON */ }
+      if (!r.ok) { var err = new Error((j && j.error) || ('HTTP ' + r.status)); err.status = r.status; throw err; }
+      return j;
+    });
+  }).then(function (j) { clearTimeout(timer); return j; }, function (e) { clearTimeout(timer); throw e; });
+}
+
+/* Inputs go out one at a time, in order, so a release can never overtake the press it belongs to. */
+var queue = [], sending = false;
+function send(name, value) {
+  if (name === 'GVL_Sim.fTimeScale') {    // slider drags: only the latest unsent value matters
+    queue = queue.filter(function (q) { return q.name !== name; });
+  }
+  if (value === false) {      // a queued, unsent TRUE for the same hold is pointless now
+    queue = queue.filter(function (q) { return !(q.name === name && q.value === true); });
+  } else if (name.slice(-5) === 'bHold' && queue.some(function (q) { return q.name === name && q.value === true; })) {
+    return;
+  }
+  queue.push({ name: name, value: value });
+  pump();
+}
+function pump() {
+  if (sending) return;
+  sending = true;
+  (function next() {
+    var it = queue.shift();
+    if (!it) { sending = false; return; }
+    fetchJson('/api/input', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(it) }, 2000)
+      .catch(function (e) { toast('Write failed: ' + it.name + ' (' + e.message + ')'); })
+      .then(next);
+  })();
+}
+function tap(name) { send(name, true); }
+
+/* ---------------------------------------------------------------------------------- build */
+
+function sigOf(c) {
+  return JSON.stringify([c.nFloors, c.nCars, c.aFloorLabel, c.aFloorTheme.map(nm), c.aScenarioName, c.fTimeScaleMin, c.fTimeScaleMax]);
+}
+
+function layoutRows() {
+  var n = cfg ? cfg.nFloors : 13;
+  var avail = window.innerHeight - 48 - 20 - 30 - 22;
+  var h = Math.max(28, Math.min(64, Math.floor(avail / n)));
+  document.documentElement.style.setProperty('--rowh', h + 'px');
+  return h;
+}
+
+function hallButton(kind, f) {
+  var b = el('button', 'hb ' + kind + (isEvil(f) ? ' evil' : ''));
+  b.type = 'button';
+  b.title = 'Floor ' + label(f) + ' ' + (kind === 'up' ? 'Up' : 'Down');
+  b.appendChild(el('span', 'glyph', kind === 'up' ? '▲' : '▼'));
+  var who = el('span', 'who', '');
+  b.appendChild(who);
+  b.addEventListener('click', function () {
+    tap('GVL_Sim.' + (kind === 'up' ? 'aHallUp' : 'aHallDown') + '[' + f + '].bTap');
+  });
+  return { btn: b, who: who };
+}
+
+function build() {
+  var n = cfg.nFloors, nc = cfg.nCars, i, f, c;
+  var rowH = layoutRows();
+  ui = { hallUp: [], hallDown: [], cars: [] };
+
+  // building
+  var bw = $('bwrap'); bw.textContent = '';
+  var fl = el('div', 'floors');
+  fl.appendChild(el('div', 'bhead', ''));
+  var fbody = el('div', 'floorsbody');
+  for (f = n; f >= 1; f--) {
+    var row = el('div', 'frow' + (isEvil(f) ? ' evil' : ''));
+    row.appendChild(el('span', 'flabel', label(f)));
+    var dn = hallButton('down', f), up = hallButton('up', f);
+    if (f < 2) dn.btn.classList.add('none');
+    if (f > n - 1) up.btn.classList.add('none');
+    row.appendChild(dn.btn); row.appendChild(up.btn);
+    ui.hallDown[f] = dn; ui.hallUp[f] = up;
+    fbody.appendChild(row);
+  }
+  fl.appendChild(fbody);
+  bw.appendChild(fl);
+
+  for (c = 1; c <= nc; c++) {
+    var shaft = el('div', 'shaft');
+    var head = el('div', 'bhead', 'Car ' + c);
+    var body = el('div', 'shaftbody'); body.style.height = (n * rowH) + 'px';
+    for (f = 1; f <= n; f++) {
+      var fln = el('div', 'fl' + (isEvil(f) ? ' evil' : ''));
+      fln.style.top = ((n - f) * rowH) + 'px';
+      body.appendChild(fln);
+      if (isEvil(f)) {
+        var fm = el('div', 'flames'); fm.style.top = ((n - f) * rowH) + 'px';
+        for (i = 0; i < 7; i++) {
+          var fi = el('i'); fi.style.left = (i * 14 - 1) + '%'; fi.style.animationDelay = (-i * 0.13) + 's';
+          fm.appendChild(fi);
+        }
+        body.appendChild(fm);
+      }
+    }
+    var car = el('div', 'car');
+    var dl = el('div', 'door l'), dr = el('div', 'door r');
+    var no = el('span', 'cno', String(c)), arr = el('span', 'arr', ''), bz = el('span', 'bz', 'BUZZ');
+    car.appendChild(dl); car.appendChild(dr); car.appendChild(no); car.appendChild(arr); car.appendChild(bz);
+    body.appendChild(car);
+    shaft.appendChild(head); shaft.appendChild(body);
+    bw.appendChild(shaft);
+    ui.cars[c] = { car: car, dl: dl, dr: dr, arr: arr, body: body };
+  }
+
+  // car panels
+  var pw = $('cpwrap'); pw.textContent = '';
+  for (c = 1; c <= nc; c++) pw.appendChild(buildPanel(c));
+
+  // time scale
+  var ts = $('ts'); ts.min = cfg.fTimeScaleMin; ts.max = cfg.fTimeScaleMax; ts.disabled = false;
+
+  // scenarios
+  var sel = $('scenSel'); sel.textContent = '';
+  for (i = 1; i <= cfg.nScenarios; i++) {
+    var o = el('option', '', i + '. ' + (cfg.aScenarioName[i - 1] || ('Scenario ' + i)));
+    o.value = String(i); sel.appendChild(o);
+  }
+  if (selScen < 1 || selScen > cfg.nScenarios) selScen = 1;
+  sel.value = String(selScen);
+  $('seed').max = '32767';
+  positionCars();
+}
+
+function buildPanel(c) {
+  var n = cfg.nFloors, f;
+  var p = el('div', 'cpanel');
+  var h = el('h3', '', 'Car ' + c);
+  var state = el('span', 'pill', '-'); h.appendChild(state);
+  p.appendChild(h);
+
+  var dl = el('dl', 'st');
+  var fields = {};
+  [['floor', 'Floor'], ['pos', 'Position'], ['dir', 'Direction'], ['state', 'State'], ['door', 'Door'], ['buzzer', 'Buzzer'],
+   ['avail', 'Available'], ['level', 'Level / locked'], ['held', 'Held-open time'], ['next', 'Next stop']].forEach(function (k) {
+    dl.appendChild(el('dt', '', k[1]));
+    var dd = el('dd', '', '-'); dl.appendChild(dd); fields[k[0]] = dd;
+  });
+  var bar = el('span', 'bar'), barI = el('i'); bar.appendChild(barI);
+  fields.doorTxt = fields.door.firstChild; fields.door.appendChild(bar);
+  var ind = el('span', 'ind'); fields.buzzer.textContent = ''; fields.buzzer.appendChild(ind); fields.buzTxt = document.createTextNode('off'); fields.buzzer.appendChild(fields.buzTxt);
+  p.appendChild(dl);
+
+  var grid = el('div', 'fgrid'); var fb = [];
+  for (f = n; f >= 1; f--) {
+    (function (ff) {
+      var b = el('button', 'fb' + (isEvil(ff) ? ' evil' : ''), label(ff));
+      b.type = 'button'; b.title = 'Car ' + c + ' to floor ' + label(ff);
+      b.addEventListener('click', function () { tap('GVL_Sim.aCar[' + c + '].aFloor[' + ff + '].bTap'); });
+      fb[ff] = b; grid.appendChild(b);
+    })(f);
+  }
+  p.appendChild(grid);
+
+  var ctl = el('div', 'ctl');
+  var open = el('button', 'btn hold', 'Door Open (hold)'); open.type = 'button';
+  var close = el('button', 'btn', 'Door Close'); close.type = 'button';
+  var obs = el('button', 'btn tog', 'Obstruction'); obs.type = 'button';
+  var oos = el('button', 'btn tog oos', 'Out of service'); oos.type = 'button';
+  var holdName = 'GVL_Sim.aCar[' + c + '].stDoorOpen.bHold';
+  var downAt = 0;
+  function press(ev) {
+    if (held[holdName]) return;
+    ev.preventDefault();
+    held[holdName] = true; downAt = Date.now(); open.classList.add('down');
+    send(holdName, true);
+  }
+  function release() {
+    if (!held[holdName]) return;
+    delete held[holdName]; open.classList.remove('down');
+    send(holdName, false);
+    if (Date.now() - downAt < HOLD_TAP_MS) tap('GVL_Sim.aCar[' + c + '].stDoorOpen.bTap');
+  }
+  open.addEventListener('pointerdown', press);
+  open.addEventListener('pointerup', release);
+  open.addEventListener('pointercancel', release);
+  open.addEventListener('pointerleave', release);
+  open.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  open.style.touchAction = 'none';
+  close.addEventListener('click', function () { tap('GVL_Sim.aCar[' + c + '].stDoorClose.bTap'); });
+  obs.addEventListener('click', function () { send('GVL_Sim.aCar[' + c + '].bObstruction', !switchOn(c, 'bObstruction')); });
+  oos.addEventListener('click', function () { send('GVL_Sim.aCar[' + c + '].bOutOfService', !switchOn(c, 'bOutOfService')); });
+  ctl.appendChild(open); ctl.appendChild(close); ctl.appendChild(obs); ctl.appendChild(oos);
+  p.appendChild(ctl);
+
+  ui.cars[c].panel = { state: state, f: fields, barI: barI, fb: fb, obs: obs, oos: oos };
+  return p;
+}
+
+/* ---------------------------------------------------------------------------------- render */
+
+function positionCars() {
+  if (!ui || !lastStatus) return;
+  var rowH = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--rowh')) || 56;
+  var perFloor = cfg.fFloorHeight * 1000;
+  lastStatus.aCar.forEach(function (cs, i) {
+    var u = ui.cars[i + 1]; if (!u) return;
+    var fl = cs.fPositionMm / perFloor;
+    u.car.style.height = Math.max(10, rowH - 6) + 'px';
+    u.car.style.bottom = (fl * rowH + 3) + 'px';
+  });
+}
+
+/* A toggle shows its switch position. The car's own state (OutOfService until the doors have closed after key-off,
+   bObstructed from the light curtain) is shown in the panel's status fields. */
+function switchOn(c, key) {
+  var i = lastInputs && lastInputs.aCar && lastInputs.aCar[c - 1];
+  if (i) return !!i[key];
+  var cs = lastStatus && lastStatus.aCar[c - 1];
+  return !!cs && !!(key === 'bObstruction' ? cs.bObstructed : cs.bOutOfService);
+}
+
+function arrow(e) { var s = nm(e); return s === 'Up' ? '▲' : (s === 'Down' ? '▼' : ''); }
+function arrowTxt(e) { var s = nm(e); return s === 'None' ? '-' : s; }
+
+function render(st, bridge) {
+  lastStatus = st;
+  var n = cfg.nFloors, c, f;
+  var g = st.stGroup;
+
+  // hall buttons
+  for (f = 1; f <= n; f++) {
+    if (f < n) {
+      var u = ui.hallUp[f], lit = !!g.aHallUpLamp[f - 1];
+      u.btn.classList.toggle('lit', lit);
+      u.who.textContent = lit ? (g.aHallUpCar[f - 1] ? 'C' + g.aHallUpCar[f - 1] : '?') : '';
+    }
+    if (f > 1) {
+      var d = ui.hallDown[f], litd = !!g.aHallDownLamp[f - 1];
+      d.btn.classList.toggle('lit', litd);
+      d.who.textContent = litd ? (g.aHallDownCar[f - 1] ? 'C' + g.aHallDownCar[f - 1] : '?') : '';
+    }
+  }
+
+  // cars
+  positionCars();
+  st.aCar.forEach(function (cs, i) {
+    c = i + 1;
+    var u = ui.cars[c]; if (!u) return;
+    var pn = u.panel, door = nm(cs.eDoorState), state = nm(cs.eState);
+    var sc = 1 - Math.max(0, Math.min(100, cs.fDoorPosition)) / 100 * 0.94;
+    u.dl.style.transform = 'scaleX(' + sc + ')'; u.dr.style.transform = 'scaleX(' + sc + ')';
+    var ann = arrow(cs.eAnnounced), trav = arrow(cs.eDirection);
+    u.arr.textContent = ann || trav; u.arr.className = 'arr ' + (ann ? nm(cs.eAnnounced).toLowerCase() : '');
+    u.car.classList.toggle('oos', !!cs.bOutOfService || state === 'OutOfService');
+    u.car.classList.toggle('buz', !!cs.bBuzzer);
+
+    pn.state.textContent = state;
+    pn.state.className = 'pill ' + (state === 'OutOfService' ? 'bad' : (state === 'Moving' || state === 'Parking' ? 'wait' : 'ok'));
+    pn.f.floor.textContent = cs.sFloorLabel + ' (nearest ' + cs.nFloor + ')';
+    pn.f.pos.textContent = num(cs.fPositionMm / 1000, 2) + ' m, ' + num(cs.fVelocity, 2) + ' m/s';
+    pn.f.dir.textContent = 'travel ' + arrowTxt(cs.eDirection) + ', announced ' + arrowTxt(cs.eAnnounced);
+    pn.f.state.textContent = state;
+    pn.f.doorTxt.nodeValue = door + ' ' + num(cs.fDoorPosition, 0) + '%';
+    pn.barI.style.width = Math.max(0, Math.min(100, cs.fDoorPosition)) + '%';
+    pn.f.buzzer.firstChild.className = 'ind' + (cs.bBuzzer ? ' on' : '');
+    pn.f.buzTxt.nodeValue = cs.bBuzzer ? 'ON' : 'off';
+    pn.f.avail.textContent = cs.bAvailable ? 'yes' : 'no';
+    pn.f.level.textContent = (cs.bLevel ? 'level' : 'not level') + ' / ' + (cs.bDoorsClosedLocked ? 'doors locked' : 'doors unlocked');
+    pn.f.held.textContent = num(cs.fHeldOpenTime, 1) + ' s';
+    pn.f.next.textContent = (cs.nNextStop ? label(cs.nNextStop) : '-') + ' (' + cs.nCommittedStops + ' committed)';
+    for (f = 1; f <= n; f++) pn.fb[f].classList.toggle('lit', !!cs.aCarCallLamp[f - 1]);
+    pn.obs.classList.toggle('on', switchOn(c, 'bObstruction'));
+    pn.oos.classList.toggle('on', switchOn(c, 'bOutOfService'));
+  });
+
+  // task and time scale
+  var t = st.stTask;
+  var tk = $('task'); tk.textContent = '';
+  tk.appendChild(document.createTextNode('cycle '));
+  tk.appendChild(el('b', '', num(t.fCycleTimeUs, 0) + ' µs'));
+  tk.appendChild(document.createTextNode('  exec '));
+  tk.appendChild(el('b', '', num(t.fExecTimeUs, 0) + ' µs'));
+  tk.appendChild(document.createTextNode(' (max ' + num(t.fExecTimeMaxUs, 0) + ')  exceeds '));
+  tk.appendChild(el('b', t.nExceedCount ? 'warn' : '', String(t.nExceedCount)));
+  tk.appendChild(document.createTextNode('  sim ' + num(st.fSimTime, 1) + ' s'));
+  var ts = $('ts');
+  if (Date.now() - tsTouched > 800) ts.value = String(st.fTimeScale);
+  $('tsv').textContent = 'x' + trim(Date.now() - tsTouched > 800 ? st.fTimeScale : parseFloat(ts.value));
+
+  // KPIs
+  var viol = g.nViolationCount;
+  var kp = $('kpis'); kp.textContent = '';
+  [['Calls served', String(g.nCallsServed), ''],
+   ['Average wait', num(g.fAvgWait, 1) + ' s', ''],
+   ['Maximum wait', num(g.fMaxWait, 1) + ' s', ''],
+   ['Safety violations', String(viol), viol ? 'bad' : ''],
+   ['First violation', viol ? (nm(g.eFirstViolation) + (g.nFirstViolationCar ? ' (car ' + g.nFirstViolationCar + ')' : '')) : '-', viol ? 'bad' : '']
+  ].forEach(function (r) { kp.appendChild(el('dt', '', r[0])); kp.appendChild(el('dd', r[2], r[1])); });
+
+  renderScenario(st.stScenario);
+}
+
+function renderScenario(sc) {
+  var run = sc.bRunning;
+  $('btnStart').disabled = run; $('btnStartAll').disabled = run; $('btnAbort').disabled = !run;
+  $('scenCounts').textContent = 'passed ' + sc.nPassed + ', failed ' + sc.nFailed;
+  var m = $('scenMsg'); m.textContent = '';
+  var tag = el('span', run ? 'run' : 'na', run ? 'RUNNING (scenario ' + sc.nScenario + ', step ' + sc.nStep + ')  ' : 'idle  ');
+  m.appendChild(tag); m.appendChild(document.createTextNode(sc.sMessage || ''));
+  if (run && document.activeElement !== $('scenSel') && selScen !== sc.nScenario && sc.nScenario >= 1) {
+    selScen = sc.nScenario; $('scenSel').value = String(selScen);
+  }
+
+  var sm = $('scenSummary'); sm.textContent = '';
+  var tb = el('table'); var hr = el('tr');
+  ['#', 'Scenario', 'Result'].forEach(function (h) { hr.appendChild(el('th', '', h)); });
+  tb.appendChild(hr);
+  sc.aResult.forEach(function (r, i) {
+    var tr = el('tr', 'clk' + (i + 1 === selScen ? ' sel' : ''));
+    tr.appendChild(el('td', '', String(i + 1)));
+    tr.appendChild(el('td', '', r.sName || cfg.aScenarioName[i] || ''));
+    tr.appendChild(el('td', r.bDone ? (r.bPassed ? 'ok' : 'no') : 'na', r.bDone ? (r.bPassed ? 'PASS' : 'FAIL') : (run && sc.nScenario === i + 1 ? 'running' : '-')));
+    tr.addEventListener('click', function () { selScen = i + 1; $('scenSel').value = String(selScen); renderScenario(lastStatus.stScenario); });
+    tb.appendChild(tr);
+  });
+  sm.appendChild(tb);
+
+  var r = sc.aResult[selScen - 1];
+  $('scenDetailTitle').textContent = 'Checks: ' + selScen + '. ' + (r && r.sName ? r.sName : (cfg.aScenarioName[selScen - 1] || ''));
+  var dt = $('scenDetail'); dt.textContent = '';
+  if (!r || !r.bDone) { dt.appendChild(el('div', 'na', 'No result yet.')); return; }
+  var t2 = el('table'), h2 = el('tr');
+  [['Check', ''], ['Measured', 'n'], ['Expected', 'n'], ['Tol.', 'n'], ['', '']].forEach(function (h) { h2.appendChild(el('th', h[1], h[0])); });
+  t2.appendChild(h2);
+  for (var k = 0; k < Math.min(r.nChecks, r.aCheck.length); k++) {
+    var ck = r.aCheck[k], row = el('tr');
+    row.appendChild(el('td', '', ck.sName));
+    row.appendChild(el('td', 'n', trim(ck.fMeasured)));
+    row.appendChild(el('td', 'n', trim(ck.fExpected)));
+    row.appendChild(el('td', 'n', trim(ck.fTolerance)));
+    row.appendChild(el('td', ck.bPassed ? 'ok' : 'no', ck.bPassed ? 'pass' : 'FAIL'));
+    t2.appendChild(row);
+  }
+  dt.appendChild(t2);
+}
+
+/* ---------------------------------------------------------------------------------- controls */
+
+$('ts').addEventListener('input', function () {
+  tsTouched = Date.now();
+  var v = parseFloat(this.value); $('tsv').textContent = 'x' + trim(v);
+  send('GVL_Sim.fTimeScale', v);
+});
+$('scenSel').addEventListener('change', function () {
+  selScen = parseInt(this.value, 10);
+  if (lastStatus) renderScenario(lastStatus.stScenario);
+});
+$('btnStart').addEventListener('click', function () {
+  var seed = parseInt($('seed').value, 10);
+  if (!isFinite(seed) || seed < 0 || seed > 32767) { toast('Seed must be 0..32767'); return; }
+  send('GVL_Test.nScenario', selScen);
+  send('GVL_Test.nSeed', seed);
+  send('GVL_Test.bStart', true);
+});
+$('btnStartAll').addEventListener('click', function () {
+  var seed = parseInt($('seed').value, 10);
+  if (!isFinite(seed) || seed < 0 || seed > 32767) { toast('Seed must be 0..32767'); return; }
+  send('GVL_Test.nSeed', seed);
+  send('GVL_Test.bStartAll', true);
+});
+$('btnAbort').addEventListener('click', function () { send('GVL_Test.bAbort', true); });
+$('btnResetViol').addEventListener('click', function () { send('GVL_Test.bResetViolations', true); });
+$('btnResetStats').addEventListener('click', function () { send('GVL_Test.bResetStats', true); });
+
+function releaseAll() {
+  Object.keys(held).forEach(function (k) { delete held[k]; send(k, false); });
+  document.querySelectorAll('.btn.hold.down').forEach(function (b) { b.classList.remove('down'); });
+}
+window.addEventListener('blur', releaseAll);
+document.addEventListener('visibilitychange', function () { if (document.hidden) releaseAll(); });
+var resizeTimer = null;
+window.addEventListener('resize', function () {
+  clearTimeout(resizeTimer);
+  resizeTimer = setTimeout(function () {
+    if (!cfg) return;
+    build();
+    if (lastStatus) render(lastStatus, null);
+  }, 150);
+});
+
+/* ---------------------------------------------------------------------------------- polling */
+
+function setConn(ok, text) {
+  var c = $('conn');
+  c.className = 'pill ' + (ok ? 'ok' : 'bad');
+  c.textContent = ok ? 'PLC connected' : ('PLC unreachable' + (text ? ': ' + text : ''));
+  document.body.classList.toggle('stale', !ok);
+}
+
+function loadConfig() {
+  return fetchJson('/api/config', null, 3000).then(function (r) {
+    var sig = sigOf(r.config);
+    cfg = r.config; cfgEpoch = r.epoch;
+    if (sig !== cfgSig) { cfgSig = sig; build(); }
+  });
+}
+
+function refreshHolds() {
+  Object.keys(held).forEach(function (k) { send(k, true); });
+}
+
+function poll() {
+  var t0 = Date.now();
+  refreshHolds();
+  var p = cfg ? Promise.resolve() : loadConfig();
+  p.then(function () { return fetchJson('/api/status', null, 1500); })
+    .then(function (r) {
+      var again = r.epoch !== cfgEpoch ? loadConfig() : Promise.resolve();
+      return again.then(function () { lastInputs = r.inputs || null; render(r.status, r.bridge); setConn(true); });
+    })
+    .catch(function (e) { setConn(false, e && e.name === 'AbortError' ? 'timeout' : (e && e.message)); })
+    .then(function () { setTimeout(poll, Math.max(20, POLL_MS - (Date.now() - t0))); });
+}
+
+layoutRows();
+poll();
+})();
+</script>
+</body>
+</html>

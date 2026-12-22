@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_CarStatus" Id="{7ffa3823-9c21-430a-a913-9f5bd6ec6b83}">
+    <Declaration><![CDATA[// Read-only status of one car (SPEC §9).
+TYPE ST_CarStatus :
+STRUCT
+	nFloor             : INT;			// nearest floor
+	sFloorLabel        : STRING(7);
+	fPositionMm        : LREAL;			// mm above floor 1 level
+	fVelocity          : LREAL;			// m/s, + = up
+	eDirection         : E_Direction;	// travel direction
+	eAnnounced         : E_Direction;	// announced direction (arrow lantern)
+	eState             : E_CarState;
+	eDoorState         : E_DoorState;
+	fDoorPosition      : LREAL;			// %, 0 closed .. 100 open
+	bDoorsClosedLocked : BOOL;
+	bLevel             : BOOL;
+	bBuzzer            : BOOL;			// nudging buzzer
+	bAvailable         : BOOL;			// available to the dispatcher
+	bOutOfService      : BOOL;
+	bObstructed        : BOOL;
+	fHeldOpenTime      : LREAL;			// s beyond the dwell
+	nCommittedStops    : INT;
+	nNextStop          : INT;			// 0 = none
+	aCarCallLamp       : ARRAY[1..GVL_Param.nFLOORS] OF BOOL;
+	aHallUpAssigned    : ARRAY[1..GVL_Param.nFLOORS] OF BOOL;
+	aHallDownAssigned  : ARRAY[1..GVL_Param.nFLOORS] OF BOOL;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

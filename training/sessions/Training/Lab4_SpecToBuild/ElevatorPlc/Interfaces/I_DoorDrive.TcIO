@@ -1,0 +1,69 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_DoorDrive" Id="{8ee444ec-cd16-4a73-a172-3fd5eec1b8f8}">
+    <Declaration><![CDATA[// Door operator of one car: the simulated plant now, real I/O later (ARC-2).
+INTERFACE I_DoorDrive
+]]></Declaration>
+    <Property Name="FullyClosed" Id="{5a72b9ac-2cb4-4c66-b8f9-9edd58eb3233}">
+      <Declaration><![CDATA[// Doors fully closed (interlock input, DOOR-2).
+PROPERTY FullyClosed : BOOL
+]]></Declaration>
+      <Get Name="Get" Id="{04aaf771-aafb-4700-9a6d-94c11ef8378a}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Property Name="FullyOpen" Id="{8e282830-a4dd-415e-a8a2-d2c5bd39bd3b}">
+      <Declaration><![CDATA[// Doors fully open.
+PROPERTY FullyOpen : BOOL
+]]></Declaration>
+      <Get Name="Get" Id="{804407b8-2dca-46c9-96e7-c7b27b9ac7bb}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Method Name="M_Close" Id="{06c07650-8127-4f1a-b245-987055b2d26f}">
+      <Declaration><![CDATA[// Drives the doors closed at fSpeed (door travel fraction per second).
+METHOD M_Close : BOOL
+VAR_INPUT
+	fSpeed : LREAL;
+END_VAR
+]]></Declaration>
+    </Method>
+    <Method Name="M_Open" Id="{561b8067-4eb5-460a-88e0-a0d49cd2447c}">
+      <Declaration><![CDATA[// Drives the doors open at fSpeed (door travel fraction per second).
+METHOD M_Open : BOOL
+VAR_INPUT
+	fSpeed : LREAL;
+END_VAR
+]]></Declaration>
+    </Method>
+    <Method Name="M_Stop" Id="{b4208dd1-4dd4-48c3-a309-58fd627606b0}">
+      <Declaration><![CDATA[// Stops the door operator where it is.
+METHOD M_Stop : BOOL
+]]></Declaration>
+    </Method>
+    <Property Name="Obstructed" Id="{a7f3b270-578d-43df-a3ef-c910b932f9d3}">
+      <Declaration><![CDATA[// Obstruction sensor active (DOOR-5).
+PROPERTY Obstructed : BOOL
+]]></Declaration>
+      <Get Name="Get" Id="{6b2b4f9e-ab87-4c4b-a3ff-9bf6da0de27c}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Property Name="Position" Id="{cfc4feb6-10e8-4590-b859-ecdc447934fe}">
+      <Declaration><![CDATA[// Door position, 0 closed .. 1 open.
+PROPERTY Position : LREAL
+]]></Declaration>
+      <Get Name="Get" Id="{d322f29a-a279-42e9-bfeb-1c62aac13a63}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+  </Itf>
+</TcPlcObject>

@@ -1,0 +1,115 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_CheckIndication" Id="{b1c3810c-6674-42af-9771-4bdbc79c4e23}" SpecialFunc="None">
+    <Declaration><![CDATA[// Multiple or no indication (SPEC 7.2): a head with more than one lamp, or dark for longer than a blink's
+// off half. Dark ped heads are allowed only while every vehicle head shows the flash pattern.
+FUNCTION_BLOCK FB_CheckIndication IMPLEMENTS I_MonitorCheck
+VAR
+	aHeadDark : ARRAY[1..GVL_Param.nPHASES] OF LREAL;	// real s
+	aPedDark : ARRAY[1..GVL_Param.nPEDS] OF LREAL;	// real s
+	sDetail : STRING(80);
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Check" Id="{4f233676-a0fe-4b69-a7df-83c331d5c002}">
+      <Declaration><![CDATA[// Evaluates this cycle's lamps; TRUE = every head shows exactly one indication.
+METHOD Check : BOOL
+VAR_IN_OUT CONSTANT
+	stIn : ST_MonitorInputs;
+END_VAR
+VAR
+	i : INT;
+	nLamps : INT;
+	bFlashPattern : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bFlashPattern := F_IsFlashPattern(stImage := stIn.stImage);
+
+FOR i := 1 TO GVL_Param.nPHASES DO
+	nLamps := BOOL_TO_INT(stIn.stImage.aHead[i].bRed) + BOOL_TO_INT(stIn.stImage.aHead[i].bYellow)
+		+ BOOL_TO_INT(stIn.stImage.aHead[i].bFlashYellowArrow) + BOOL_TO_INT(stIn.stImage.aHead[i].bGreen);
+	IF nLamps > 1 THEN
+		sDetail := CONCAT(GVL_Param.aPHASE_NAME[i], ' shows more than one lamp');
+		Check := FALSE;
+		RETURN;
+	END_IF
+	IF nLamps = 0 THEN
+		aHeadDark[i] := aHeadDark[i] + stIn.fRealDt;
+	ELSE
+		aHeadDark[i] := 0.0;
+	END_IF
+	IF aHeadDark[i] > GVL_Param.fBLINK_HOLD THEN
+		sDetail := CONCAT(GVL_Param.aPHASE_NAME[i], ' is dark');
+		Check := FALSE;
+		RETURN;
+	END_IF
+END_FOR
+
+FOR i := 1 TO GVL_Param.nPEDS DO
+	IF stIn.stImage.aPed[i].bWalk AND stIn.stImage.aPed[i].bDontWalk THEN
+		sDetail := CONCAT(GVL_Param.aPED_NAME[i], ' shows WALK and DONT WALK');
+		Check := FALSE;
+		RETURN;
+	END_IF
+	IF NOT stIn.stImage.aPed[i].bWalk AND NOT stIn.stImage.aPed[i].bDontWalk THEN
+		aPedDark[i] := aPedDark[i] + stIn.fRealDt;
+	ELSE
+		aPedDark[i] := 0.0;
+	END_IF
+	IF aPedDark[i] > GVL_Param.fBLINK_HOLD AND NOT bFlashPattern THEN
+		sDetail := CONCAT(GVL_Param.aPED_NAME[i], ' is dark outside flash');
+		Check := FALSE;
+		RETURN;
+	END_IF
+END_FOR
+Check := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="Detail" Id="{e5790ab8-dfbd-42ee-8b18-f72aff342804}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Detail : STRING(80)]]></Declaration>
+      <Get Name="Get" Id="{bb7fea20-7e04-44b0-b6bd-6ca8ac48d4b8}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Detail := sDetail;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="Name" Id="{1c9b950a-31e1-44e6-aa7d-36556084eaca}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Name : STRING(20)]]></Declaration>
+      <Get Name="Get" Id="{b8ba325f-bca9-4dd5-bae6-6b33aa9205c0}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Name := 'Indication';
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Reset" Id="{b9afd17d-46c8-46de-b223-9b5dfbd2c099}">
+      <Declaration><![CDATA[// Forgets the lamp history after a monitor reset.
+METHOD Reset
+VAR
+	i : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR i := 1 TO GVL_Param.nPHASES DO
+	aHeadDark[i] := 0.0;
+END_FOR
+FOR i := 1 TO GVL_Param.nPEDS DO
+	aPedDark[i] := 0.0;
+END_FOR
+sDetail := '';
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,47 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Capture" Id="{8272d042-5f3f-4bd2-941b-bb89524c0547}" SpecialFunc="None">
+    <Declaration><![CDATA[// Measurement tool: records the three channel outputs every Nth cycle so they can be read back in one go.
+// Takes its timing straight from the task so it stays honest if the signal code gets its timing wrong.
+FUNCTION_BLOCK FB_Capture
+VAR
+	nTick : UDINT;
+	fCycleTime : LREAL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF GVL_Capture.bStart THEN
+	GVL_Capture.bStart := FALSE;
+	GVL_Capture.nDivider := MAX(GVL_Capture.nDivider, 1);
+	// CycleTime is in 100 ns units
+	fCycleTime := UDINT_TO_LREAL(TwinCAT_SystemInfoVarList._TaskInfo[GETCURTASKINDEXEX()].CycleTime) * 1.0E-7;
+	GVL_Capture.fSamplePeriod := fCycleTime * UDINT_TO_LREAL(GVL_Capture.nDivider);
+	GVL_Capture.nCount := 0;
+	GVL_Capture.bDone := FALSE;
+	GVL_Capture.bBusy := TRUE;
+	nTick := 0;
+END_IF
+
+IF GVL_Capture.bBusy THEN
+	IF nTick = 0 THEN
+		GVL_Capture.aCh1[GVL_Capture.nCount] := GVL_Status.aOutput[1];
+		GVL_Capture.aCh2[GVL_Capture.nCount] := GVL_Status.aOutput[2];
+		GVL_Capture.aCh3[GVL_Capture.nCount] := GVL_Status.aOutput[3];
+		GVL_Capture.aRaw1[GVL_Capture.nCount] := GVL_Status.aRaw[1];
+		GVL_Capture.aRaw2[GVL_Capture.nCount] := GVL_Status.aRaw[2];
+		GVL_Capture.aRaw3[GVL_Capture.nCount] := GVL_Status.aRaw[3];
+		GVL_Capture.nCount := GVL_Capture.nCount + 1;
+		IF GVL_Capture.nCount >= GVL_Capture.nSIZE THEN
+			GVL_Capture.bBusy := FALSE;
+			GVL_Capture.bDone := TRUE;
+		END_IF
+	END_IF
+	nTick := nTick + 1;
+	IF nTick >= GVL_Capture.nDivider THEN
+		nTick := 0;
+	END_IF
+END_IF
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

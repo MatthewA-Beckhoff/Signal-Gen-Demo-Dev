@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_PedLamps" Id="{0c76e77f-241c-4771-8979-6834a8caa26a}">
+    <Declaration><![CDATA[// Lamps of one crosswalk; both of its heads show this.
+TYPE ST_PedLamps :
+STRUCT
+	bDontWalk : BOOL;
+	bWalk : BOOL;
+	nCountdown : INT;	// seconds left of flashing DON'T WALK, 0 otherwise
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

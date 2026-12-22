@@ -1,0 +1,41 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_EventLog" Id="{78fee161-e39f-4e2d-a1db-ec866fbf0175}" SpecialFunc="None">
+    <Declaration><![CDATA[// Keeps the last events with PLC time stamps. Call once at the start of each cycle.
+FUNCTION_BLOCK FB_EventLog IMPLEMENTS I_EventSink
+VAR_INPUT
+	fCycle  : LREAL;                                        // s
+END_VAR
+VAR_OUTPUT
+	fTime   : LREAL;                                        // s since PLC start
+	nCount  : UDINT;                                        // events logged since PLC start
+	aEvents : ARRAY[0..GVL_Const.nEvents - 1] OF ST_Event;  // ring buffer, event n is at (n - 1) MOD length
+END_VAR
+VAR
+	nIndex  : UDINT;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[fTime := fTime + fCycle;]]></ST>
+    </Implementation>
+    <Method Name="M_Log" Id="{3ebf645c-8742-46ba-b059-f6b2941413fe}">
+      <Declaration><![CDATA[// Records one event with the current PLC time.
+METHOD M_Log
+VAR_INPUT
+	eCode  : E_EventCode;
+	nCar   : INT;
+	nFloor : INT;
+	fValue : LREAL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nIndex := nCount MOD GVL_Const.nEvents;
+nCount := nCount + 1;
+aEvents[nIndex].nNumber := nCount;
+aEvents[nIndex].fTime := fTime;
+aEvents[nIndex].eCode := eCode;
+aEvents[nIndex].nCar := nCar;
+aEvents[nIndex].nFloor := nFloor;
+aEvents[nIndex].fValue := fValue;]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

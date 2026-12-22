@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Elevator Group Control</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="evil.css">
+</head>
+<body class="offline">
+  <header id="topbar">
+    <h1>Elevator Group Control</h1>
+    <span id="conn" class="conn bad" title="WebSocket / PLC connection">connecting…</span>
+    <span id="config-info" class="muted"></span>
+    <span id="heartbeat" class="muted"></span>
+    <label class="local-toggle" title="Page sounds (chime). Browsers need a click before audio can play.">
+      <input type="checkbox" id="sound-toggle" data-local> Sound
+    </label>
+    <span id="header-extra"></span>
+  </header>
+
+  <div id="offline-banner" role="status">Disconnected — controls are disabled until the connection is back.</div>
+
+  <main id="layout">
+    <section id="shaft-section" class="panel">
+      <h2>Shaft</h2>
+      <div id="shaft-scroll"><div id="shaft"></div></div>
+    </section>
+
+    <section id="hall-section" class="panel">
+      <h2>Hall panels</h2>
+      <div id="hall-head" class="hall-row hall-head"></div>
+      <div id="hall-list"></div>
+    </section>
+
+    <section id="cars-section" class="panel">
+      <h2>Car panels</h2>
+      <div id="car-panels"></div>
+    </section>
+
+    <section id="param-section" class="panel">
+      <h2>Parameters</h2>
+      <div id="params"></div>
+      <div class="apply-row">
+        <button id="apply-config" class="ctl">Apply configuration</button>
+        <span id="apply-result" class="muted"></span>
+      </div>
+      <p class="muted small">Fields marked <span class="apply-tag">Apply</span> take effect on Apply configuration
+        (only while all cars are idle with doors closed; clears all calls).</p>
+    </section>
+
+    <section id="diag-section" class="panel">
+      <h2>Diagnostics</h2>
+      <dl id="diag"></dl>
+      <button id="reset-diag" class="ctl">Reset diagnostics</button>
+      <h3>Command log</h3>
+      <ol id="log" reversed></ol>
+    </section>
+  </main>
+
+  <div id="toasts" aria-live="polite"></div>
+
+  <script src="page-logic.js"></script>
+  <script src="app.js"></script>
+  <script src="evil.js"></script>
+</body>
+</html>

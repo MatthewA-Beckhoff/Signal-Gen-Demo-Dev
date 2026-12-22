@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_EventSink" Id="{d6274fae-2e1e-4358-822f-42ba3111db95}">
+    <Declaration><![CDATA[// Where producers send their events (the event log).
+INTERFACE I_EventSink
+]]></Declaration>
+    <Method Name="M_Log" Id="{2fd34f38-10a7-4ff6-a2a4-6e526ba62f62}">
+      <Declaration><![CDATA[// Adds one entry with the current simulated and wall-clock time.
+METHOD M_Log : BOOL
+VAR_INPUT
+	sCategory : STRING(12);
+	sText : STRING(80);
+END_VAR
+]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

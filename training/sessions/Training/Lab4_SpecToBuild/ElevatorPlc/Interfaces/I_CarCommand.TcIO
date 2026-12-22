@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_CarCommand" Id="{cf1a9851-1fbc-4c11-8459-8c29b256fd7e}">
+    <Declaration><![CDATA[// Group commands to a car; no door access (ARC-4).
+INTERFACE I_CarCommand
+]]></Declaration>
+    <Method Name="M_CancelPark" Id="{9d14c14a-39fb-4844-991a-07dd70807dd4}">
+      <Declaration><![CDATA[// Cancels a pending or running parking move; a running one stops at the next reachable floor.
+METHOD M_CancelPark : BOOL
+]]></Declaration>
+    </Method>
+    <Method Name="M_Park" Id="{f7d3e77e-29f9-4b2c-aad9-f9901de74d07}">
+      <Declaration><![CDATA[// Sends an idle car to a parking floor without opening its doors (PARK-4). FALSE if the car is not idle.
+METHOD M_Park : BOOL
+VAR_INPUT
+	nFloor : INT;
+END_VAR
+]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

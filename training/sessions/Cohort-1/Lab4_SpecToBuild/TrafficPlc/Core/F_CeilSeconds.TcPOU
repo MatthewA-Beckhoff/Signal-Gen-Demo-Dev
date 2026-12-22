@@ -1,0 +1,27 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_CeilSeconds" Id="{2ab9e56c-fd51-4f92-84a5-1ceacac28a6c}" SpecialFunc="None">
+    <Declaration><![CDATA[// Whole seconds rounded up, 0 for anything not positive (ped countdown).
+FUNCTION F_CeilSeconds : INT
+VAR_INPUT
+	fSeconds : LREAL;
+END_VAR
+VAR
+	nWhole : INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF fSeconds <= GVL_Param.fTIME_EPS THEN
+	F_CeilSeconds := 0;
+	RETURN;
+END_IF
+
+nWhole := DINT_TO_INT(TRUNC(fSeconds));
+IF INT_TO_LREAL(nWhole) < fSeconds - GVL_Param.fTIME_EPS THEN
+	nWhole := nWhole + 1;
+END_IF
+F_CeilSeconds := nWhole;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

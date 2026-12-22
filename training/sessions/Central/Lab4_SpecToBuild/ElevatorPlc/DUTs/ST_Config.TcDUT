@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_Config" Id="{57817244-eda3-4070-acfa-c76222a8633c}">
+    <Declaration><![CDATA[// Building configuration for the HTML page (constant at runtime, read once per connection).
+TYPE ST_Config :
+STRUCT
+	nFloors       : INT;
+	nCars         : INT;
+	nLobby        : INT;
+	fFloorHeight  : LREAL;		// m
+	aFloorLabel   : ARRAY[1..GVL_Param.nFLOORS] OF STRING(7);
+	aFloorTheme   : ARRAY[1..GVL_Param.nFLOORS] OF E_FloorTheme;
+	fTimeScaleMin : LREAL;
+	fTimeScaleMax : LREAL;
+	nScenarios    : INT;
+	aScenarioName : ARRAY[1..GVL_Test.nSCENARIOS] OF STRING(31);
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -1,0 +1,57 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Statistics" Id="{fbe57505-b350-485b-ab12-9fcfd0695adb}" SpecialFunc="None">
+    <Declaration><![CDATA[// Hall-call waits, calls served and trips. Measures only, nothing depends on it. Call once per cycle.
+FUNCTION_BLOCK FB_Statistics
+VAR_INPUT
+	abCarServed : ARRAY[1..GVL_Const.nCars] OF BOOL;  // for one cycle: car call answered
+	anCarTrips  : ARRAY[1..GVL_Const.nCars] OF UDINT; // since PLC start
+END_VAR
+VAR_OUTPUT
+	stData      : ST_Statistics;
+END_VAR
+VAR
+	fWaitSum    : LREAL;
+	anTripsBase : ARRAY[1..GVL_Const.nCars] OF UDINT; // trips at the last reset
+	i           : INT;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[FOR i := 1 TO GVL_Const.nCars DO
+	IF abCarServed[i] THEN
+		stData.nCarServed := stData.nCarServed + 1;
+	END_IF
+	stData.anTrips[i] := anCarTrips[i] - anTripsBase[i];
+END_FOR]]></ST>
+    </Implementation>
+    <Method Name="M_HallServed" Id="{eeb653ee-b412-4b9a-a69f-61f9478b99a7}">
+      <Declaration><![CDATA[// A hall call was answered.
+METHOD M_HallServed
+VAR_INPUT
+	fWait : LREAL; // s since the button was pressed
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[stData.nHallServed := stData.nHallServed + 1;
+fWaitSum := fWaitSum + fWait;
+stData.fAverageWait := fWaitSum / stData.nHallServed;
+stData.fLongestWait := MAX(stData.fLongestWait, fWait);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Reset" Id="{2c3e69fa-6701-4811-b39a-1faedd72bb97}">
+      <Declaration><![CDATA[// Starts counting from zero.
+METHOD M_Reset
+VAR
+	n : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[stData.nHallServed := 0;
+stData.nCarServed := 0;
+stData.fAverageWait := 0;
+stData.fLongestWait := 0;
+fWaitSum := 0;
+FOR n := 1 TO GVL_Const.nCars DO
+	anTripsBase[n] := anCarTrips[n];
+END_FOR]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

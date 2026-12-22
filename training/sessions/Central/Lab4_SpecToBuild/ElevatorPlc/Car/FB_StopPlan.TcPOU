@@ -1,0 +1,387 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_StopPlan" Id="{47e5329b-f7fc-4040-961d-0859f59d0c48}" SpecialFunc="None">
+    <Declaration><![CDATA[// Where a car stops (SPEC §5): its car calls plus the hall calls assigned to it, under the directional collective rules.
+// Floors are scanned from nFirst, the first floor the car can still stop at, in the travel direction.
+// Hall calls are never copied: they are asked live from I_HallCalls, so a call can't be in two cars' plans.
+FUNCTION_BLOCK FB_StopPlan
+VAR
+	aCarCall     : ARRAY[1..GVL_Param.nFLOORS] OF BOOL;
+	nCar         : INT;
+	itfHallCalls : I_HallCalls;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="AddCarCall" Id="{89b2d756-e1b2-4bec-bec7-fbaa896dee79}">
+      <Declaration><![CDATA[// Registers a car call.
+METHOD AddCarCall
+VAR_INPUT
+	nFloor : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nFloor >= 1 AND nFloor <= GVL_Param.nFLOORS THEN
+	aCarCall[nFloor] := TRUE;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Announce" Id="{f83c349b-2310-43e6-b93d-73227583ee03}">
+      <Declaration><![CDATA[// Direction a car announces on arrival at nFloor, travelling eTravel (SPEC §5.4). None if nothing is left.
+METHOD Announce : E_Direction
+VAR_INPUT
+	nFloor  : INT;
+	eTravel : E_Direction;	// None for a car that was standing (coincident call)
+END_VAR
+VAR
+	eBack   : E_Direction;
+	n       : INT;
+	nUp     : INT;		// floors to the nearest demand above, 0 = none
+	nDown   : INT;		// floors to the nearest demand below, 0 = none
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF eTravel <> E_Direction.None THEN
+	eBack := F_Opposite(eTravel);
+	IF DemandBeyond(nFloor, eTravel) OR HallCall(nFloor, eTravel) THEN
+		Announce := eTravel;
+	ELSIF DemandBeyond(nFloor, eBack) OR HallCall(nFloor, eBack) THEN
+		Announce := eBack;
+	ELSE
+		Announce := E_Direction.None;
+	END_IF
+	RETURN;
+END_IF
+
+// Standing car: a hall call here decides, otherwise the nearest demand (up on a tie).
+IF HallCall(nFloor, E_Direction.Up) THEN
+	Announce := E_Direction.Up;
+ELSIF HallCall(nFloor, E_Direction.Down) THEN
+	Announce := E_Direction.Down;
+ELSE
+	FOR n := nFloor + 1 TO GVL_Param.nFLOORS DO
+		IF nUp = 0 AND HasDemand(n) THEN
+			nUp := n - nFloor;
+		END_IF
+	END_FOR
+	FOR n := nFloor - 1 TO 1 BY -1 DO
+		IF nDown = 0 AND HasDemand(n) THEN
+			nDown := nFloor - n;
+		END_IF
+	END_FOR
+	IF nUp > 0 AND (nDown = 0 OR nUp <= nDown) THEN
+		Announce := E_Direction.Up;
+	ELSIF nDown > 0 THEN
+		Announce := E_Direction.Down;
+	ELSE
+		Announce := E_Direction.None;
+	END_IF
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="CarCall" Id="{1f9963be-a2b1-43c0-a05e-f140ee8fc546}">
+      <Declaration><![CDATA[// TRUE if a car call is registered for the floor.
+METHOD CarCall : BOOL
+VAR_INPUT
+	nFloor : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nFloor >= 1 AND nFloor <= GVL_Param.nFLOORS THEN
+	CarCall := aCarCall[nFloor];
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="ClearAll" Id="{beed09b5-6aa6-412b-89bc-0086325a4b3c}">
+      <Declaration><![CDATA[// Clears every car call (out of service).
+METHOD ClearAll
+VAR
+	nFloor : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR nFloor := 1 TO GVL_Param.nFLOORS DO
+	aCarCall[nFloor] := FALSE;
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="ClearCarCall" Id="{83deb5ef-d208-43b7-92ae-a80b0f9311b1}">
+      <Declaration><![CDATA[// Clears the car call for a floor (served).
+METHOD ClearCarCall
+VAR_INPUT
+	nFloor : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nFloor >= 1 AND nFloor <= GVL_Param.nFLOORS THEN
+	aCarCall[nFloor] := FALSE;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="ClearHallCall" Id="{3ba47232-154f-422a-bc82-aed82fe7d358}">
+      <Declaration><![CDATA[// Clears the hall call (nFloor, eDir) if it is assigned to this car (served: the car announced that direction).
+METHOD ClearHallCall
+VAR_INPUT
+	nFloor : INT;
+	eDir   : E_Direction;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF HallCall(nFloor, eDir) THEN
+	itfHallCalls.Clear(nFloor, eDir);
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="CommittedStops" Id="{14b8256f-9a65-453a-9284-ae9b60380b99}">
+      <Declaration><![CDATA[// Floors with demand (car call or assigned hall call).
+PROPERTY CommittedStops : INT]]></Declaration>
+      <Get Name="Get" Id="{8fcc21f4-adc1-469d-8157-49abf8e305a1}">
+        <Declaration><![CDATA[VAR
+	n : INT;
+END_VAR
+]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[CommittedStops := 0;
+FOR n := 1 TO GVL_Param.nFLOORS DO
+	IF HasDemand(n) THEN
+		CommittedStops := CommittedStops + 1;
+	END_IF
+END_FOR
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="DemandBeyond" Id="{b5f54d40-ffe6-4719-abaa-3594f78a4e55}">
+      <Declaration><![CDATA[// TRUE if any floor strictly beyond nFloor in eDir has demand.
+METHOD DemandBeyond : BOOL
+VAR_INPUT
+	nFloor : INT;
+	eDir   : E_Direction;
+END_VAR
+VAR
+	nStep  : INT;
+	n      : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nStep := F_FloorStep(eDir);
+IF nStep = 0 THEN
+	RETURN;
+END_IF
+n := nFloor + nStep;
+WHILE n >= 1 AND n <= GVL_Param.nFLOORS DO
+	IF HasDemand(n) THEN
+		DemandBeyond := TRUE;
+		RETURN;
+	END_IF
+	n := n + nStep;
+END_WHILE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Estimate" Id="{cb27bb38-f81c-48b2-9a05-fdb6a5dd3600}">
+      <Declaration><![CDATA[// Estimated s until the car arrives and has opened for the call (nTarget, eTargetDir), walking its sweep:
+// stops ahead, turnaround, stops back, ... Each committed stop on the way adds a full door cycle.
+// Every segment uses the rest-to-rest time, which is slightly pessimistic for a car already moving.
+METHOD Estimate : LREAL
+VAR_INPUT
+	nTarget    : INT;
+	eTargetDir : E_Direction;
+	eDir       : E_Direction;	// sweep direction to start with (Up or Down)
+	nFirst     : INT;			// first floor the car can stop at in eDir
+	fStartPos  : LREAL;			// m
+	fStartCost : LREAL;			// s still committed before the car can leave (remaining door time)
+END_VAR
+VAR CONSTANT
+	nMAX_LEGS     : INT := 3;			// ahead, back, ahead again covers every call
+	fUNREACHABLE  : LREAL := 1.0E6;		// s
+END_VAR
+VAR
+	nLeg   : INT;
+	n      : INT;
+	nTurn  : INT;
+	nStep  : INT;
+	eLeg   : E_Direction;
+	fCost  : LREAL;
+	fPos   : LREAL;
+	bHall  : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[Estimate := fUNREACHABLE;
+fCost := fStartCost;
+fPos := fStartPos;
+eLeg := eDir;
+n := nFirst;
+FOR nLeg := 1 TO nMAX_LEGS DO
+	nStep := F_FloorStep(eLeg);
+	IF nStep = 0 THEN
+		RETURN;
+	END_IF
+	nTurn := Turnaround(n, eLeg, nTarget);
+	IF nTurn <> 0 THEN
+		WHILE n >= 1 AND n <= GVL_Param.nFLOORS DO
+			IF n = nTarget AND (eTargetDir = eLeg OR n = nTurn) THEN
+				Estimate := fCost + TravelTime(ABS(F_FloorPosition(n) - fPos)) + GVL_Param.fDOOR_OPEN_TIME;
+				RETURN;
+			END_IF
+			bHall := HallCall(n, eLeg) OR (n = nTurn AND HallCall(n, F_Opposite(eLeg)));
+			IF CarCall(n) OR bHall THEN
+				fCost := fCost + TravelTime(ABS(F_FloorPosition(n) - fPos)) + GVL_Param.fDOOR_OPEN_TIME + GVL_Param.fDOOR_CLOSE_TIME;
+				IF bHall THEN
+					fCost := fCost + GVL_Param.fDWELL_HALL;
+				ELSE
+					fCost := fCost + GVL_Param.fDWELL_CAR;
+				END_IF
+				fPos := F_FloorPosition(n);
+			END_IF
+			IF n = nTurn THEN
+				EXIT;
+			END_IF
+			n := n + nStep;
+		END_WHILE
+		n := nTurn - nStep;		// the next leg starts one floor back from the turnaround
+	ELSE
+		n := F_NearestFloor(fPos);	// nothing this way: reverse where the car is
+	END_IF
+	eLeg := F_Opposite(eLeg);
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="HallCall" Id="{c2bab3bc-2125-4ea4-baea-6346759a9974}">
+      <Declaration><![CDATA[// TRUE if the hall call (nFloor, eDir) is assigned to this car.
+METHOD HallCall : BOOL
+VAR_INPUT
+	nFloor : INT;
+	eDir   : E_Direction;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF itfHallCalls <> 0 AND nCar <> 0 THEN
+	HallCall := itfHallCalls.AssignedCar(nFloor, eDir) = nCar;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="HasDemand" Id="{62733155-3124-4c80-897f-ce36baa95825}">
+      <Declaration><![CDATA[// TRUE if the floor has a car call or an assigned hall call in either direction.
+METHOD HasDemand : BOOL
+VAR_INPUT
+	nFloor : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[HasDemand := CarCall(nFloor) OR HallCall(nFloor, E_Direction.Up) OR HallCall(nFloor, E_Direction.Down);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="NextStop" Id="{55d55106-4b4e-4fc7-82ab-0d85e69231dc}">
+      <Declaration><![CDATA[// Nearest floor from nFirst on in eDir where the car must stop (SPEC §5.2). 0 if there is none ahead.
+METHOD NextStop : INT
+VAR_INPUT
+	nFirst : INT;
+	eDir   : E_Direction;
+END_VAR
+VAR
+	nTurn  : INT;
+	nStep  : INT;
+	n      : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nTurn := Turnaround(nFirst, eDir, 0);
+IF nTurn = 0 THEN
+	RETURN;
+END_IF
+nStep := F_FloorStep(eDir);
+n := nFirst;
+WHILE n >= 1 AND n <= GVL_Param.nFLOORS DO
+	// Car call, hall call in the travel direction, or an opposite hall call at the turnaround point.
+	IF CarCall(n) OR HallCall(n, eDir) OR (n = nTurn AND HallCall(n, F_Opposite(eDir))) THEN
+		NextStop := n;
+		RETURN;
+	END_IF
+	IF n = nTurn THEN
+		RETURN;
+	END_IF
+	n := n + nStep;
+END_WHILE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="SetHallCalls" Id="{c8f2ed8e-41c0-4289-ae54-352f987a83bd}">
+      <Declaration><![CDATA[// Wires the hall call registry and the car index this plan belongs to.
+METHOD SetHallCalls
+VAR_INPUT
+	nCar         : INT;
+	itfHallCalls : I_HallCalls;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[THIS^.nCar := nCar;
+THIS^.itfHallCalls := itfHallCalls;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="TravelTime" Id="{a4183e10-7d22-40ff-949f-aa8fcdc22bd4}">
+      <Declaration><![CDATA[// Rest-to-rest travel time in s for a distance in m on the trapezoidal profile.
+METHOD TravelTime : LREAL
+VAR_INPUT
+	fDistance : LREAL;
+END_VAR
+VAR
+	fV : LREAL;
+	fA : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fV := GVL_Param.fRATED_SPEED;
+fA := GVL_Param.fACCEL;
+IF fDistance <= GVL_Param.fPOS_EPS THEN
+	TravelTime := 0;
+ELSIF fDistance >= fV * fV / fA THEN
+	TravelTime := fDistance / fV + fV / fA;		// reaches rated speed
+ELSE
+	TravelTime := 2 * SQRT(fDistance / fA);		// triangular profile
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Turnaround" Id="{3dc9f2bf-88a8-42ca-b4da-b29ba16eb10d}">
+      <Declaration><![CDATA[// Turnaround point: the farthest floor from nFirst on in eDir with demand (or nExtra). 0 if none.
+METHOD Turnaround : INT
+VAR_INPUT
+	nFirst : INT;
+	eDir   : E_Direction;
+	nExtra : INT;		// a floor counted as demand in addition (the call being estimated), 0 = none
+END_VAR
+VAR
+	nStep  : INT;
+	n      : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nStep := F_FloorStep(eDir);
+IF nStep = 0 THEN
+	RETURN;
+END_IF
+n := nFirst;
+WHILE n >= 1 AND n <= GVL_Param.nFLOORS DO
+	IF HasDemand(n) OR n = nExtra THEN
+		Turnaround := n;
+	END_IF
+	n := n + nStep;
+END_WHILE
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

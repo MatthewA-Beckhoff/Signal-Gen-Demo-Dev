@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_TankConfig" Id="{9c7a388a-58dc-4c4f-b69b-8f7d43635f60}">
+    <Declaration><![CDATA[// Operating and simulation parameters, written by the UI as a whole struct
+TYPE ST_TankConfig :
+STRUCT
+	fSetpoint			: LREAL;	// %
+	fDeadband			: LREAL;	// %
+	fHighHighLimit		: LREAL;	// %
+	fLowLowLimit		: LREAL;	// %
+	tFlowTimeout		: TIME;
+	fTimeoutMinChange	: LREAL;	// %
+	fInflowRate			: LREAL;	// %/s
+	fOutflowRate		: LREAL;	// %/s
+	fConsumerDraw		: LREAL;	// %/s
+	bFaultInletStuck	: BOOL;
+	bFaultOutletStuck	: BOOL;
+	bFaultSensorFrozen	: BOOL;
+END_STRUCT
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_SelfTestResult" Id="{e8ec5b11-1451-4c41-81db-ab20ef6728fb}">
+    <Declaration><![CDATA[// Result of one self-test scenario: the key interval (expected from the timing in use, measured from the lamps).
+TYPE ST_SelfTestResult :
+STRUCT
+	sName : STRING(40);
+	bRun : BOOL;	// the scenario ran (FALSE = not reached)
+	bPassed : BOOL;
+	fExpected : LREAL;	// key interval, simulated s
+	fMeasured : LREAL;
+	sDetail : STRING(80);	// on a pass: number of checks and worst error; on a fail: the first failed check
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -1,0 +1,37 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_SetTiming" Id="{6d4e0d9e-20af-4d95-a564-146ea50c24be}" SpecialFunc="None">
+    <Declaration><![CDATA[// Sets one timing field by its index (GVL_Param.nT_...); returns FALSE for an unknown index.
+FUNCTION F_SetTiming : BOOL
+VAR_IN_OUT
+	stTiming : ST_TimingParams;
+END_VAR
+VAR_INPUT
+	nIndex : INT;
+	fValue : LREAL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[F_SetTiming := TRUE;
+CASE nIndex OF
+	GVL_Param.nT_MAIN_MIN_GREEN:
+		stTiming.fMainMinGreen := fValue;
+	GVL_Param.nT_SIDE_GREEN:
+		stTiming.fSideGreen := fValue;
+	GVL_Param.nT_LEFT_GREEN:
+		stTiming.fLeftGreen := fValue;
+	GVL_Param.nT_YELLOW:
+		stTiming.fYellow := fValue;
+	GVL_Param.nT_RED_CLEAR:
+		stTiming.fRedClear := fValue;
+	GVL_Param.nT_WALK:
+		stTiming.fWalk := fValue;
+	GVL_Param.nT_FLASH_DONT_WALK:
+		stTiming.fFlashDontWalk := fValue;
+ELSE
+	F_SetTiming := FALSE;
+END_CASE
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

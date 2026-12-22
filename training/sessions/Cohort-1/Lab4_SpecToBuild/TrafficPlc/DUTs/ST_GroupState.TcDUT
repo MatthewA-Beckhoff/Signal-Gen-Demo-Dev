@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_GroupState" Id="{aff751da-e5c1-4a8b-97b7-605d93804922}">
+    <Declaration><![CDATA[TYPE ST_GroupState :
+STRUCT
+	eState : E_GroupState;
+	fElapsed : LREAL;	// simulated s shown so far
+	fDuration : LREAL;	// latched at entry, 0 = untimed
+	bHoldFya : BOOL;	// keep FYA through the opposing clearance until the arrow starts (SPEC 4.5)
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

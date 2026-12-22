@@ -1,0 +1,31 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_Traffic" Id="{c6826ed4-7e72-42da-b348-dc19b465a707}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL
+	// Inputs (HMI / ADS)
+	stCmd : ST_TrafficCommands;
+	aVehButton : ARRAY[1..GVL_Param.nPHASES] OF BOOL;	// pulses: detector calls by phase (2 and 6 are ignored)
+	aPedButton : ARRAY[1..GVL_Param.nPED_BUTTONS] OF BOOL;	// pulses: 1-2 P2, 3-4 P4, 5-6 P6, 7-8 P8
+
+	// Final outputs, after fault injection and the conflict monitor
+	aHead : ARRAY[1..GVL_Param.nPHASES] OF ST_HeadLamps;
+	aPed : ARRAY[1..GVL_Param.nPEDS] OF ST_PedLamps;
+	stStatus : ST_TrafficStatus;
+	stMonitor : ST_MonitorStatus;
+	stTimingEdit : ST_TimingParams;	// HMI edit buffer, checked by FB_TimingManager
+	stTimingStatus : ST_TimingStatus;
+
+	// Event log and statistics (SPEC 10)
+	aLogView : ARRAY[1..GVL_Param.nLOG_SIZE] OF ST_LogEntry;	// newest first
+	nLogCount : UDINT;	// entries ever logged
+	stStats : ST_Statistics;
+	stSimStatus : ST_SimStatus;
+	stSelfTest : ST_SelfTestSummary;	// Phase 8: progress and results for the Self-test page
+END_VAR
+VAR_GLOBAL PERSISTENT
+	stTiming : ST_TimingParams := GVL_Param.stTIMING_DEFAULT;	// in use; intervals latch it at their start
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>

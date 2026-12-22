@@ -1,0 +1,30 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_RejectText" Id="{8f26b568-757c-41c7-a700-815fd5351a6a}" SpecialFunc="None">
+    <Declaration><![CDATA[// Plain-English reason for a reject code.
+FUNCTION F_RejectText : STRING(80)
+VAR_INPUT
+	eCode : E_RejectCode;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[CASE eCode OF
+	E_RejectCode.None:                  F_RejectText := '';
+	E_RejectCode.TankIndex:             F_RejectText := 'Tank number out of range';
+	E_RejectCode.ModeInvalid:           F_RejectText := 'Mode must be 0 (Off), 1 (Manual) or 2 (Auto)';
+	E_RejectCode.ManualValveRange:      F_RejectText := 'Manual valve must be 0-100 %';
+	E_RejectCode.DemandRange:           F_RejectText := 'Demand must be 0-100 %';
+	E_RejectCode.LimitOrder:            F_RejectText := 'Limits must satisfy 0 <= LL < L < H < HH <= 100';
+	E_RejectCode.SetpointOutsideLimits: F_RejectText := 'Setpoint must be above LL and below HH';
+	E_RejectCode.HysteresisNotPositive: F_RejectText := 'Hysteresis must be greater than 0';
+	E_RejectCode.HysteresisTooLarge:    F_RejectText := 'Hysteresis must be smaller than the gap between adjacent limits';
+	E_RejectCode.KpNegative:            F_RejectText := 'Kp must be 0 or greater';
+	E_RejectCode.TnNotPositive:         F_RejectText := 'Tn must be greater than 0 s';
+	E_RejectCode.TvNegative:            F_RejectText := 'Tv must be 0 s or greater';
+	E_RejectCode.DevBandNotPositive:    F_RejectText := 'Deviation band must be greater than 0';
+	E_RejectCode.DevDelayNegative:      F_RejectText := 'Deviation delay must be 0 s or greater';
+ELSE
+	F_RejectText := 'Unknown reject code';
+END_CASE]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

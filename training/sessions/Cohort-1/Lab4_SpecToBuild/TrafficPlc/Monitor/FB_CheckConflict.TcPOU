@@ -1,0 +1,225 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_CheckConflict" Id="{c12f4e0f-a264-434e-b9d7-b3cea802da6c}" SpecialFunc="None">
+    <Declaration><![CDATA[// Conflict check (SPEC 7.2) with its own permissive table: built from the barrier side of each signal and
+// the pairs that conflict within a side. Nothing comes from the controller.
+// Signals 1..8: through green or clearance yellow, or protected left green arrow / clearance yellow arrow;
+// 9..12: permissive left 1, 3, 5, 7 (FYA, or the yellow arrow while its opposing through is yellow);
+// 13..16: crosswalk P2, P4, P6, P8 (WALK, or flashing DON'T WALK recognised by its blinking).
+// All holds end on evidence (another lamp lit), so they never outlast a clearance at any speed factor.
+// A yellow counts only if it follows a green or FYA: the flashing yellow of the flash pattern doesn't.
+FUNCTION_BLOCK FB_CheckConflict IMPLEMENTS I_MonitorCheck
+VAR CONSTANT
+	nSIGNALS : INT := 16;
+	nFIRST_PED : INT := 13;
+	aSIDE_NS : ARRAY[1..nSIGNALS] OF BOOL := [
+		TRUE, TRUE, FALSE, FALSE, TRUE, TRUE, FALSE, FALSE,
+		TRUE, FALSE, TRUE, FALSE,
+		TRUE, FALSE, TRUE, FALSE];
+	aPERMISSIVE_SIGNAL : ARRAY[1..GVL_Param.nPHASES] OF INT := [9, 0, 10, 0, 11, 0, 12, 0];	// per left head
+	aOPPOSING : ARRAY[1..GVL_Param.nPHASES] OF INT := [2, 0, 4, 0, 6, 0, 8, 0];	// through each left yields to
+	aPED_PARALLEL : ARRAY[1..GVL_Param.nPEDS] OF INT := [2, 4, 6, 8];	// through parallel to P2, P4, P6, P8
+	nFORBIDDEN : INT := 8;
+	// Within a side, a protected left conflicts with its opposing through and with the crosswalk it turns across
+	aFORBIDDEN_A : ARRAY[1..nFORBIDDEN] OF INT := [1, 1, 5, 5, 3, 3, 7, 7];
+	aFORBIDDEN_B : ARRAY[1..nFORBIDDEN] OF INT := [2, 13, 6, 15, 4, 14, 8, 16];
+	aSIGNAL_NAME : ARRAY[1..nSIGNALS] OF STRING(8) := [
+		'G1', 'G2', 'G3', 'G4', 'G5', 'G6', 'G7', 'G8',
+		'G1-FYA', 'G3-FYA', 'G5-FYA', 'G7-FYA',
+		'P2', 'P4', 'P6', 'P8'];
+	nPED_WALK_WEIGHT : INT := 2;	// ped lamp pattern = 2 * WALK + DON'T WALK
+END_VAR
+VAR
+	aPermitted : ARRAY[1..nSIGNALS, 1..nSIGNALS] OF BOOL;
+	bInitDone : BOOL;
+	aActive : ARRAY[1..nSIGNALS] OF BOOL;
+	aFyaAge : ARRAY[1..GVL_Param.nPHASES] OF LREAL;	// real s the head has been dark since its FYA lamp was lit
+	aLastGo : ARRAY[1..GVL_Param.nPHASES] OF BOOL;	// last lit lamp was green or FYA
+	aWasYellow : ARRAY[1..GVL_Param.nPHASES] OF BOOL;
+	aYellowAfterGo : ARRAY[1..GVL_Param.nPHASES] OF BOOL;	// the current yellow followed a green or FYA
+	aPedPattern : ARRAY[1..GVL_Param.nPEDS] OF INT;
+	aPedPatternAge : ARRAY[1..GVL_Param.nPEDS] OF LREAL;	// real s since the ped lamps last changed
+	sDetail : STRING(80);
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Check" Id="{02c34087-df57-4a96-a919-71ba73a2538c}">
+      <Declaration><![CDATA[// Evaluates this cycle's lamps; TRUE = no conflicting pair is active.
+METHOD Check : BOOL
+VAR_IN_OUT CONSTANT
+	stIn : ST_MonitorInputs;
+END_VAR
+VAR
+	i : INT;
+	j : INT;
+	nOpposing : INT;
+	nPattern : INT;
+	bGreen : BOOL;
+	bYellow : BOOL;
+	bFya : BOOL;
+	bClearanceYellow : BOOL;
+	bOpposingYellow : BOOL;
+	bAnyWalk : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT bInitDone THEN
+	M_BuildTable();
+	Reset();
+	bInitDone := TRUE;
+END_IF
+
+FOR i := 1 TO GVL_Param.nPHASES DO
+	bGreen := stIn.stImage.aHead[i].bGreen;
+	bYellow := stIn.stImage.aHead[i].bYellow;
+	bFya := stIn.stImage.aHead[i].bFlashYellowArrow;
+
+	IF bYellow AND NOT aWasYellow[i] THEN
+		aYellowAfterGo[i] := aLastGo[i];
+	END_IF
+	aWasYellow[i] := bYellow;
+
+	// FYA hold: only across the dark half of the blink; any other lamp ends it
+	IF bFya THEN
+		aFyaAge[i] := 0.0;
+	ELSIF bGreen OR bYellow OR stIn.stImage.aHead[i].bRed THEN
+		aFyaAge[i] := GVL_Param.fNEVER_AGE;
+	ELSE
+		aFyaAge[i] := aFyaAge[i] + stIn.fRealDt;
+	END_IF
+	IF bGreen OR bFya OR bYellow OR stIn.stImage.aHead[i].bRed THEN
+		aLastGo[i] := bGreen OR bFya;
+	END_IF
+END_FOR
+
+FOR i := 1 TO GVL_Param.nPHASES DO
+	bClearanceYellow := stIn.stImage.aHead[i].bYellow AND aYellowAfterGo[i];
+	IF GVL_Param.aIS_LEFT[i] THEN
+		nOpposing := aOPPOSING[i];
+		bOpposingYellow := stIn.stImage.aHead[nOpposing].bYellow AND aYellowAfterGo[nOpposing];
+		// A yellow arrow together with the opposing clearance yellow is the permissive clearance (SPEC 4.5)
+		aActive[i] := stIn.stImage.aHead[i].bGreen OR (bClearanceYellow AND NOT bOpposingYellow);
+		aActive[aPERMISSIVE_SIGNAL[i]] := aFyaAge[i] < GVL_Param.fBLINK_HOLD OR (bClearanceYellow AND bOpposingYellow);
+	ELSE
+		aActive[i] := stIn.stImage.aHead[i].bGreen OR bClearanceYellow;
+	END_IF
+END_FOR
+
+FOR i := 1 TO GVL_Param.nPEDS DO
+	nPattern := nPED_WALK_WEIGHT * BOOL_TO_INT(stIn.stImage.aPed[i].bWalk) + BOOL_TO_INT(stIn.stImage.aPed[i].bDontWalk);
+	IF nPattern <> aPedPattern[i] THEN
+		aPedPattern[i] := nPattern;
+		aPedPatternAge[i] := 0.0;
+	ELSE
+		aPedPatternAge[i] := aPedPatternAge[i] + stIn.fRealDt;
+	END_IF
+	// Flashing DON'T WALK = lamps changing within a blink half. A lit DON'T WALK is steady as soon as the
+	// parallel through has left green, because flashing DON'T WALK must end before its yellow (SPEC 4.7).
+	aActive[nFIRST_PED + i - 1] := stIn.stImage.aPed[i].bWalk
+		OR (aPedPatternAge[i] < GVL_Param.fBLINK_HOLD
+			AND NOT (stIn.stImage.aPed[i].bDontWalk AND NOT stIn.stImage.aHead[aPED_PARALLEL[i]].bGreen));
+END_FOR
+
+// The flash pattern gives no right of way (SPEC 6.1): with no WALK lit, nothing in it can conflict. This also
+// covers the cycles right after an abrupt drop into flash, when a flashing yellow still follows a green.
+bAnyWalk := FALSE;
+FOR i := 1 TO GVL_Param.nPEDS DO
+	bAnyWalk := bAnyWalk OR stIn.stImage.aPed[i].bWalk;
+END_FOR
+IF NOT bAnyWalk AND F_IsFlashPattern(stImage := stIn.stImage) THEN
+	Check := TRUE;
+	RETURN;
+END_IF
+
+FOR i := 1 TO nSIGNALS - 1 DO
+	IF aActive[i] THEN
+		FOR j := i + 1 TO nSIGNALS DO
+			IF aActive[j] AND NOT aPermitted[i, j] THEN
+				sDetail := CONCAT(CONCAT(aSIGNAL_NAME[j], ' with '), aSIGNAL_NAME[i]);
+				Check := FALSE;
+				RETURN;
+			END_IF
+		END_FOR
+	END_IF
+END_FOR
+Check := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="Detail" Id="{0a00acf0-0b33-482e-908e-33805c4a2a41}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Detail : STRING(80)]]></Declaration>
+      <Get Name="Get" Id="{3c5267f8-2d16-4c10-abf1-8ea206303360}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Detail := sDetail;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="M_BuildTable" Id="{b2baa75e-7b5e-4dc9-8627-7cef84d29b98}">
+      <Declaration><![CDATA[// Permissive table: different sides conflict (pedestrians never conflict with each other),
+// within a side everything is permitted except the aFORBIDDEN pairs.
+METHOD PRIVATE M_BuildTable
+VAR
+	a : INT;
+	b : INT;
+	k : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR a := 1 TO nSIGNALS DO
+	FOR b := 1 TO nSIGNALS DO
+		IF aSIDE_NS[a] = aSIDE_NS[b] THEN
+			aPermitted[a, b] := TRUE;
+		ELSE
+			aPermitted[a, b] := a >= nFIRST_PED AND b >= nFIRST_PED;
+		END_IF
+	END_FOR
+END_FOR
+FOR k := 1 TO nFORBIDDEN DO
+	aPermitted[aFORBIDDEN_A[k], aFORBIDDEN_B[k]] := FALSE;
+	aPermitted[aFORBIDDEN_B[k], aFORBIDDEN_A[k]] := FALSE;
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="Name" Id="{b3c69b50-49bb-4fe3-b08e-2fba595b54ad}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Name : STRING(20)]]></Declaration>
+      <Get Name="Get" Id="{60d0cf7e-1d02-4f5d-be5f-c4f8450a0756}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Name := 'Conflict';
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Reset" Id="{34538c2b-1767-4a4d-bee9-1e7161847446}">
+      <Declaration><![CDATA[// Forgets the lamp history after a monitor reset.
+METHOD Reset
+VAR
+	i : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR i := 1 TO GVL_Param.nPHASES DO
+	aFyaAge[i] := GVL_Param.fNEVER_AGE;
+	aLastGo[i] := FALSE;
+	aWasYellow[i] := FALSE;
+	aYellowAfterGo[i] := FALSE;
+END_FOR
+FOR i := 1 TO GVL_Param.nPEDS DO
+	aPedPattern[i] := 0;
+	aPedPatternAge[i] := GVL_Param.fNEVER_AGE;
+END_FOR
+sDetail := '';
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_MonitorStatus" Id="{6bcc72f6-a2b8-4901-831d-5f35c4e727e1}">
+    <Declaration><![CDATA[TYPE ST_MonitorStatus :
+STRUCT
+	aCheckOk : ARRAY[1..GVL_Param.nMONITOR_CHECKS] OF BOOL;	// current result of each check
+	aCheckName : ARRAY[1..GVL_Param.nMONITOR_CHECKS] OF STRING(20);
+	bTripped : BOOL;
+	nTripCheck : INT;	// 1..4, 0 = none
+	sCheck : STRING(20);
+	sDetail : STRING(80);
+	fTripSimTime : LREAL;
+	fTripRealTime : LREAL;
+	bResetRefused : BOOL;	// last reset request was refused
+	nTripCount : UDINT;
+	bInjectionActive : BOOL;
+	bShortYellowArmed : BOOL;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

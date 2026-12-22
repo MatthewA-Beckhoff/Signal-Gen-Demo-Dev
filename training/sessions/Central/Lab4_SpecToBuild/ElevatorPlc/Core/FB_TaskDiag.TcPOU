@@ -1,0 +1,37 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_TaskDiag" Id="{2b37e6f9-6255-4f17-809d-bc61d5e9f4b8}" SpecialFunc="None">
+    <Declaration><![CDATA[// Measures the PLC task's execution time and counts cycle time exceeds.
+FUNCTION_BLOCK FB_TaskDiag
+VAR_INPUT
+	bReset   : BOOL;		// clears maximum and exceed count
+END_VAR
+VAR_OUTPUT
+	stStatus : ST_TaskStatus;
+END_VAR
+VAR CONSTANT
+	fTICK_TO_US : LREAL := 0.1;		// _TaskInfo time unit is 100 ns
+END_VAR
+VAR
+	nTaskIdx : DINT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF bReset THEN
+	stStatus.fExecTimeMaxUs := 0;
+	stStatus.nExceedCount := 0;
+END_IF
+
+nTaskIdx := GETCURTASKINDEXEX();
+IF nTaskIdx > 0 THEN
+	stStatus.fCycleTimeUs := UDINT_TO_LREAL(_TaskInfo[nTaskIdx].CycleTime) * fTICK_TO_US;
+	stStatus.fExecTimeUs := UDINT_TO_LREAL(_TaskInfo[nTaskIdx].LastExecTime) * fTICK_TO_US;
+	stStatus.fExecTimeMaxUs := MAX(stStatus.fExecTimeMaxUs, stStatus.fExecTimeUs);
+	IF _TaskInfo[nTaskIdx].CycleTimeExceeded THEN
+		stStatus.nExceedCount := stStatus.nExceedCount + 1;
+	END_IF
+END_IF
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

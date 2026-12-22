@@ -1,0 +1,151 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_TankManager" Id="{96b93708-af5b-4e2a-b29a-b3099c62572c}" SpecialFunc="None">
+    <Declaration><![CDATA[// Owns all tanks and their components, wires them, handles requests and publishes the status.
+FUNCTION_BLOCK FB_TankManager
+VAR
+	aTanks     : ARRAY[1..GVL_Param.nTankCount] OF FB_Tank;
+	aSensors   : ARRAY[1..GVL_Param.nTankCount] OF FB_SimLevelSensor;
+	aValves    : ARRAY[1..GVL_Param.nTankCount] OF FB_SimValve;
+	aProcesses : ARRAY[1..GVL_Param.nTankCount] OF FB_SimTankModel;
+	aPids      : ARRAY[1..GVL_Param.nTankCount] OF FB_Pid;
+	aAlarmHH   : ARRAY[1..GVL_Param.nTankCount] OF FB_LevelAlarm;
+	aAlarmH    : ARRAY[1..GVL_Param.nTankCount] OF FB_LevelAlarm;
+	aAlarmL    : ARRAY[1..GVL_Param.nTankCount] OF FB_LevelAlarm;
+	aAlarmLL   : ARRAY[1..GVL_Param.nTankCount] OF FB_LevelAlarm;
+	aAlarmDev  : ARRAY[1..GVL_Param.nTankCount] OF FB_DeviationAlarm;
+	aAlarmSens : ARRAY[1..GVL_Param.nTankCount] OF FB_SensorFaultAlarm;
+	fbPersist  : FB_PersistWriter;
+	stDefaults : ST_TankSettings;   // never written: holds the GVL_Param defaults
+
+	nTaskIdx        : DINT;
+	fDt             : LREAL;   // s
+	nTank           : INT;
+	nCycleCount     : UDINT;
+	nLastCycleCount : UDINT;
+	bHaveLastCycle  : BOOL;
+	bStartup        : BOOL;
+END_VAR
+VAR CONSTANT
+	nCYCLES_PER_CALL : UDINT := 1;   // CycleCount step between two consecutive PLC cycles
+	nACK_ALL         : WORD := 16#FFFF;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[nTaskIdx := GETCURTASKINDEXEX();
+fDt := UDINT_TO_LREAL(TwinCAT_SystemInfoVarList._TaskInfo[nTaskIdx].CycleTime) * GVL_Param.fTASK_TICK_S;
+
+// Startup (PLAN D6, as decided): FirstCycle covers download, reset and TwinCAT restart. A PLC Stop->Start
+// does not set FirstCycle, but the system task keeps counting while the PLC is stopped, so CycleCount jumps.
+nCycleCount := TwinCAT_SystemInfoVarList._TaskInfo[nTaskIdx].CycleCount;
+bStartup := TwinCAT_SystemInfoVarList._TaskInfo[nTaskIdx].FirstCycle
+            OR (bHaveLastCycle AND nCycleCount - nLastCycleCount > nCYCLES_PER_CALL);
+nLastCycleCount := nCycleCount;
+bHaveLastCycle := TRUE;
+
+// References are wired every cycle so they stay valid after an online change.
+M_Wire();
+IF bStartup THEN
+	M_Init();
+END_IF
+
+FOR nTank := 1 TO GVL_Param.nTankCount DO
+	IF GVL_Sim.aSimCmd[nTank].bSetLevel THEN
+		aProcesses[nTank].SetLevel(GVL_Sim.aSimCmd[nTank].fLevel);
+		GVL_Sim.aSimCmd[nTank].bSetLevel := FALSE;
+	END_IF
+
+	IF GVL_Tank.aOpReq[nTank].bApply THEN
+		aTanks[nTank].RequestOperation(GVL_Tank.aOpReq[nTank]);
+		GVL_Tank.aOpReq[nTank].bApply := FALSE;
+	END_IF
+
+	IF GVL_Tank.aSetReq[nTank].bApply THEN
+		IF aTanks[nTank].RequestSettings(GVL_Tank.aSetReq[nTank].stSettings) = E_RejectCode.None THEN
+			fbPersist.Trigger();
+		END_IF
+		GVL_Tank.aSetReq[nTank].bApply := FALSE;
+	END_IF
+
+	IF GVL_Tank.aAckReq[nTank].nAlarmMask <> 0 THEN
+		aTanks[nTank].Acknowledge(GVL_Tank.aAckReq[nTank].nAlarmMask);
+		GVL_Tank.aAckReq[nTank].nAlarmMask := 0;
+	END_IF
+	IF GVL_Tank.bAckAll THEN
+		aTanks[nTank].Acknowledge(nACK_ALL);
+	END_IF
+
+	aSensors[nTank].FaultInject := aTanks[nTank].FaultInject;
+	aTanks[nTank].Execute(fDt);
+	GVL_Tank.aStatus[nTank] := aTanks[nTank].Status;
+END_FOR
+
+fbPersist();
+GVL_Tank.bAckAll := FALSE;
+GVL_Tank.nTankCount := GVL_Param.nTankCount;]]></ST>
+    </Implementation>
+    <Method Name="M_Init" Id="{f8919cae-9f83-4d53-98b0-b452e321edfb}">
+      <Declaration><![CDATA[// First cycle after a PLC start: repair persistent settings, seed the sensors, apply startup values, count the start (PLAN D4, D6).
+METHOD PRIVATE M_Init
+VAR
+	i : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[GVL_Tank.nSettingsDefaulted := 0;
+FOR i := 1 TO GVL_Param.nTankCount DO
+	IF GVL_Persist.aSettings[i].nSignature <> GVL_Param.nSETTINGS_SIGNATURE
+	   OR F_ValidateSettings(GVL_Persist.aSettings[i]) <> E_RejectCode.None THEN
+		GVL_Persist.aSettings[i] := stDefaults;
+		GVL_Persist.aSettings[i].nSignature := GVL_Param.nSETTINGS_SIGNATURE;
+		GVL_Tank.nSettingsDefaulted := GVL_Tank.nSettingsDefaulted + 1;
+	END_IF
+END_FOR
+IF GVL_Tank.nSettingsDefaulted > 0 THEN
+	fbPersist.Trigger();
+END_IF
+
+FOR i := 1 TO GVL_Param.nTankCount DO
+	aSensors[i].Seed := GVL_Param.nNOISE_SEED + INT_TO_UDINT(i);
+	aValves[i].Close();
+	aTanks[i].ColdStart();
+	aAlarmHH[i].Init(i);
+	aAlarmH[i].Init(i);
+	aAlarmL[i].Init(i);
+	aAlarmLL[i].Init(i);
+	aAlarmDev[i].Init(i);
+	aAlarmSens[i].Init(i);
+END_FOR
+GVL_Tank.nStartCount := GVL_Tank.nStartCount + 1;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Wire" Id="{a2a4f1b7-b85d-4524-af28-f9fe6ace3b4b}">
+      <Declaration><![CDATA[// Inject the component instances into each tank through their interfaces.
+METHOD PRIVATE M_Wire
+VAR
+	i : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR i := 1 TO GVL_Param.nTankCount DO
+	aSensors[i].Process := aProcesses[i];
+	aTanks[i].Number := i;
+	aTanks[i].Sensor := aSensors[i];
+	aTanks[i].Valve := aValves[i];
+	aTanks[i].Process := aProcesses[i];
+	aTanks[i].Controller := aPids[i];
+
+	aAlarmHH[i].Configure(E_AlarmKind.HH);
+	aAlarmH[i].Configure(E_AlarmKind.H);
+	aAlarmL[i].Configure(E_AlarmKind.L);
+	aAlarmLL[i].Configure(E_AlarmKind.LL);
+	aAlarmDev[i].Configure(E_AlarmKind.Deviation);
+	aAlarmSens[i].Configure(E_AlarmKind.SensorFault);
+	aTanks[i].SetAlarm(E_AlarmKind.HH, aAlarmHH[i]);
+	aTanks[i].SetAlarm(E_AlarmKind.H, aAlarmH[i]);
+	aTanks[i].SetAlarm(E_AlarmKind.L, aAlarmL[i]);
+	aTanks[i].SetAlarm(E_AlarmKind.LL, aAlarmLL[i]);
+	aTanks[i].SetAlarm(E_AlarmKind.Deviation, aAlarmDev[i]);
+	aTanks[i].SetAlarm(E_AlarmKind.SensorFault, aAlarmSens[i]);
+END_FOR]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

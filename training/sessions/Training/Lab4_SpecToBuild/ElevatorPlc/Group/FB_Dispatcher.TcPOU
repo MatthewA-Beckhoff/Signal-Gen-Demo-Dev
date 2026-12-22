@@ -1,0 +1,98 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Dispatcher" Id="{3b68905d-b78e-4a08-ba84-8938cb4b61b4}" SpecialFunc="None">
+    <Declaration><![CDATA[// Assigns every registered hall call to the eligible car with the lowest cost (DSP-1), re-evaluated every
+// tDispatchInterval with hysteresis and deceleration lock (DSP-4); no eligible car leaves the call unassigned (DSP-5).
+// Sees cars only through I_CarStatus (ARC-4).
+FUNCTION_BLOCK FB_Dispatcher
+VAR_INPUT
+	fDt         : LREAL;                                          // s
+	aStatus     : ARRAY[1..GVL_Const.NUM_CARS] OF I_CarStatus;    // wired once by MAIN
+	itfStrategy : I_DispatchStrategy;
+END_VAR
+VAR_IN_OUT
+	fbRegistry  : FB_CallRegistry;
+	stDiag      : ST_Diagnostics;
+END_VAR
+VAR
+	fTimer      : LREAL;                                          // s since the last evaluation
+	aView       : ARRAY[1..GVL_Const.NUM_CARS] OF ST_CarView;
+	aEligible   : ARRAY[1..GVL_Const.NUM_CARS] OF BOOL;
+	aCost       : ARRAY[1..GVL_Const.NUM_CARS] OF LREAL;          // s
+	nFloor      : INT;
+	nCar        : INT;
+	nBest       : INT;
+	nCurrent    : INT;
+	nStops      : INT;
+	fDistance   : LREAL;
+	bReverse    : BOOL;
+	eDir        : E_Direction;
+	nDirIndex   : INT;                                            // 1 = Up, 2 = Down
+	stCall      : ST_HallCall;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[fTimer := fTimer + fDt;
+IF fTimer < F_TimeToSeconds(GVL_Param.stParam.tDispatchInterval) - GVL_Const.POSITION_EPSILON OR itfStrategy = 0 THEN
+	RETURN;
+END_IF
+fTimer := 0;
+
+// Eligibility (DSP-3): not full load, not overloaded, not in express service
+FOR nCar := 1 TO GVL_Const.NUM_CARS DO
+	aEligible[nCar] := FALSE;
+	IF aStatus[nCar] <> 0 THEN
+		aView[nCar] := aStatus[nCar].M_View();
+		aEligible[nCar] := NOT aView[nCar].bFullLoad AND NOT aView[nCar].bOverload AND NOT aView[nCar].bExpress;
+	END_IF
+END_FOR
+
+FOR nFloor := GVL_Const.LOBBY_FLOOR TO GVL_Param.nFloorsApplied DO
+	FOR nDirIndex := 1 TO 2 DO
+		IF nDirIndex = 1 THEN
+			eDir := E_Direction.Up;
+			stCall := fbRegistry.aHall[nFloor].stUp;
+		ELSE
+			eDir := E_Direction.Down;
+			stCall := fbRegistry.aHall[nFloor].stDown;
+		END_IF
+		IF stCall.bLamp AND stCall.bAuthorised AND stCall.nAssignedCar <> GVL_Const.NO_CAR THEN
+			;    // an express-down assignment is kept until the pickup (PH-5)
+		ELSIF stCall.bLamp THEN
+			nBest := GVL_Const.NO_CAR;
+			FOR nCar := 1 TO GVL_Const.NUM_CARS DO
+				// an authorised penthouse call needs a car with no car calls, which then travels empty (PH-5)
+				IF aEligible[nCar] AND NOT (stCall.bAuthorised AND aView[nCar].bHasCarCalls) THEN
+					aStatus[nCar].M_RouteTo(nFloor := nFloor, eDir := eDir, nStops => nStops, fDistance => fDistance, bReverse => bReverse);
+					aCost[nCar] := itfStrategy.M_Cost(stCar := aView[nCar], nStops := nStops, fRouteDistance := fDistance,
+						bReverse := bReverse, nPriority := stCall.nPriority);
+					IF nBest = GVL_Const.NO_CAR THEN
+						nBest := nCar;
+					ELSIF aCost[nCar] < aCost[nBest] THEN
+						nBest := nCar;
+					END_IF
+				END_IF
+			END_FOR
+			// DSP-4: keep the current car unless another is better by the hysteresis, and never once it brakes for the call
+			nCurrent := stCall.nAssignedCar;
+			IF nCurrent >= 1 AND nCurrent <= GVL_Const.NUM_CARS AND nBest <> nCurrent THEN
+				IF aEligible[nCurrent] THEN
+					IF aView[nCurrent].nCommittedStop = nFloor
+						OR aCost[nCurrent] - aCost[nBest] < F_TimeToSeconds(GVL_Param.stParam.tReassignHysteresis)
+					THEN
+						nBest := nCurrent;
+					END_IF
+				END_IF
+			END_IF
+			IF fbRegistry.M_Assign(nFloor := nFloor, eDir := eDir, nCar := nBest)
+				AND nCurrent <> GVL_Const.NO_CAR AND nBest <> GVL_Const.NO_CAR
+			THEN
+				stDiag.nAssignmentChanges := stDiag.nAssignmentChanges + 1;
+			END_IF
+		END_IF
+	END_FOR
+END_FOR
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

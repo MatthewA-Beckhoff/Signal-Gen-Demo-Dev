@@ -1,0 +1,758 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_TrafficController" Id="{4ab41dcf-169e-4e58-a4bb-0bcc2cd62397}" SpecialFunc="None">
+    <Declaration><![CDATA[// Signal sequencer: modes, stages, group timing and displays (SPEC 4 and 6).
+// It knows nothing about the conflict monitor's permissive table.
+FUNCTION_BLOCK FB_TrafficController
+VAR_INPUT
+	fSimDt : LREAL;	// simulated seconds this cycle adds
+	stTiming : ST_TimingParams;	// in use; each interval latches its value at its start
+	bMonitorTripped : BOOL;	// the conflict monitor has latched a fault
+	bMonitorResetAccepted : BOOL;	// one cycle: the monitor fault was reset
+	bFlashRequest : BOOL;	// manual flash switch (SPEC 6.3)
+	aVehCall : ARRAY[1..GVL_Param.nPHASES] OF BOOL;	// latched calls from FB_CallManager
+	aPedCall : ARRAY[1..GVL_Param.nPEDS] OF BOOL;
+END_VAR
+VAR_OUTPUT
+	aIndication : ARRAY[1..GVL_Param.nPHASES] OF E_Indication;
+	aPedIndication : ARRAY[1..GVL_Param.nPEDS] OF E_PedIndication;
+	aPedCountdown : ARRAY[1..GVL_Param.nPEDS] OF INT;
+	aRemaining : ARRAY[1..GVL_Param.nPHASES] OF LREAL;
+	aPedRemaining : ARRAY[1..GVL_Param.nPEDS] OF LREAL;
+	eMode : E_ControllerMode := E_ControllerMode.Startup;
+	eStage : E_Stage := E_Stage.None;
+	fModeRemaining : LREAL;
+	nHeartbeat : UDINT;
+	aVehServe : ARRAY[1..GVL_Param.nPHASES] OF BOOL;	// one cycle: green or green arrow started
+	aPedServe : ARRAY[1..GVL_Param.nPEDS] OF BOOL;	// one cycle: WALK started
+	aVehGreen : ARRAY[1..GVL_Param.nPHASES] OF BOOL;	// through green or protected arrow
+	aVehFya : ARRAY[1..GVL_Param.nPHASES] OF BOOL;	// left shows FYA
+	aPedWalk : ARRAY[1..GVL_Param.nPEDS] OF BOOL;
+	aIntervalStarted : ARRAY[1..GVL_Param.nTIMING_PARAMS] OF BOOL;	// one cycle: an interval of that timing type started
+END_VAR
+VAR
+	aGroup : ARRAY[1..GVL_Param.nPHASES] OF ST_GroupState;
+	aPedState : ARRAY[1..GVL_Param.nPEDS] OF ST_PedState;
+	eNextStage : E_Stage := E_Stage.None;	// target of the running transition
+	bTransition : BOOL;
+	bStartupFlash : BOOL := TRUE;
+	fModeElapsed : LREAL;
+	fModeDuration : LREAL := GVL_Param.fSTARTUP_FLASH;
+	fStageElapsed : LREAL;
+	fStageDuration : LREAL;
+	bStageStartedNow : BOOL;	// a stage's greens started in this cycle
+	aPedHeld : ARRAY[1..GVL_Param.nPEDS] OF BOOL;	// call made during its own flashing DON'T WALK
+	bFlashClearanceStarted : BOOL;	// flash entry: the final yellow and red clearance are running
+	bSkipFlash : BOOL;	// flash switch went off during the entry
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Each timer is compared first and advanced after the display, so an interval of
+// duration d is shown for exactly d / dt cycles.
+nHeartbeat := nHeartbeat + 1;
+M_ClearPulses();
+
+IF bMonitorTripped AND eMode <> E_ControllerMode.Fault THEN
+	M_EnterFault();
+ELSIF eMode = E_ControllerMode.Fault AND bMonitorResetAccepted THEN
+	IF bFlashRequest THEN
+		M_EnterFlash();	// SPEC 7.3: straight to manual flash
+	ELSE
+		M_StartStartup();
+	END_IF
+END_IF
+
+IF eMode = E_ControllerMode.Startup THEN
+	M_RunStartup();
+END_IF
+IF eMode = E_ControllerMode.FlashExit THEN
+	M_RunFlashExit();
+END_IF
+IF eMode = E_ControllerMode.Normal AND bFlashRequest THEN
+	M_StartFlashEntry();
+END_IF
+IF eMode = E_ControllerMode.Normal THEN
+	M_RunNormal();
+END_IF
+IF eMode = E_ControllerMode.FlashEntry THEN
+	M_RunFlashEntry();
+END_IF
+IF eMode = E_ControllerMode.Flash AND NOT bFlashRequest THEN
+	M_StartFlashExit();
+END_IF
+
+M_UpdateDisplay();
+M_AdvanceTimers();
+]]></ST>
+    </Implementation>
+    <Method Name="M_AdvanceTimers" Id="{92390943-bd7a-4066-ae89-dd4debff3a8c}">
+      <Declaration><![CDATA[// Adds this cycle's simulated time to every running timer, after the display was set.
+METHOD PRIVATE M_AdvanceTimers
+VAR
+	i : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fModeElapsed := fModeElapsed + fSimDt;
+fStageElapsed := fStageElapsed + fSimDt;
+FOR i := 1 TO GVL_Param.nPHASES DO
+	aGroup[i].fElapsed := aGroup[i].fElapsed + fSimDt;
+END_FOR
+FOR i := 1 TO GVL_Param.nPEDS DO
+	aPedState[i].fElapsed := aPedState[i].fElapsed + fSimDt;
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_AllPedsIdle" Id="{3fa06ad9-d540-47b7-ae9f-d7fe87821a05}">
+      <Declaration><![CDATA[// TRUE when no crosswalk is in WALK or flashing DON'T WALK.
+METHOD PRIVATE M_AllPedsIdle : BOOL
+VAR
+	i : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR i := 1 TO GVL_Param.nPEDS DO
+	IF aPedState[i].eState <> E_PedState.Idle THEN
+		M_AllPedsIdle := FALSE;
+		RETURN;
+	END_IF
+END_FOR
+M_AllPedsIdle := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ClearPulses" Id="{7dd296a7-a75d-4cd2-87a9-86b3fd0fef62}">
+      <Declaration><![CDATA[// Resets the one-cycle serve outputs.
+METHOD PRIVATE M_ClearPulses
+VAR
+	i : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR i := 1 TO GVL_Param.nPHASES DO
+	aVehServe[i] := FALSE;
+END_FOR
+FOR i := 1 TO GVL_Param.nPEDS DO
+	aPedServe[i] := FALSE;
+END_FOR
+FOR i := 1 TO GVL_Param.nTIMING_PARAMS DO
+	aIntervalStarted[i] := FALSE;
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_EnterFault" Id="{edbde2bc-d339-4038-801b-1db33a4e519d}">
+      <Declaration><![CDATA[// Monitor fault (SPEC 7.3): show the flash pattern and hold until the monitor accepts a reset.
+METHOD PRIVATE M_EnterFault
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[eMode := E_ControllerMode.Fault;
+M_ResetSignals();
+fModeElapsed := 0.0;
+fModeDuration := 0.0;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_EnterFlash" Id="{3af5c7c0-edf1-42d0-99dc-12c94a9fee02}">
+      <Declaration><![CDATA[// Manual flash (SPEC 6.1): flash pattern until the switch goes off. Calls stay latched.
+METHOD PRIVATE M_EnterFlash
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[eMode := E_ControllerMode.Flash;
+M_ResetSignals();
+fModeElapsed := 0.0;
+fModeDuration := 0.0;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_EnterStage" Id="{7e465439-ac78-4720-9663-eff58b134704}">
+      <Declaration><![CDATA[// Starts the transition to eNext: groups not green in eNext go to yellow; the new greens start
+// once every ending group has finished its red clearance (M_UpdateGroups).
+METHOD PRIVATE M_EnterStage
+VAR_INPUT
+	eNext : E_Stage;
+END_VAR
+VAR
+	nNext : INT;
+	i : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nNext := TO_INT(eNext);
+eNextStage := eNext;
+bTransition := TRUE;
+
+FOR i := 1 TO GVL_Param.nPHASES DO
+	IF aGroup[i].eState = E_GroupState.Green AND NOT GVL_Param.aSTAGE_GREEN[nNext, i] THEN
+		aGroup[i].eState := E_GroupState.Yellow;
+		aGroup[i].fElapsed := 0.0;
+		aGroup[i].fDuration := stTiming.fYellow;
+		aIntervalStarted[GVL_Param.nT_YELLOW] := TRUE;
+	ELSIF GVL_Param.aSTAGE_GREEN[nNext, i] AND aGroup[i].eState <> E_GroupState.Green
+		AND GVL_Param.aIS_LEFT[i] AND aIndication[i] = E_Indication.FlashYellow THEN
+		// A left heading for its own arrow keeps FYA through the opposing clearance (SPEC 4.5).
+		aGroup[i].bHoldFya := TRUE;
+	END_IF
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_LeftIndication" Id="{70e6730b-7181-4f49-be42-2514c5308dc5}">
+      <Declaration><![CDATA[// Display of a left head: its own protected state, else the FYA rule (SPEC 4.5): FYA while the
+// opposing through is green, steady yellow arrow while it is yellow, red arrow otherwise.
+METHOD PRIVATE M_LeftIndication : E_Indication
+VAR_INPUT
+	nLeft : INT;
+END_VAR
+VAR
+	nOpposing : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nOpposing := GVL_Param.aOPPOSING_THROUGH[nLeft];
+
+CASE aGroup[nLeft].eState OF
+	E_GroupState.Green:
+		M_LeftIndication := E_Indication.Green;
+	E_GroupState.Yellow:
+		M_LeftIndication := E_Indication.Yellow;
+	E_GroupState.RedClear:
+		M_LeftIndication := E_Indication.Red;
+ELSE
+	IF aGroup[nLeft].bHoldFya THEN
+		M_LeftIndication := E_Indication.FlashYellow;
+	ELSIF aGroup[nOpposing].eState = E_GroupState.Green THEN
+		M_LeftIndication := E_Indication.FlashYellow;
+	ELSIF aGroup[nOpposing].eState = E_GroupState.Yellow THEN
+		M_LeftIndication := E_Indication.Yellow;
+	ELSE
+		M_LeftIndication := E_Indication.Red;
+	END_IF
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_NextStage" Id="{010622e4-0173-4da5-bd33-87596a092f58}">
+      <Declaration><![CDATA[// Service order (SPEC 4.3): NS rest -> E-W lefts -> E-W throughs -> N-S lefts -> NS rest, skipping steps
+// without calls. Returns NsRest when nothing after the current step is called.
+METHOD PRIVATE M_NextStage : E_Stage
+VAR
+	nFirstStep : INT;
+	nStep : INT;
+	eCandidate : E_Stage;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE eStage OF
+	E_Stage.EwLefts, E_Stage.Eb, E_Stage.Wb:
+		nFirstStep := GVL_Param.nSTEP_EW_THROUGHS;
+	E_Stage.Ew:
+		nFirstStep := GVL_Param.nSTEP_NS_LEFTS;
+	E_Stage.NsLefts, E_Stage.Nb, E_Stage.Sb:
+		nFirstStep := GVL_Param.nSTEP_NS_LEFTS + 1;
+ELSE
+	nFirstStep := GVL_Param.nSTEP_EW_LEFTS;
+END_CASE
+
+FOR nStep := nFirstStep TO GVL_Param.nSTEP_NS_LEFTS DO
+	eCandidate := M_SelectStage(nStep := nStep);
+	IF eCandidate <> E_Stage.None THEN
+		M_NextStage := eCandidate;
+		RETURN;
+	END_IF
+END_FOR
+M_NextStage := E_Stage.NsRest;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_PedBlocksEnding" Id="{4ebbfc65-7709-4107-9589-8be40982c44e}">
+      <Declaration><![CDATA[// TRUE while a crosswalk is in WALK or flashing DON'T WALK and its parallel through would end in eNext.
+METHOD PRIVATE M_PedBlocksEnding : BOOL
+VAR_INPUT
+	eNext : E_Stage;
+END_VAR
+VAR
+	nThrough : INT;
+	i : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR i := 1 TO GVL_Param.nPEDS DO
+	nThrough := GVL_Param.aPED_THROUGH[i];
+	IF aPedState[i].eState <> E_PedState.Idle AND aGroup[nThrough].eState = E_GroupState.Green
+		AND NOT GVL_Param.aSTAGE_GREEN[TO_INT(eNext), nThrough] THEN
+		M_PedBlocksEnding := TRUE;
+		RETURN;
+	END_IF
+END_FOR
+M_PedBlocksEnding := FALSE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ResetSignals" Id="{3fc719c8-7f06-4b7f-8276-acf72a8ef2db}">
+      <Declaration><![CDATA[// All groups and crosswalks idle, no stage and no transition. Calls are kept.
+METHOD PRIVATE M_ResetSignals
+VAR
+	i : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR i := 1 TO GVL_Param.nPHASES DO
+	aGroup[i].eState := E_GroupState.Idle;
+	aGroup[i].fElapsed := 0.0;
+	aGroup[i].fDuration := 0.0;
+	aGroup[i].bHoldFya := FALSE;
+END_FOR
+FOR i := 1 TO GVL_Param.nPEDS DO
+	aPedState[i].eState := E_PedState.Idle;
+	aPedState[i].fElapsed := 0.0;
+	aPedState[i].fDuration := 0.0;
+END_FOR
+eStage := E_Stage.None;
+eNextStage := E_Stage.None;
+bTransition := FALSE;
+fStageElapsed := 0.0;
+fStageDuration := 0.0;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RunFlashEntry" Id="{5d79d9d3-3d16-4c7f-95f3-9e6569b976b1}">
+      <Declaration><![CDATA[// Flash entry: running WALK / flashing DON'T WALK finish, then every green goes to yellow and red clearance,
+// then flash. If the switch goes off meanwhile, the clearance completes and the all-red exit follows instead.
+METHOD PRIVATE M_RunFlashEntry
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_UpdateGroups();
+M_UpdatePeds();
+IF NOT bFlashRequest THEN
+	bSkipFlash := TRUE;
+END_IF
+
+IF NOT bFlashClearanceStarted AND M_AllPedsIdle() THEN
+	M_EnterStage(eNext := E_Stage.None);
+	bFlashClearanceStarted := TRUE;
+ELSIF bFlashClearanceStarted AND NOT bTransition THEN
+	IF bSkipFlash THEN
+		M_StartFlashExit();
+	ELSE
+		M_EnterFlash();
+	END_IF
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RunFlashExit" Id="{8ef1a899-af80-4b94-b431-9dbbab2e6ef4}">
+      <Declaration><![CDATA[// All-red of the flash exit; NS rest starts when it is over.
+METHOD PRIVATE M_RunFlashExit
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF fModeElapsed >= fModeDuration - GVL_Param.fTIME_EPS THEN
+	eMode := E_ControllerMode.Normal;
+	fModeElapsed := 0.0;
+	fModeDuration := 0.0;
+	M_EnterStage(eNext := E_Stage.NsRest);
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RunNormal" Id="{9f8d8a99-1e4f-4fc0-86b2-5663ef1168f4}">
+      <Declaration><![CDATA[// Normal operation: group timing, pedestrian intervals, then the next stage once the current green time is
+// over (SPEC 4.3). Peds run before the sequencer, so a WALK started now holds its through green.
+METHOD PRIVATE M_RunNormal
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bStageStartedNow := FALSE;
+M_UpdateGroups();
+M_UpdatePeds();
+IF NOT bTransition THEN
+	M_Sequence();
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RunStartup" Id="{fc1140f7-bd59-4a5f-877e-83d408d93344}">
+      <Declaration><![CDATA[// Startup (SPEC 6.2): flash, then all-red, then NS rest.
+METHOD PRIVATE M_RunStartup
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF fModeElapsed >= fModeDuration - GVL_Param.fTIME_EPS THEN
+	fModeElapsed := 0.0;
+	IF bStartupFlash THEN
+		bStartupFlash := FALSE;
+		fModeDuration := GVL_Param.fRECOVERY_ALL_RED;
+	ELSE
+		eMode := E_ControllerMode.Normal;
+		fModeDuration := 0.0;
+		M_EnterStage(eNext := E_Stage.NsRest);
+	END_IF
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_SelectStage" Id="{8bb6cd8c-2d02-4b4a-9000-ddda3dd766ee}">
+      <Declaration><![CDATA[// The only place that turns calls into a stage (SPEC 4.3). None = the step has no call and is skipped.
+METHOD PRIVATE M_SelectStage : E_Stage
+VAR_INPUT
+	nStep : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_SelectStage := E_Stage.None;
+CASE nStep OF
+	GVL_Param.nSTEP_EW_LEFTS:
+		IF aVehCall[GVL_Param.nPH_WB_LEFT] AND aVehCall[GVL_Param.nPH_EB_LEFT] THEN
+			M_SelectStage := E_Stage.EwLefts;
+		ELSIF aVehCall[GVL_Param.nPH_EB_LEFT] THEN
+			M_SelectStage := E_Stage.Eb;	// EB arrow with its own through (SPEC 4.3)
+		ELSIF aVehCall[GVL_Param.nPH_WB_LEFT] THEN
+			M_SelectStage := E_Stage.Wb;
+		END_IF
+
+	GVL_Param.nSTEP_EW_THROUGHS:
+		IF aVehCall[GVL_Param.nPH_EB_THROUGH] OR aVehCall[GVL_Param.nPH_WB_THROUGH]
+			OR aPedCall[GVL_Param.nP4] OR aPedCall[GVL_Param.nP8] THEN
+			M_SelectStage := E_Stage.Ew;
+		END_IF
+
+	GVL_Param.nSTEP_NS_LEFTS:
+		IF aVehCall[GVL_Param.nPH_SB_LEFT] AND aVehCall[GVL_Param.nPH_NB_LEFT] THEN
+			M_SelectStage := E_Stage.NsLefts;
+		ELSIF aVehCall[GVL_Param.nPH_NB_LEFT] THEN
+			M_SelectStage := E_Stage.Nb;
+		ELSIF aVehCall[GVL_Param.nPH_SB_LEFT] THEN
+			M_SelectStage := E_Stage.Sb;
+		END_IF
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Sequence" Id="{2f364d60-201a-483d-8068-b53a634a6437}">
+      <Declaration><![CDATA[// Ends the current stage when its green time is over and the next stage differs. In NS rest the next stage
+// is NS rest itself until a call for steps 1-3 is pending.
+METHOD PRIVATE M_Sequence
+VAR
+	eNext : E_Stage;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF fStageElapsed < fStageDuration - GVL_Param.fTIME_EPS THEN
+	RETURN;
+END_IF
+
+eNext := M_NextStage();
+// A green stays on until every WALK and flashing DON'T WALK on its parallel crosswalk has ended (SPEC 4.4, 4.7).
+IF eNext <> eStage AND NOT M_PedBlocksEnding(eNext := eNext) THEN
+	M_EnterStage(eNext := eNext);
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_StageDuration" Id="{617172d5-90ef-4be9-b1f6-3e43faf643c8}">
+      <Declaration><![CDATA[// Green time of a stage, latched when the stage starts (SPEC 4.4); NS rest: the main minimum green.
+METHOD PRIVATE M_StageDuration : LREAL
+VAR_INPUT
+	eForStage : E_Stage;
+END_VAR
+VAR
+	nIndex : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nIndex := M_StageTimingIndex(eForStage := eForStage);
+IF nIndex > 0 THEN
+	M_StageDuration := F_GetTiming(stTiming := stTiming, nIndex := nIndex);
+ELSE
+	M_StageDuration := 0.0;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_StageTimingIndex" Id="{9bfa0483-c76c-447b-8bd3-4aca51f16eac}">
+      <Declaration><![CDATA[// Which timing parameter times the green of a stage (GVL_Param.nT_...), 0 = untimed.
+METHOD PRIVATE M_StageTimingIndex : INT
+VAR_INPUT
+	eForStage : E_Stage;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE eForStage OF
+	E_Stage.NsRest:
+		M_StageTimingIndex := GVL_Param.nT_MAIN_MIN_GREEN;
+	E_Stage.Ew:
+		M_StageTimingIndex := GVL_Param.nT_SIDE_GREEN;
+	E_Stage.Nb, E_Stage.Sb, E_Stage.NsLefts, E_Stage.EwLefts, E_Stage.Eb, E_Stage.Wb:
+		M_StageTimingIndex := GVL_Param.nT_LEFT_GREEN;
+ELSE
+	M_StageTimingIndex := 0;
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_StartFlashEntry" Id="{8e392661-cf65-4cb9-927e-0e161c3ea8f0}">
+      <Declaration><![CDATA[// Graceful flash entry (SPEC 6.3): no new stage or WALK starts. A pending stage start is cancelled; a left
+// holding FYA for its arrow clears with its own yellow arrow instead of getting the arrow.
+METHOD PRIVATE M_StartFlashEntry
+VAR
+	i : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[eMode := E_ControllerMode.FlashEntry;
+bFlashClearanceStarted := FALSE;
+bSkipFlash := FALSE;
+bTransition := FALSE;
+eNextStage := eStage;
+FOR i := 1 TO GVL_Param.nPHASES DO
+	IF aGroup[i].bHoldFya THEN
+		aGroup[i].bHoldFya := FALSE;
+		aGroup[i].eState := E_GroupState.Yellow;
+		aGroup[i].fElapsed := 0.0;
+		aGroup[i].fDuration := stTiming.fYellow;
+		aIntervalStarted[GVL_Param.nT_YELLOW] := TRUE;
+	END_IF
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_StartFlashExit" Id="{145a4e53-4bf7-4455-bcf1-b89008e5b6a5}">
+      <Declaration><![CDATA[// Leaving flash (SPEC 6.3): all-red for the recovery time, then NS rest.
+METHOD PRIVATE M_StartFlashExit
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[eMode := E_ControllerMode.FlashExit;
+M_ResetSignals();
+fModeElapsed := 0.0;
+fModeDuration := GVL_Param.fRECOVERY_ALL_RED;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_StartStartup" Id="{2f4dec47-b72a-4f6a-a3cb-196273a6c65c}">
+      <Declaration><![CDATA[// Starts the startup sequence (SPEC 6.2) from the beginning: flash, all-red, NS rest.
+METHOD PRIVATE M_StartStartup
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[eMode := E_ControllerMode.Startup;
+M_ResetSignals();
+bStartupFlash := TRUE;
+fModeElapsed := 0.0;
+fModeDuration := GVL_Param.fSTARTUP_FLASH;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_UpdateDisplay" Id="{2d8173f2-f19e-4b7c-9590-2fb78dc8a2a5}">
+      <Declaration><![CDATA[// Indications, countdowns and remaining times from the mode and the group states.
+METHOD PRIVATE M_UpdateDisplay
+VAR
+	i : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF (eMode = E_ControllerMode.Startup AND bStartupFlash) OR eMode = E_ControllerMode.Fault
+	OR eMode = E_ControllerMode.Flash THEN
+	FOR i := 1 TO GVL_Param.nPHASES DO
+		aIndication[i] := GVL_Param.aFLASH_PATTERN[i];
+		aRemaining[i] := 0.0;
+	END_FOR
+	FOR i := 1 TO GVL_Param.nPEDS DO
+		aPedIndication[i] := E_PedIndication.Off;
+		aPedCountdown[i] := 0;
+		aPedRemaining[i] := 0.0;
+	END_FOR
+
+ELSIF eMode = E_ControllerMode.Startup OR eMode = E_ControllerMode.FlashExit THEN
+	FOR i := 1 TO GVL_Param.nPHASES DO
+		aIndication[i] := E_Indication.Red;
+		aRemaining[i] := 0.0;
+	END_FOR
+	FOR i := 1 TO GVL_Param.nPEDS DO
+		aPedIndication[i] := E_PedIndication.DontWalk;
+		aPedCountdown[i] := 0;
+		aPedRemaining[i] := 0.0;
+	END_FOR
+
+ELSE
+	FOR i := 1 TO GVL_Param.nPHASES DO
+		IF GVL_Param.aIS_LEFT[i] THEN
+			aIndication[i] := M_LeftIndication(nLeft := i);
+		ELSIF aGroup[i].eState = E_GroupState.Green THEN
+			aIndication[i] := E_Indication.Green;
+		ELSIF aGroup[i].eState = E_GroupState.Yellow THEN
+			aIndication[i] := E_Indication.Yellow;
+		ELSE
+			aIndication[i] := E_Indication.Red;
+		END_IF
+
+		IF aGroup[i].fDuration > 0.0 THEN
+			aRemaining[i] := MAX(0.0, aGroup[i].fDuration - aGroup[i].fElapsed);
+		ELSIF aGroup[i].eState = E_GroupState.Green THEN
+			aRemaining[i] := MAX(0.0, fStageDuration - fStageElapsed);
+		ELSE
+			aRemaining[i] := 0.0;
+		END_IF
+	END_FOR
+
+	FOR i := 1 TO GVL_Param.nPEDS DO
+		CASE aPedState[i].eState OF
+			E_PedState.Walk:
+				aPedIndication[i] := E_PedIndication.Walk;
+				aPedCountdown[i] := 0;
+			E_PedState.FlashDontWalk:
+				aPedIndication[i] := E_PedIndication.FlashDontWalk;
+				aPedCountdown[i] := F_CeilSeconds(aPedState[i].fDuration - aPedState[i].fElapsed);
+		ELSE
+			aPedIndication[i] := E_PedIndication.DontWalk;
+			aPedCountdown[i] := 0;
+		END_CASE
+		aPedRemaining[i] := MAX(0.0, aPedState[i].fDuration - aPedState[i].fElapsed);
+	END_FOR
+END_IF
+
+fModeRemaining := MAX(0.0, fModeDuration - fModeElapsed);
+
+FOR i := 1 TO GVL_Param.nPHASES DO
+	aVehGreen[i] := aGroup[i].eState = E_GroupState.Green;
+	aVehFya[i] := GVL_Param.aIS_LEFT[i] AND aIndication[i] = E_Indication.FlashYellow;
+END_FOR
+FOR i := 1 TO GVL_Param.nPEDS DO
+	aPedWalk[i] := aPedState[i].eState = E_PedState.Walk;
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_UpdateGroups" Id="{9057e437-b8c3-4734-8621-406dbf62ad67}">
+      <Declaration><![CDATA[// Yellow -> red clearance -> idle per group; starts the next stage's greens when nothing is clearing.
+METHOD PRIVATE M_UpdateGroups
+VAR
+	bClearing : BOOL;
+	nNext : INT;
+	i : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR i := 1 TO GVL_Param.nPHASES DO
+	IF aGroup[i].eState = E_GroupState.Yellow
+		AND aGroup[i].fElapsed >= aGroup[i].fDuration - GVL_Param.fTIME_EPS THEN
+		aGroup[i].eState := E_GroupState.RedClear;
+		aGroup[i].fElapsed := 0.0;
+		aGroup[i].fDuration := stTiming.fRedClear;
+		aIntervalStarted[GVL_Param.nT_RED_CLEAR] := TRUE;
+	ELSIF aGroup[i].eState = E_GroupState.RedClear
+		AND aGroup[i].fElapsed >= aGroup[i].fDuration - GVL_Param.fTIME_EPS THEN
+		aGroup[i].eState := E_GroupState.Idle;
+		aGroup[i].fElapsed := 0.0;
+		aGroup[i].fDuration := 0.0;
+	END_IF
+	bClearing := bClearing OR aGroup[i].eState = E_GroupState.Yellow OR aGroup[i].eState = E_GroupState.RedClear;
+END_FOR
+
+IF bTransition AND NOT bClearing THEN
+	nNext := TO_INT(eNextStage);
+	FOR i := 1 TO GVL_Param.nPHASES DO
+		IF GVL_Param.aSTAGE_GREEN[nNext, i] AND aGroup[i].eState <> E_GroupState.Green THEN
+			aGroup[i].eState := E_GroupState.Green;
+			aGroup[i].fElapsed := 0.0;
+			aGroup[i].fDuration := 0.0;
+			aVehServe[i] := TRUE;
+		END_IF
+		aGroup[i].bHoldFya := FALSE;
+	END_FOR
+	eStage := eNextStage;
+	bTransition := FALSE;
+	bStageStartedNow := TRUE;
+	fStageElapsed := 0.0;
+	fStageDuration := M_StageDuration(eStage);
+	IF M_StageTimingIndex(eStage) > 0 THEN
+		aIntervalStarted[M_StageTimingIndex(eStage)] := TRUE;
+	END_IF
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_UpdatePeds" Id="{05a23628-cc1a-4c9d-8900-9e60a2432b7a}">
+      <Declaration><![CDATA[// Pedestrian intervals (SPEC 4.7): WALK -> flashing DON'T WALK -> DON'T WALK.
+// N-S crosswalks (P2, P6) walk as soon as they are called, as long as that can't hold up a waiting stage: the
+// through's green starts now, or nothing waiting would end it, or the stage's own green time isn't over yet.
+// Otherwise the call waits for the next green start of its through. E-W crosswalks (P4, P8) walk only when
+// the E-W through stage starts, so they never stretch a protected arrow.
+METHOD PRIVATE M_UpdatePeds
+VAR
+	nThrough : INT;
+	eUpcoming : E_Stage;
+	bStart : BOOL;
+	i : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF bTransition THEN
+	eUpcoming := eNextStage;
+ELSE
+	eUpcoming := M_NextStage();
+END_IF
+
+FOR i := 1 TO GVL_Param.nPEDS DO
+	nThrough := GVL_Param.aPED_THROUGH[i];
+
+	IF aPedState[i].eState = E_PedState.Walk
+		AND aPedState[i].fElapsed >= aPedState[i].fDuration - GVL_Param.fTIME_EPS THEN
+		aPedState[i].eState := E_PedState.FlashDontWalk;
+		aPedState[i].fElapsed := 0.0;
+		aPedState[i].fDuration := stTiming.fFlashDontWalk;
+		aIntervalStarted[GVL_Param.nT_FLASH_DONT_WALK] := TRUE;
+	ELSIF aPedState[i].eState = E_PedState.FlashDontWalk
+		AND aPedState[i].fElapsed >= aPedState[i].fDuration - GVL_Param.fTIME_EPS THEN
+		aPedState[i].eState := E_PedState.Idle;
+		aPedState[i].fElapsed := 0.0;
+		aPedState[i].fDuration := 0.0;
+	END_IF
+
+	IF aPedCall[i] AND aPedState[i].eState = E_PedState.FlashDontWalk THEN
+		aPedHeld[i] := TRUE;
+	END_IF
+	IF aVehServe[nThrough] THEN
+		aPedHeld[i] := FALSE;
+	END_IF
+
+	IF eMode = E_ControllerMode.Normal AND aPedCall[i] AND aPedState[i].eState = E_PedState.Idle
+		AND M_WalkAllowed(nPed := i) THEN
+		IF GVL_Param.aIS_NS[nThrough] THEN
+			bStart := aVehServe[nThrough]
+				OR GVL_Param.aSTAGE_GREEN[TO_INT(eUpcoming), nThrough]
+				OR (NOT aPedHeld[i] AND NOT bTransition AND fStageElapsed < fStageDuration - GVL_Param.fTIME_EPS);
+		ELSE
+			bStart := bStageStartedNow AND eStage = E_Stage.Ew;
+		END_IF
+		IF bStart THEN
+			aPedState[i].eState := E_PedState.Walk;
+			aPedState[i].fElapsed := 0.0;
+			aPedState[i].fDuration := stTiming.fWalk;
+			aIntervalStarted[GVL_Param.nT_WALK] := TRUE;
+			aPedServe[i] := TRUE;
+			aPedHeld[i] := FALSE;
+		END_IF
+	END_IF
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_WalkAllowed" Id="{1664247a-1289-4bd5-845e-fb6f00c53a89}">
+      <Declaration><![CDATA[// A crosswalk may show WALK while its parallel through is green and the protected left that turns across it
+// is neither green nor yellow (SPEC 4.2).
+METHOD PRIVATE M_WalkAllowed : BOOL
+VAR_INPUT
+	nPed : INT;
+END_VAR
+VAR
+	nCrossingLeft : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nCrossingLeft := GVL_Param.aPED_CROSSING_LEFT[nPed];
+M_WalkAllowed := aGroup[GVL_Param.aPED_THROUGH[nPed]].eState = E_GroupState.Green
+	AND aGroup[nCrossingLeft].eState <> E_GroupState.Green
+	AND aGroup[nCrossingLeft].eState <> E_GroupState.Yellow;
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,39 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_CarStatus" Id="{1fb86d12-46ef-4e72-8224-a93d8946dbf6}">
+    <Declaration><![CDATA[TYPE ST_CarStatus :
+STRUCT
+	fPosition     : LREAL;       // m above floor 1
+	fVelocity     : LREAL;       // m/s, up is positive
+	fDoorOpening  : LREAL;       // 0 = closed, 1 = fully open
+	fLoad         : LREAL;       // kg
+	fLoadShare    : LREAL;       // share of the rated load
+	fAuthorized   : LREAL;       // s left to press PH, 0 = not authorized
+	abCalls       : ARRAY[1..GVL_Const.nFloors] OF BOOL; // lit floor buttons
+	eMode         : E_CarMode;
+	eState        : E_CarState;
+	eDoor         : E_DoorState;
+	eDirection    : E_Direction; // direction display
+	eLantern      : E_Direction; // lit while the doors are open for a direction
+	nFloor        : INT;         // floor display
+	nTarget       : INT;         // 0 = none
+	nParkFloor    : INT;         // planned parking floor, 0 = none
+	nPassengers   : INT;
+	eCallRefusal  : E_Refusal;   // last floor button refused, shown for a short time
+	nRefusedFloor : INT;
+	eDoorRefusal  : E_Refusal;   // close button refused, shown for a short time
+	nPrank        : INT;         // 0 = none, 1.. = message number at floor 13
+	bFlicker      : BOOL;        // car light is dimmed right now
+	bCloseLit     : BOOL;
+	bOpenLit      : BOOL;
+	bBuzzer       : BOOL;
+	bObstructed   : BOOL;
+	bIdle         : BOOL;
+	// Operator switches as the PLC sees them
+	fManualLoad   : LREAL;       // kg
+	bOutOfService : BOOL;
+	bObstruction  : BOOL;
+END_STRUCT
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

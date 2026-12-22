@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_OperatorCommands" Id="{bee5eae9-704f-401b-84cf-601bc3a668c0}">
+    <Declaration><![CDATA[// Commands of the Operator tab. The PLC clears each pulse after reading it.
+TYPE ST_OperatorCommands :
+STRUCT
+	bFireAlarm       : BOOL;         // level
+	nAlarmFloor      : INT := 5;
+	bRecallReset     : BOOL;         // pulse
+	bSetClock        : BOOL;         // pulse: set the building clock to fClockTime
+	fClockTime       : LREAL;        // s of day
+	bClockPaused     : BOOL;         // level
+	fClockSpeed      : LREAL := 1;   // 1 = real time
+	bPranks          : BOOL := TRUE; // level: floor 13 pranks allowed
+	bTraffic         : BOOL;         // level
+	fTrafficRate     : LREAL := 10;  // passengers per minute
+	bResetStatistics : BOOL;         // pulse
+	bApplySettings   : BOOL;         // pulse: check stRequested and use it
+END_STRUCT
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

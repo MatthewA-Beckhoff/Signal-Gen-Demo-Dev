@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_FloorPosition" Id="{e4c8c204-468f-433f-bcc7-14e45847558f}" SpecialFunc="None">
+    <Declaration><![CDATA[// Shaft position of a floor in the applied configuration, m above floor 1.
+FUNCTION F_FloorPosition : LREAL
+VAR_INPUT
+	nFloor : INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[F_FloorPosition := INT_TO_LREAL(nFloor - GVL_Const.LOBBY_FLOOR) * GVL_Param.fFloorHeightApplied;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

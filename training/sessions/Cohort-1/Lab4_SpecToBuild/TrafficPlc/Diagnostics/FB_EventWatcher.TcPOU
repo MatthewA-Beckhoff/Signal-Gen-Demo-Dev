@@ -1,0 +1,148 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_EventWatcher" Id="{0bafc799-4e23-4d5d-8048-3c4772edc764}" SpecialFunc="None">
+    <Declaration><![CDATA[// Turns changes and one-cycle events from the other blocks into event log entries (SPEC 10). It only reads
+// its inputs, so no producer needs to know about the log.
+FUNCTION_BLOCK FB_EventWatcher
+VAR_INPUT
+	itfSink : I_EventSink;
+	eMode : E_ControllerMode;
+	eStage : E_Stage;
+	fSpeedFactor : LREAL;
+	// FB_CallManager events of this cycle
+	aVehPlacedNow : ARRAY[1..GVL_Param.nPHASES] OF BOOL;
+	aVehServedNow : ARRAY[1..GVL_Param.nPHASES] OF BOOL;
+	aVehClearedNow : ARRAY[1..GVL_Param.nPHASES] OF BOOL;
+	aPedPlacedNow : ARRAY[1..GVL_Param.nPEDS] OF BOOL;
+	aPedServedNow : ARRAY[1..GVL_Param.nPEDS] OF BOOL;
+	// FB_TimingManager
+	bTimingChanged : BOOL;	// one cycle
+	bTimingRejected : BOOL;	// one cycle
+	sTimingResult : STRING(80);
+	// Conflict monitor
+	bTripped : BOOL;
+	sTripCheck : STRING(20);
+	sTripDetail : STRING(80);
+	bResetRequest : BOOL;	// one cycle: a reset was requested (before MAIN clears it)
+	bResetRefused : BOOL;	// monitor status, valid in the cycle of the request
+	stInject : ST_InjectCommands;	// copy taken before FB_FaultInjector, which clears the bShortYellow pulse
+	// Self-test (Phase 8)
+	bSelfTestRunning : BOOL;
+	sSelfTestResult : STRING(80);
+END_VAR
+VAR
+	eLastMode : E_ControllerMode := E_ControllerMode.Startup;
+	eLastStage : E_Stage := E_Stage.None;
+	fLastSpeed : LREAL := 1.0;
+	bLastTripped : BOOL;
+	stLastInject : ST_InjectCommands;
+	bLastSelfTest : BOOL;
+	i : INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF eMode <> eLastMode THEN
+	M_Emit(sCategory := 'Mode',
+		sText := CONCAT(CONCAT(CONCAT('Mode ', F_ModeName(eLastMode)), ' -> '), F_ModeName(eMode)));
+	eLastMode := eMode;
+END_IF
+
+IF eStage <> eLastStage THEN
+	M_Emit(sCategory := 'Stage',
+		sText := CONCAT(CONCAT(CONCAT('Stage ', F_StageName(eLastStage)), ' -> '), F_StageName(eStage)));
+	eLastStage := eStage;
+END_IF
+
+IF fSpeedFactor <> fLastSpeed THEN
+	M_Emit(sCategory := 'Speed',
+		sText := CONCAT(CONCAT(CONCAT('Speed ', LREAL_TO_FMTSTR(fLastSpeed, GVL_Param.nSPEED_DECIMALS, TRUE)), ' -> '),
+			LREAL_TO_FMTSTR(fSpeedFactor, GVL_Param.nSPEED_DECIMALS, TRUE)));
+	fLastSpeed := fSpeedFactor;
+END_IF
+
+FOR i := 1 TO GVL_Param.nPHASES DO
+	IF aVehPlacedNow[i] THEN
+		M_Emit(sCategory := 'Call', sText := CONCAT(GVL_Param.aPHASE_NAME[i], ' call placed'));
+	END_IF
+	IF aVehServedNow[i] THEN
+		M_Emit(sCategory := 'Call', sText := CONCAT(GVL_Param.aPHASE_NAME[i], ' call served'));
+	END_IF
+	IF aVehClearedNow[i] THEN
+		M_Emit(sCategory := 'Call', sText := CONCAT(GVL_Param.aPHASE_NAME[i], ' call cleared at FYA end'));
+	END_IF
+END_FOR
+FOR i := 1 TO GVL_Param.nPEDS DO
+	IF aPedPlacedNow[i] THEN
+		M_Emit(sCategory := 'Call', sText := CONCAT(GVL_Param.aPED_NAME[i], ' call placed'));
+	END_IF
+	IF aPedServedNow[i] THEN
+		M_Emit(sCategory := 'Call', sText := CONCAT(GVL_Param.aPED_NAME[i], ' call served'));
+	END_IF
+END_FOR
+
+// Both can happen in one cycle (two fields edited together); the manager keeps only the last result text.
+IF bTimingRejected OR bTimingChanged THEN
+	M_Emit(sCategory := 'Timing', sText := sTimingResult);
+END_IF
+
+IF bTripped AND NOT bLastTripped THEN
+	M_Emit(sCategory := 'Fault', sText := CONCAT(CONCAT(sTripCheck, ': '), sTripDetail));
+ELSIF NOT bTripped AND bLastTripped THEN
+	M_Emit(sCategory := 'Reset', sText := 'Monitor reset accepted');	// the monitor only unlatches on an accepted reset
+END_IF
+bLastTripped := bTripped;
+IF bResetRequest AND bResetRefused THEN
+	M_Emit(sCategory := 'Reset', sText := 'Monitor reset refused');
+END_IF
+
+M_Toggle(sName := 'Conflict injection', bNow := stInject.bConflict, bBefore := stLastInject.bConflict);
+M_Toggle(sName := 'Double-lamp injection', bNow := stInject.bDouble, bBefore := stLastInject.bDouble);
+M_Toggle(sName := 'Freeze injection', bNow := stInject.bFreeze, bBefore := stLastInject.bFreeze);
+IF stInject.bShortYellow AND NOT stLastInject.bShortYellow THEN
+	M_Emit(sCategory := 'Inject', sText := 'Short-yellow injection armed');
+END_IF
+stLastInject := stInject;
+
+IF bSelfTestRunning AND NOT bLastSelfTest THEN
+	M_Emit(sCategory := 'SelfTest', sText := 'Self-test started');
+ELSIF NOT bSelfTestRunning AND bLastSelfTest THEN
+	M_Emit(sCategory := 'SelfTest', sText := CONCAT('Self-test finished: ', sSelfTestResult));
+END_IF
+bLastSelfTest := bSelfTestRunning;
+]]></ST>
+    </Implementation>
+    <Method Name="M_Emit" Id="{f7df5448-745b-4d6c-a486-9c861a9c7992}">
+      <Declaration><![CDATA[// Logs one entry if a sink is connected.
+METHOD PRIVATE M_Emit
+VAR_INPUT
+	sCategory : STRING(12);
+	sText : STRING(80);
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF itfSink <> 0 THEN
+	itfSink.M_Log(sCategory := sCategory, sText := sText);
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Toggle" Id="{ef399ccb-dc3f-4c5d-9e02-8ac753690c13}">
+      <Declaration><![CDATA[// Logs both edges of an injection switch.
+METHOD PRIVATE M_Toggle
+VAR_INPUT
+	sName : STRING(24);
+	bNow : BOOL;
+	bBefore : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF bNow AND NOT bBefore THEN
+	M_Emit(sCategory := 'Inject', sText := CONCAT(sName, ' on'));
+ELSIF NOT bNow AND bBefore THEN
+	M_Emit(sCategory := 'Inject', sText := CONCAT(sName, ' off'));
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

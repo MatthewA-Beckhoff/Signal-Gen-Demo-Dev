@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Elevator demonstration</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header class="top">
+    <h1>Elevator Control</h1>
+    <span id="conn" class="pill pill-wait">Connecting</span>
+    <div class="clock" aria-label="Building clock">
+      <span id="clock" class="clock-time">--:--:--</span>
+      <span id="clock-note" class="clock-note"></span>
+    </div>
+    <div class="tabs" role="tablist" aria-label="Views">
+      <button type="button" role="tab" id="tab-building" aria-controls="view-building" aria-selected="true">Building</button>
+      <button type="button" role="tab" id="tab-operator" aria-controls="view-operator" aria-selected="false" tabindex="-1">Operator</button>
+    </div>
+    <span class="note">Demonstration, not a safety system</span>
+  </header>
+
+  <div id="banner" class="banner" hidden aria-live="assertive"></div>
+  <div id="notice" class="notice" role="status" aria-live="polite"></div>
+
+  <main id="main">
+    <section id="view-building" class="view view-building" role="tabpanel" aria-labelledby="tab-building">
+      <div id="building" class="building" aria-label="Building, floors 1 to PH"></div>
+      <aside id="carpanel" class="carpanel" aria-label="Selected car"></aside>
+    </section>
+    <section id="view-operator" class="view view-operator" role="tabpanel" aria-labelledby="tab-operator" hidden></section>
+  </main>
+
+  <div id="offline" class="offline" hidden role="alert">
+    <div class="offline-box">
+      <div class="offline-title">Disconnected</div>
+      <p id="offline-reason" class="offline-reason">No live data from the PLC.</p>
+      <p class="offline-hint">The elevators keep running. Controls are disabled until live data returns.</p>
+    </div>
+  </div>
+</body>
+</html>

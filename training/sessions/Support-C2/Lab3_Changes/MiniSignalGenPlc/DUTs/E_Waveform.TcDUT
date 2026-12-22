@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="E_Waveform" Id="{c18c011b-90a7-4456-84b3-b7fc487a90d3}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+TYPE E_Waveform :
+(
+	Sine     := 0,
+	Square   := 1,
+	Triangle := 2,
+	Sawtooth := 3
+);
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

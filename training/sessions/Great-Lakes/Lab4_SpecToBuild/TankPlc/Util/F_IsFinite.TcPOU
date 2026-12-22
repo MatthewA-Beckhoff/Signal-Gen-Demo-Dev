@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_IsFinite" Id="{619af1b0-068d-4eec-b683-b074dd2434a0}" SpecialFunc="None">
+    <Declaration><![CDATA[// TRUE if the value is neither NaN nor infinite. Integer test on the IEEE-754 exponent, so it never raises an FPU exception.
+FUNCTION F_IsFinite : BOOL
+VAR_INPUT
+	fValue : LREAL;
+END_VAR
+VAR
+	nBits : LWORD;
+END_VAR
+VAR CONSTANT
+	nEXP_SHIFT : UINT := 52;
+	nEXP_MASK  : LWORD := 16#7FF;   // all ones = NaN or infinity
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[MEMCPY(destAddr := ADR(nBits), srcAddr := ADR(fValue), n := SIZEOF(fValue));
+F_IsFinite := (SHR(nBits, nEXP_SHIFT) AND nEXP_MASK) <> nEXP_MASK;]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

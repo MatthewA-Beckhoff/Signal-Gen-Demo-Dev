@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_Check" Id="{ba310d76-51ff-4aca-96be-1dcf95bb1228}">
+    <Declaration><![CDATA[// One measured check of a scenario.
+TYPE ST_Check :
+STRUCT
+	sName      : STRING(31);
+	fMeasured  : LREAL;
+	fExpected  : LREAL;
+	fTolerance : LREAL;
+	bPassed    : BOOL;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

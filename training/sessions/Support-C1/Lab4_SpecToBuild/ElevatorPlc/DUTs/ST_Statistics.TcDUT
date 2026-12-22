@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_Statistics" Id="{4c2f8916-074e-4fd1-a587-d57ebd1f97b4}">
+    <Declaration><![CDATA[TYPE ST_Statistics :
+STRUCT
+	fAverageWait : LREAL;  // s, hall calls
+	fLongestWait : LREAL;  // s, hall calls
+	nHallServed  : UDINT;
+	nCarServed   : UDINT;
+	anTrips      : ARRAY[1..GVL_Const.nCars] OF UDINT;
+END_STRUCT
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

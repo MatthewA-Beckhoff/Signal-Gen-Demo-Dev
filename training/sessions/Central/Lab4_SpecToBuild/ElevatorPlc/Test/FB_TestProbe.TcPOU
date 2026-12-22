@@ -1,0 +1,248 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_TestProbe" Id="{c22a44bf-689d-4699-9c8a-e260f1b29bfb}" SpecialFunc="None">
+    <Declaration><![CDATA[// Test only: timestamps car and hall call events in sim time and PLC cycles, reading I_CarStatus, I_HallCallStatus
+// and the simulated inputs only. ADS polling can't resolve ±40 ms or 2 cycles; the log read afterwards can (open point 5).
+FUNCTION_BLOCK FB_TestProbe
+VAR_INPUT
+	fSimTime     : LREAL;		// s
+	fDt          : LREAL;		// s sim time of this cycle
+	nCycle       : UDINT;
+	bReset       : BOOL;		// clears the log
+END_VAR
+VAR_OUTPUT
+	stLog        : ST_ProbeLog;
+END_VAR
+VAR CONSTANT
+	nDIRS        : INT := 2;	// Up, Down (index = E_Direction value)
+END_VAR
+VAR
+	aCars        : ARRAY[1..GVL_Param.nCARS] OF I_CarStatus;
+	itfHallCalls : I_HallCallStatus;
+	bStarted     : BOOL;
+	aPrevDoor    : ARRAY[1..GVL_Param.nCARS] OF E_DoorState;
+	aDoorSince   : ARRAY[1..GVL_Param.nCARS] OF LREAL;		// sim time of the last door state change
+	aPrevDoorPos : ARRAY[1..GVL_Param.nCARS] OF LREAL;
+	aDoorClosing : ARRAY[1..GVL_Param.nCARS] OF BOOL;		// door position fell in the last cycle it moved
+	aPrevMoving  : ARRAY[1..GVL_Param.nCARS] OF BOOL;
+	aDepartTime  : ARRAY[1..GVL_Param.nCARS] OF LREAL;		// sim time at the start of the first moving cycle
+	aPeakSpeed   : ARRAY[1..GVL_Param.nCARS] OF LREAL;
+	aPrevAvail   : ARRAY[1..GVL_Param.nCARS] OF BOOL;
+	aPrevBuzzer  : ARRAY[1..GVL_Param.nCARS] OF BOOL;
+	aPrevState   : ARRAY[1..GVL_Param.nCARS] OF E_CarState;
+	aPrevOpenIn  : ARRAY[1..GVL_Param.nCARS] OF BOOL;
+	aPrevCloseIn : ARRAY[1..GVL_Param.nCARS] OF BOOL;
+	aPrevObstr   : ARRAY[1..GVL_Param.nCARS] OF BOOL;
+	aPrevReg     : ARRAY[1..GVL_Param.nFLOORS, 1..nDIRS] OF BOOL;
+	aPrevCar     : ARRAY[1..GVL_Param.nFLOORS, 1..nDIRS] OF INT;
+	nCar         : INT;
+	nFloor       : INT;
+	nDir         : INT;
+	eDir         : E_Direction;
+	bReg         : BOOL;
+	nCarOf       : INT;
+	eDoor        : E_DoorState;
+	eEvent       : E_ProbeEvent;
+	bMoving      : BOOL;
+	bFlag        : BOOL;
+	eCarState    : E_CarState;
+	fPos         : LREAL;
+	fDoorPos     : LREAL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF bReset THEN
+	stLog.nCount := 0;
+END_IF
+
+FOR nCar := 1 TO GVL_Param.nCARS DO
+	IF aCars[nCar] <> 0 THEN
+		fPos := aCars[nCar].Position;
+		IF NOT bStarted THEN
+			aDoorSince[nCar] := fSimTime;
+		END_IF
+
+		// Simulated door inputs: the reference for reaction times.
+		bFlag := GVL_Sim.aCar[nCar].stDoorOpen.bTap OR GVL_Sim.aCar[nCar].stDoorOpen.bHold;
+		IF bStarted AND bFlag <> aPrevOpenIn[nCar] THEN
+			IF bFlag THEN
+				AddEvent(nCar, E_ProbeEvent.InDoorOpenOn, aCars[nCar].Floor, 0, 0, aCars[nCar].DoorPosition);
+			ELSE
+				AddEvent(nCar, E_ProbeEvent.InDoorOpenOff, aCars[nCar].Floor, 0, 0, aCars[nCar].DoorPosition);
+			END_IF
+		END_IF
+		aPrevOpenIn[nCar] := bFlag;
+		bFlag := GVL_Sim.aCar[nCar].stDoorClose.bTap OR GVL_Sim.aCar[nCar].stDoorClose.bHold;
+		IF bStarted AND bFlag AND NOT aPrevCloseIn[nCar] THEN
+			AddEvent(nCar, E_ProbeEvent.InDoorClose, aCars[nCar].Floor, 0, 0, aCars[nCar].DoorPosition);
+		END_IF
+		aPrevCloseIn[nCar] := bFlag;
+		bFlag := GVL_Sim.aCar[nCar].bObstruction;
+		IF bStarted AND bFlag <> aPrevObstr[nCar] THEN
+			IF bFlag THEN
+				AddEvent(nCar, E_ProbeEvent.InObstructOn, aCars[nCar].Floor, 0, 0, aCars[nCar].DoorPosition);
+			ELSE
+				AddEvent(nCar, E_ProbeEvent.InObstructOff, aCars[nCar].Floor, 0, 0, aCars[nCar].DoorPosition);
+			END_IF
+		END_IF
+		aPrevObstr[nCar] := bFlag;
+
+		// Door state changes; fValue = time spent in the previous door state.
+		eDoor := aCars[nCar].DoorState;
+		IF bStarted AND eDoor <> aPrevDoor[nCar] THEN
+			CASE eDoor OF
+			E_DoorState.Opening: eEvent := E_ProbeEvent.DoorOpening;
+			E_DoorState.Open:    eEvent := E_ProbeEvent.DoorOpen;
+			E_DoorState.Closing: eEvent := E_ProbeEvent.DoorClosing;
+			E_DoorState.Nudging: eEvent := E_ProbeEvent.DoorNudging;
+			ELSE                 eEvent := E_ProbeEvent.DoorClosed;
+			END_CASE
+			AddEvent(nCar, eEvent, aCars[nCar].Floor, fSimTime - aDoorSince[nCar], aCars[nCar].HeldOpenTime, aCars[nCar].DoorPosition);
+			aDoorSince[nCar] := fSimTime;
+		END_IF
+		aPrevDoor[nCar] := eDoor;
+
+		// Physical reversal: the door moved towards closed, now moves towards open (not a fresh opening from closed).
+		fDoorPos := aCars[nCar].DoorPosition;
+		IF fDoorPos > aPrevDoorPos[nCar] THEN
+			IF bStarted AND aDoorClosing[nCar] AND aPrevDoorPos[nCar] > 0 THEN
+				AddEvent(nCar, E_ProbeEvent.DoorReversed, aCars[nCar].Floor, 0, 0, aPrevDoorPos[nCar]);
+			END_IF
+			aDoorClosing[nCar] := FALSE;
+		ELSIF fDoorPos < aPrevDoorPos[nCar] THEN
+			aDoorClosing[nCar] := TRUE;
+		END_IF
+		aPrevDoorPos[nCar] := fDoorPos;
+
+		// Departure and arrival; travel time counts every cycle in which the car moved.
+		bMoving := aCars[nCar].Velocity <> 0;
+		IF bMoving AND NOT aPrevMoving[nCar] THEN
+			aDepartTime[nCar] := fSimTime - fDt;
+			aPeakSpeed[nCar] := 0;
+			AddEvent(nCar, E_ProbeEvent.Departure, aCars[nCar].Floor, fPos, 0, 0);
+		END_IF
+		IF bMoving THEN
+			aPeakSpeed[nCar] := MAX(aPeakSpeed[nCar], ABS(aCars[nCar].Velocity));
+		ELSIF aPrevMoving[nCar] THEN
+			AddEvent(nCar, E_ProbeEvent.Arrival, aCars[nCar].Floor, fSimTime - aDepartTime[nCar], aPeakSpeed[nCar],
+				fPos - F_FloorPosition(aCars[nCar].Floor));
+		END_IF
+		aPrevMoving[nCar] := bMoving;
+
+		bFlag := aCars[nCar].Available;
+		IF bStarted AND bFlag <> aPrevAvail[nCar] THEN
+			IF bFlag THEN
+				AddEvent(nCar, E_ProbeEvent.Available, aCars[nCar].Floor, aCars[nCar].HeldOpenTime, 0, 0);
+			ELSE
+				AddEvent(nCar, E_ProbeEvent.Unavailable, aCars[nCar].Floor, aCars[nCar].HeldOpenTime, 0, 0);
+			END_IF
+		END_IF
+		aPrevAvail[nCar] := bFlag;
+
+		bFlag := aCars[nCar].Buzzer;
+		IF bStarted AND bFlag <> aPrevBuzzer[nCar] THEN
+			IF bFlag THEN
+				AddEvent(nCar, E_ProbeEvent.BuzzerOn, aCars[nCar].Floor, aCars[nCar].HeldOpenTime, 0, 0);
+			ELSE
+				AddEvent(nCar, E_ProbeEvent.BuzzerOff, aCars[nCar].Floor, aCars[nCar].HeldOpenTime, 0, 0);
+			END_IF
+		END_IF
+		aPrevBuzzer[nCar] := bFlag;
+
+		eCarState := aCars[nCar].State;
+		IF bStarted AND eCarState <> aPrevState[nCar] THEN
+			AddEvent(nCar, E_ProbeEvent.StateChange, aCars[nCar].Floor, INT_TO_LREAL(TO_INT(eCarState)), 0, 0);
+		END_IF
+		aPrevState[nCar] := eCarState;
+	END_IF
+END_FOR
+
+// Hall calls: registration, (re)assignment with its estimate, clearing with the wait time.
+IF itfHallCalls <> 0 THEN
+	FOR nFloor := 1 TO GVL_Param.nFLOORS DO
+		FOR nDir := 1 TO nDIRS DO
+			IF nDir = 1 THEN
+				eDir := E_Direction.Up;
+			ELSE
+				eDir := E_Direction.Down;
+			END_IF
+			bReg := itfHallCalls.Registered(nFloor, eDir);
+			nCarOf := itfHallCalls.AssignedCar(nFloor, eDir);
+			IF bStarted THEN
+				IF bReg AND NOT aPrevReg[nFloor, nDir] THEN
+					AddEvent(0, E_ProbeEvent.HallRegistered, nFloor, nDir, 0, 0);
+				END_IF
+				IF nCarOf <> aPrevCar[nFloor, nDir] AND nCarOf <> 0 THEN
+					AddEvent(nCarOf, E_ProbeEvent.HallAssigned, nFloor, nDir, itfHallCalls.AssignedEta(nFloor, eDir), aPrevCar[nFloor, nDir]);
+				END_IF
+				IF NOT bReg AND aPrevReg[nFloor, nDir] THEN
+					AddEvent(aPrevCar[nFloor, nDir], E_ProbeEvent.HallCleared, nFloor, nDir,
+						fSimTime - itfHallCalls.RegisterTime(nFloor, eDir), 0);
+				END_IF
+			END_IF
+			aPrevReg[nFloor, nDir] := bReg;
+			aPrevCar[nFloor, nDir] := nCarOf;
+		END_FOR
+	END_FOR
+END_IF
+bStarted := TRUE;
+]]></ST>
+    </Implementation>
+    <Method Name="AddEvent" Id="{6e825890-c94d-4025-a8b2-1ad5952f3b73}">
+      <Declaration><![CDATA[// Appends one event to the ring buffer, stamped with the current sim time and cycle.
+METHOD AddEvent
+VAR_INPUT
+	nCar    : INT;
+	eEvent  : E_ProbeEvent;
+	nFloor  : INT;
+	fValue  : LREAL;
+	fValue2 : LREAL;
+	fValue3 : LREAL;
+END_VAR
+VAR
+	nIdx    : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[stLog.nCount := stLog.nCount + 1;
+nIdx := UDINT_TO_INT((stLog.nCount - 1) MOD INT_TO_UDINT(GVL_Test.nPROBE_LOG)) + 1;
+stLog.aEvent[nIdx].nCycle := nCycle;
+stLog.aEvent[nIdx].fTime := fSimTime;
+stLog.aEvent[nIdx].nCar := nCar;
+stLog.aEvent[nIdx].eEvent := eEvent;
+stLog.aEvent[nIdx].nFloor := nFloor;
+stLog.aEvent[nIdx].fValue := fValue;
+stLog.aEvent[nIdx].fValue2 := fValue2;
+stLog.aEvent[nIdx].fValue3 := fValue3;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="SetCar" Id="{fa95a24b-fe6d-4e3a-b255-bbc860aa88f1}">
+      <Declaration><![CDATA[// Wires the read-only view of one car.
+METHOD SetCar
+VAR_INPUT
+	nCar   : INT;
+	itfCar : I_CarStatus;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nCar >= 1 AND nCar <= GVL_Param.nCARS THEN
+	aCars[nCar] := itfCar;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="SetHallCalls" Id="{41290605-cd1b-42fb-a524-833a6ec65832}">
+      <Declaration><![CDATA[// Wires the read-only view of the hall calls.
+METHOD SetHallCalls
+VAR_INPUT
+	itfHallCalls : I_HallCallStatus;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[THIS^.itfHallCalls := itfHallCalls;
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

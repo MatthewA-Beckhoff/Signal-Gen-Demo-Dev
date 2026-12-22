@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_SimStatus" Id="{6201964b-bb96-4170-939a-243562dc9fef}">
+    <Declaration><![CDATA[// Simulator state and arrival counters (test aid: arrivals, not only the calls that were latched).
+TYPE ST_SimStatus :
+STRUCT
+	aVehArrivals : ARRAY[1..GVL_Param.nPHASES] OF UDINT;
+	aPedArrivals : ARRAY[1..GVL_Param.nPEDS] OF UDINT;
+	bOn : BOOL;
+	aRate : ARRAY[1..GVL_Param.nSIM_GROUPS] OF LREAL;	// calls per minute per input, clamped, as in use
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

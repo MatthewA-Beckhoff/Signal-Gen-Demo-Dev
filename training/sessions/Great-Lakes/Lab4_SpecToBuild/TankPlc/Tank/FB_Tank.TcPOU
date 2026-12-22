@@ -1,0 +1,412 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Tank" Id="{512211fb-c731-4e1e-b641-ad2b23227c82}" SpecialFunc="None">
+    <Declaration><![CDATA[// One tank: mode, valve command, interlocks and status. Components are injected through interfaces.
+FUNCTION_BLOCK FB_Tank IMPLEMENTS I_Tank
+VAR
+	nTank             : INT;
+	itfSensor         : I_LevelSensor;
+	itfValve          : I_Valve;
+	itfProcess        : I_TankProcess;
+	itfController     : I_Controller;
+	aAlarms           : ARRAY[0..GVL_Param.nALARM_COUNT - 1] OF I_Alarm;   // indexed by E_AlarmKind
+	stAlarmIn         : ST_AlarmInput;
+
+	eMode             : E_TankMode;
+	fManualValve      : LREAL;
+	fDemand           : LREAL;
+	bFaultInject      : BOOL;
+
+	fValveCmd         : LREAL;
+	fPidOutput        : LREAL;
+	bValveForced      : BOOL;
+	bOutflowInhibited : BOOL;
+
+	bRateInit         : BOOL;
+	fLevelFilt        : LREAL;
+	fLevelRate        : LREAL;
+	eFlowTrend        : E_FlowTrend;
+
+	eReject           : E_RejectCode;
+	sRejectText       : STRING(80);
+	nRequestCounter   : UDINT;
+
+	stStatus          : ST_TankStatus;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Acknowledge" Id="{4482ccc0-4b0d-4ff8-8174-8773f5dff003}">
+      <Declaration><![CDATA[// Acknowledge the alarms in the mask (bit n = E_AlarmKind n).
+METHOD Acknowledge
+VAR_INPUT
+	nAlarmMask : WORD;
+END_VAR
+VAR
+	i : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR i := 0 TO GVL_Param.nALARM_COUNT - 1 DO
+	IF (SHR(nAlarmMask, i) AND 1) <> 0 AND aAlarms[i] <> 0 THEN
+		aAlarms[i].Acknowledge();
+	END_IF
+END_FOR]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="ColdStart" Id="{92b3785e-b196-4c74-ac33-eeaf888120eb}">
+      <Declaration><![CDATA[// Apply the startup values (SPEC 6.3).
+METHOD ColdStart]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[eMode := E_TankMode.Off;
+fDemand := GVL_Param.fPCT_MIN;
+fManualValve := GVL_Param.fPCT_MIN;
+bFaultInject := FALSE;
+IF itfProcess <> 0 THEN
+	itfProcess.SetLevel(GVL_Param.fSTART_LEVEL);
+END_IF
+IF itfController <> 0 THEN
+	itfController.Reset();
+END_IF
+bRateInit := FALSE;]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="Controller" Id="{05f1396e-b6a5-4823-b9b5-f47cb8e2771d}">
+      <Declaration><![CDATA[// Closed-loop controller used in Auto.
+PROPERTY PUBLIC Controller : I_Controller]]></Declaration>
+      <Set Name="Set" Id="{ec4d6860-79db-4e59-9586-e34d9cdd5b6c}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[itfController := Controller;]]></ST>
+        </Implementation>
+      </Set>
+    </Property>
+    <Method Name="Execute" Id="{0cce64d9-2bc8-4dba-9ca3-4c2bd5fde8cb}">
+      <Declaration><![CDATA[// One control cycle.
+METHOD Execute
+VAR_INPUT
+	fDt : LREAL;   // s
+END_VAR
+VAR
+	fOutflow : LREAL;
+	bTrack   : BOOL;
+	i        : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// Cycle order: 1 simulate (valve -> process -> sensor), 2 evaluate alarms,
+// 3 valve command by mode, then interlock overrides, 4 level rate, 5 status.
+IF itfValve = 0 OR itfProcess = 0 OR itfSensor = 0 OR NOT M_NumberValid() THEN
+	eMode := E_TankMode.Off;
+	fValveCmd := GVL_Param.fPCT_MIN;
+	IF itfValve <> 0 THEN
+		itfValve.Command := fValveCmd;
+	END_IF
+	M_FillStatus();
+	RETURN;
+END_IF
+
+// 1
+itfValve.Execute(fDt);
+IF bOutflowInhibited THEN
+	fOutflow := GVL_Param.fPCT_MIN;
+ELSE
+	fOutflow := fDemand;
+END_IF
+itfProcess.Execute(fInlet := itfValve.Position, fOutflow := fOutflow, fDt := fDt);
+itfSensor.Execute(fDt);
+
+// 2
+stAlarmIn.fLevel := itfSensor.Level;
+stAlarmIn.bSensorValid := itfSensor.Valid;
+stAlarmIn.fSetpoint := GVL_Persist.aSettings[nTank].fSetpoint;
+stAlarmIn.eMode := eMode;
+stAlarmIn.fDt := fDt;
+stAlarmIn.stLimits := GVL_Persist.aSettings[nTank].stLimits;
+FOR i := 0 TO GVL_Param.nALARM_COUNT - 1 DO
+	IF aAlarms[i] <> 0 THEN
+		aAlarms[i].Evaluate(stAlarmIn);
+	END_IF
+END_FOR
+
+// 3: mode command, then interlocks (they follow the alarm condition, not the ack: PLAN D7).
+// The controller tracks the command actually sent unless it drives the valve itself.
+CASE eMode OF
+	E_TankMode.Manual:
+		fValveCmd := fManualValve;
+ELSE
+	fValveCmd := GVL_Param.fPCT_MIN;
+END_CASE
+bValveForced := M_AlarmRaised(E_AlarmKind.HH) OR M_AlarmRaised(E_AlarmKind.SensorFault);
+bOutflowInhibited := M_AlarmRaised(E_AlarmKind.LL);
+bTrack := eMode <> E_TankMode.Auto OR bValveForced;
+IF bValveForced THEN
+	fValveCmd := GVL_Param.fPCT_MIN;
+END_IF
+IF itfController <> 0 THEN
+	itfController.SetTuning(GVL_Persist.aSettings[nTank].stTuning);
+	fPidOutput := itfController.Execute(fSetpoint := GVL_Persist.aSettings[nTank].fSetpoint,
+	                                    fActual := itfSensor.Level,
+	                                    fDt := fDt,
+	                                    bTrack := bTrack,
+	                                    fTrackValue := fValveCmd);
+	IF NOT bTrack THEN
+		fValveCmd := fPidOutput;
+	END_IF
+END_IF
+itfValve.Command := fValveCmd;
+
+// 4, 5
+M_UpdateRate(fLevel := itfSensor.Level, fDt := fDt);
+M_FillStatus();]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="FaultInject" Id="{8888dc05-dda3-4848-ab80-60936ffaeef0}">
+      <Declaration><![CDATA[// Operator's sensor-fault inject switch, for the simulated sensor.
+PROPERTY PUBLIC FaultInject : BOOL]]></Declaration>
+      <Get Name="Get" Id="{8fbe7d5b-2628-42ce-a96c-a75778b71dbc}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[FaultInject := bFaultInject;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="M_AlarmRaised" Id="{7cb00ec1-17e4-4c66-8135-509122abecac}">
+      <Declaration><![CDATA[// Condition of one alarm; a missing alarm counts as raised (fail safe).
+METHOD PRIVATE M_AlarmRaised : BOOL
+VAR_INPUT
+	eKind : E_AlarmKind;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF aAlarms[TO_INT(eKind)] <> 0 THEN
+	M_AlarmRaised := aAlarms[TO_INT(eKind)].Raised;
+ELSE
+	M_AlarmRaised := TRUE;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_FillStatus" Id="{76662d99-0e25-476b-9d3f-ea2744157087}">
+      <Declaration><![CDATA[METHOD PRIVATE M_FillStatus
+VAR
+	i : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[stStatus.nTank := nTank;
+stStatus.eMode := eMode;
+IF itfSensor <> 0 THEN
+	stStatus.fLevel := itfSensor.Level;
+	stStatus.bSensorValid := itfSensor.Valid;
+ELSE
+	stStatus.bSensorValid := FALSE;
+END_IF
+IF itfProcess <> 0 THEN
+	stStatus.fLevelTrue := itfProcess.Level;
+END_IF
+IF itfValve <> 0 THEN
+	stStatus.fValvePos := itfValve.Position;
+END_IF
+stStatus.fValveCmd := fValveCmd;
+stStatus.bValveForced := bValveForced;
+stStatus.fDemand := fDemand;
+stStatus.bOutflowInhibited := bOutflowInhibited;
+stStatus.fManualValve := fManualValve;
+stStatus.bFaultInject := bFaultInject;
+stStatus.fLevelRate := fLevelRate;
+stStatus.eFlowTrend := eFlowTrend;
+stStatus.fPidOutput := fPidOutput;
+IF M_NumberValid() THEN
+	stStatus.stSettings := GVL_Persist.aSettings[nTank];
+	stStatus.fSetpoint := stStatus.stSettings.fSetpoint;
+END_IF
+stStatus.bAnyUnacked := FALSE;
+stStatus.eWorstSeverity := E_AlarmSeverity.None;
+FOR i := 0 TO GVL_Param.nALARM_COUNT - 1 DO
+	IF aAlarms[i] <> 0 THEN
+		stStatus.aAlarms[i] := aAlarms[i].Status;
+		IF stStatus.aAlarms[i].eState = E_AlarmState.ActiveUnacked
+		   OR stStatus.aAlarms[i].eState = E_AlarmState.ClearedUnacked THEN
+			stStatus.bAnyUnacked := TRUE;
+		END_IF
+		IF stStatus.aAlarms[i].eState <> E_AlarmState.Inactive
+		   AND TO_INT(stStatus.aAlarms[i].eSeverity) > TO_INT(stStatus.eWorstSeverity) THEN
+			stStatus.eWorstSeverity := stStatus.aAlarms[i].eSeverity;
+		END_IF
+	END_IF
+END_FOR
+stStatus.eReject := eReject;
+stStatus.sRejectText := sRejectText;
+stStatus.nRequestCounter := nRequestCounter;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_NumberValid" Id="{e36b973c-8fa9-4135-a732-c5d429e569ac}">
+      <Declaration><![CDATA[METHOD PRIVATE M_NumberValid : BOOL]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_NumberValid := nTank >= 1 AND nTank <= GVL_Param.nTankCount;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RecordResult" Id="{8b485c66-e821-476a-80b0-1a8672ca1b8b}">
+      <Declaration><![CDATA[// Store the outcome of a request for the status and count it (PLAN D12).
+METHOD PRIVATE M_RecordResult
+VAR_INPUT
+	eCode : E_RejectCode;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[eReject := eCode;
+sRejectText := F_RejectText(eCode);
+nRequestCounter := nRequestCounter + 1;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_UpdateRate" Id="{b07781db-b60b-4ae4-8b4b-24006a5ee7d3}">
+      <Declaration><![CDATA[// PT1 on the level, derivative, PT1 on the rate; then the flow trend.
+METHOD PRIVATE M_UpdateRate
+VAR_INPUT
+	fLevel : LREAL;   // measured, %
+	fDt    : LREAL;   // s
+END_VAR
+VAR
+	fAlpha    : LREAL;
+	fPrevFilt : LREAL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF fDt <= 0 THEN
+	RETURN;
+END_IF
+IF NOT bRateInit THEN
+	fLevelFilt := fLevel;
+	fLevelRate := 0;
+	bRateInit := TRUE;
+END_IF
+
+fAlpha := fDt / (GVL_Param.fRATE_FILTER_S + fDt);
+fPrevFilt := fLevelFilt;
+fLevelFilt := fLevelFilt + fAlpha * (fLevel - fLevelFilt);
+fLevelRate := fLevelRate + fAlpha * ((fLevelFilt - fPrevFilt) / fDt - fLevelRate);
+
+IF fLevelRate > GVL_Param.fRATE_STABLE_BAND THEN
+	eFlowTrend := E_FlowTrend.Filling;
+ELSIF fLevelRate < -GVL_Param.fRATE_STABLE_BAND THEN
+	eFlowTrend := E_FlowTrend.Draining;
+ELSE
+	eFlowTrend := E_FlowTrend.Stable;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="Number" Id="{754bc148-4860-4890-b189-091709716258}">
+      <Declaration><![CDATA[// Tank number 1..nTankCount; indexes the persistent settings.
+PROPERTY PUBLIC Number : INT]]></Declaration>
+      <Set Name="Set" Id="{0af8cccb-c56d-499d-9da7-1af393f1cb1d}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[nTank := Number;]]></ST>
+        </Implementation>
+      </Set>
+    </Property>
+    <Property Name="Process" Id="{7e100913-5a38-445b-9d2b-e2d2f174962b}">
+      <Declaration><![CDATA[// Process (tank physics) component.
+PROPERTY PUBLIC Process : I_TankProcess]]></Declaration>
+      <Set Name="Set" Id="{534da7fd-bf04-4066-b98d-f51973452c79}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[itfProcess := Process;]]></ST>
+        </Implementation>
+      </Set>
+    </Property>
+    <Method Name="RequestOperation" Id="{38b89f03-8636-4668-95a5-2719fc3bb793}">
+      <Declaration><![CDATA[// Validate and apply mode, manual valve, demand and fault inject; records the result in the status.
+METHOD RequestOperation : E_RejectCode
+VAR_IN_OUT CONSTANT
+	stReq : ST_OperationRequest;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[RequestOperation := F_ValidateOperation(stReq);
+IF RequestOperation = E_RejectCode.None THEN
+	eMode := F_ToTankMode(stReq.nMode);
+	fManualValve := stReq.fManualValve;
+	fDemand := stReq.fDemand;
+	bFaultInject := stReq.bFaultInject;
+END_IF
+M_RecordResult(RequestOperation);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="RequestSettings" Id="{d210b46c-6d3e-4b41-a017-290df1ec873a}">
+      <Declaration><![CDATA[// Validate and apply persistent settings.
+METHOD RequestSettings : E_RejectCode
+VAR_IN_OUT CONSTANT
+	stSettings : ST_TankSettings;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT M_NumberValid() THEN
+	RequestSettings := E_RejectCode.TankIndex;
+ELSE
+	RequestSettings := F_ValidateSettings(stSettings);
+END_IF
+IF RequestSettings = E_RejectCode.None THEN
+	GVL_Persist.aSettings[nTank] := stSettings;
+	GVL_Persist.aSettings[nTank].nSignature := GVL_Param.nSETTINGS_SIGNATURE;
+	IF itfController <> 0 THEN
+		itfController.SetTuning(stSettings.stTuning);
+	END_IF
+END_IF
+M_RecordResult(RequestSettings);]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="Sensor" Id="{5cff1e6f-8a99-4749-908a-1046ad8d4d6b}">
+      <Declaration><![CDATA[// Level sensor component.
+PROPERTY PUBLIC Sensor : I_LevelSensor]]></Declaration>
+      <Set Name="Set" Id="{97d7ce0a-847d-42e1-80ef-33910eb7b0b3}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[itfSensor := Sensor;]]></ST>
+        </Implementation>
+      </Set>
+    </Property>
+    <Method Name="SetAlarm" Id="{71f6f2e1-bc38-48b4-9c8b-aaf2fb067351}">
+      <Declaration><![CDATA[// Inject the alarm instance for one alarm kind.
+METHOD SetAlarm
+VAR_INPUT
+	eKind  : E_AlarmKind;
+	itfAlarm : I_Alarm;
+END_VAR
+VAR
+	nIdx : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nIdx := TO_INT(eKind);
+IF nIdx >= 0 AND nIdx < GVL_Param.nALARM_COUNT THEN
+	aAlarms[nIdx] := itfAlarm;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="Status" Id="{df62b5a3-05bc-48cd-9b19-9372c424229e}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Status : ST_TankStatus]]></Declaration>
+      <Get Name="Get" Id="{7c1d0484-338d-466a-bf83-30a68a09fc89}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Status := stStatus;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="Valve" Id="{607448c8-b910-4235-8cfe-7d64a0f5a77b}">
+      <Declaration><![CDATA[// Inlet valve component.
+PROPERTY PUBLIC Valve : I_Valve]]></Declaration>
+      <Set Name="Set" Id="{77ad9b64-d6dd-4947-98c4-8ed4c79417b7}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[itfValve := Valve;]]></ST>
+        </Implementation>
+      </Set>
+    </Property>
+  </POU>
+</TcPlcObject>

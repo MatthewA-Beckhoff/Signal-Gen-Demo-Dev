@@ -1,0 +1,128 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_PinAccess" Id="{36f0772f-0b4e-4448-b4f2-11df97b5acda}" SpecialFunc="None">
+    <Declaration><![CDATA[// PIN authorisation (PH-3): the PIN is compared with GVL_Param.stParam.sPenthousePin. An authorisation is valid for
+// one call (M_Consume) or until tAuthTimeout. Simulates a key switch; not real security.
+// Panel ids: GVL_Const.HALL_PANEL (0) and car panels 1..NUM_CARS, so one array covers both.
+FUNCTION_BLOCK FB_PinAccess IMPLEMENTS I_AccessControl
+VAR
+	aAuthorised : ARRAY[GVL_Const.HALL_PANEL..GVL_Const.NUM_CARS] OF BOOL;
+	aAge        : ARRAY[GVL_Const.HALL_PANEL..GVL_Const.NUM_CARS] OF LREAL;   // s since authorisation
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="M_Authorise" Id="{66889d10-7c1c-4620-8c07-08bc7f804978}">
+      <Declaration><![CDATA[// Checks sPin and authorises nPanel if it is right; a wrong PIN returns FALSE and counts in stDiag.nWrongPinCount.
+METHOD M_Authorise : BOOL
+VAR_INPUT
+	nPanel : INT;
+	sPin   : STRING(GVL_Const.PIN_LEN);
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT M_ValidPanel(nPanel := nPanel) THEN
+	RETURN;
+END_IF
+IF sPin = GVL_Param.stParam.sPenthousePin THEN
+	aAuthorised[nPanel] := TRUE;
+	aAge[nPanel] := 0;
+	M_Authorise := TRUE;
+ELSE
+	GVL_Api.stState.stDiag.nWrongPinCount := GVL_Api.stState.stDiag.nWrongPinCount + 1;
+END_IF
+M_Publish();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Consume" Id="{562c9d0a-f528-4a39-8b8e-9a2088b99fbf}">
+      <Declaration><![CDATA[// Uses up the authorisation of nPanel for one call; TRUE if there was one.
+METHOD M_Consume : BOOL
+VAR_INPUT
+	nPanel : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT M_ValidPanel(nPanel := nPanel) THEN
+	RETURN;
+END_IF
+M_Consume := aAuthorised[nPanel];
+aAuthorised[nPanel] := FALSE;
+aAge[nPanel] := 0;
+M_Publish();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Cyclic" Id="{31dde71b-c7e3-4821-9ff3-1c23efca4a2f}">
+      <Declaration><![CDATA[// Call once per cycle: expires authorisations after tAuthTimeout and publishes the authorisation flags.
+METHOD M_Cyclic : BOOL
+VAR_INPUT
+	fDt      : LREAL;   // task cycle time, s
+END_VAR
+VAR
+	fTimeout : LREAL;   // s
+	nPanel   : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fTimeout := F_TimeToSeconds(GVL_Param.stParam.tAuthTimeout);
+FOR nPanel := GVL_Const.HALL_PANEL TO GVL_Const.NUM_CARS DO
+	IF aAuthorised[nPanel] THEN
+		aAge[nPanel] := aAge[nPanel] + fDt;
+		IF aAge[nPanel] >= fTimeout - GVL_Const.POSITION_EPSILON THEN
+			aAuthorised[nPanel] := FALSE;
+			aAge[nPanel] := 0;
+			GVL_Api.stState.stDiag.nAuthTimeouts := GVL_Api.stState.stDiag.nAuthTimeouts + 1;
+		END_IF
+	END_IF
+END_FOR
+M_Publish();
+M_Cyclic := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_IsAuthorised" Id="{fcd943f0-5d9b-4594-a454-f73b9e295d43}">
+      <Declaration><![CDATA[// TRUE while nPanel holds an unused, unexpired authorisation.
+METHOD M_IsAuthorised : BOOL
+VAR_INPUT
+	nPanel : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF M_ValidPanel(nPanel := nPanel) THEN
+	M_IsAuthorised := aAuthorised[nPanel];
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Publish" Id="{ba4da031-a42d-47cf-91da-d868fc1efbef}">
+      <Declaration><![CDATA[// Copies the authorisation flags to the ADS state (stDiag.bHallAuthorised, aCar[n].bAuthorised).
+METHOD PRIVATE M_Publish : BOOL
+VAR
+	nCar : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[GVL_Api.stState.stDiag.bHallAuthorised := aAuthorised[GVL_Const.HALL_PANEL];
+FOR nCar := 1 TO GVL_Const.NUM_CARS DO
+	GVL_Api.stState.aCar[nCar].bAuthorised := aAuthorised[nCar];
+END_FOR
+M_Publish := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ValidPanel" Id="{6d129546-0f29-423c-bce5-fb8336e71282}">
+      <Declaration><![CDATA[// TRUE if nPanel is the penthouse hall panel or a car panel.
+METHOD PRIVATE M_ValidPanel : BOOL
+VAR_INPUT
+	nPanel : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ValidPanel := nPanel >= GVL_Const.HALL_PANEL AND nPanel <= GVL_Const.NUM_CARS;
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

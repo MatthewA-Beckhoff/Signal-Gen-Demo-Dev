@@ -1,0 +1,35 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SimClock" Id="{311d011a-f6bd-4ac8-bd06-ff6fc2995fb3}" SpecialFunc="None">
+    <Declaration><![CDATA[// The one simulation clock: sim dt = task dt x time scale. All control timing derives from fDt.
+FUNCTION_BLOCK FB_SimClock
+VAR_INPUT
+	fTimeScale : LREAL;		// requested, limited to fTIME_SCALE_MIN..fTIME_SCALE_MAX
+END_VAR
+VAR_OUTPUT
+	fDt        : LREAL;		// s sim time of this cycle
+	fTaskDt    : LREAL;		// s real time of this cycle
+	fScale     : LREAL;		// time scale in use
+	fSimTime   : LREAL;		// s sim time since start
+	nCycle     : UDINT;		// cycles since start
+END_VAR
+VAR CONSTANT
+	fTICK_TO_S : LREAL := 1.0E-7;	// _TaskInfo cycle time unit is 100 ns
+END_VAR
+VAR
+	nTaskIdx   : DINT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[nTaskIdx := GETCURTASKINDEXEX();
+IF nTaskIdx > 0 THEN
+	fTaskDt := UDINT_TO_LREAL(_TaskInfo[nTaskIdx].CycleTime) * fTICK_TO_S;
+END_IF
+fScale := LIMIT(GVL_Param.fTIME_SCALE_MIN, fTimeScale, GVL_Param.fTIME_SCALE_MAX);
+fDt := fTaskDt * fScale;
+fSimTime := fSimTime + fDt;
+nCycle := nCycle + 1;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

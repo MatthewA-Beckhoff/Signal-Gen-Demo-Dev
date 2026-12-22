@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_Test" Id="{5b9a3595-9d7f-4fa3-8b17-ec6626697ee0}">
+    <Declaration><![CDATA[// Test hooks. Ignored while bEnable is FALSE.
+{attribute 'qualified_only'}
+VAR_GLOBAL
+	bEnable     : BOOL := FALSE;
+	stBench     : ST_TestBench;
+	anPlace     : ARRAY[1..GVL_Const.nCars] OF INT; // floor to put a stopped, closed car at; the PLC sets it back to 0
+	bNoParking  : BOOL;                             // level: cars stay where they are
+	bClearCalls : BOOL;                             // pulse: cancel all car and hall calls
+END_VAR]]></Declaration>
+  </GVL>
+</TcPlcObject>

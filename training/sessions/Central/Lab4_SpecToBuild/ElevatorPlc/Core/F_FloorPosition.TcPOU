@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_FloorPosition" Id="{8af8748e-460b-47f8-a21c-b07382c27bd9}" SpecialFunc="None">
+    <Declaration><![CDATA[// Position of a floor's sill in m above floor 1 level.
+FUNCTION F_FloorPosition : LREAL
+VAR_INPUT
+	nFloor : INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[F_FloorPosition := INT_TO_LREAL(nFloor - 1) * GVL_Param.fFLOOR_HEIGHT;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

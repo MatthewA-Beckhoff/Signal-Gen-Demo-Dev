@@ -1,0 +1,132 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_ShortestEtaDispatcher" Id="{3b0bd255-b803-40aa-857c-5400875a2208}" SpecialFunc="None">
+    <Declaration><![CDATA[// Gives each hall call to the car with the shortest estimated arrival. A call moves to another car only
+// if that car is faster by the margin, so calls don't jump back and forth.
+FUNCTION_BLOCK FB_ShortestEtaDispatcher IMPLEMENTS I_DispatchStrategy
+VAR
+	fbEta     : FB_EtaEstimator;
+	refParams : REFERENCE TO ST_Parameters;
+	itfLog    : I_EventSink;
+	nCheck    : INT;   // call whose assignment is re-checked in this cycle
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[;]]></ST>
+    </Implementation>
+    <Method Name="M_Assign" Id="{e224f26d-5a03-4a58-8adf-b479336596b5}">
+      <Declaration><![CDATA[// Decides which car answers each active hall call. Called once per cycle; updates nCar and fEta of the calls.
+METHOD M_Assign
+VAR_IN_OUT
+	aCars     : ARRAY[1..GVL_Const.nCars] OF ST_CarSnapshot;
+	aHallUp   : ARRAY[1..GVL_Const.nFloors] OF ST_HallCall;
+	aHallDown : ARRAY[1..GVL_Const.nFloors] OF ST_HallCall;
+END_VAR
+VAR
+	f : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT __ISVALIDREF(refParams) OR itfLog = 0 THEN
+	RETURN;
+END_IF
+
+nCheck := nCheck MOD (2 * GVL_Const.nFloors) + 1;
+FOR f := 1 TO GVL_Const.nFloors DO
+	M_Handle(aCars := aCars, stCall := aHallUp[f], nFloor := f, eDirection := E_Direction.Up, bRecheck := nCheck = f);
+	M_Handle(aCars := aCars, stCall := aHallDown[f], nFloor := f, eDirection := E_Direction.Down, bRecheck := nCheck = GVL_Const.nFloors + f);
+END_FOR]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Configure" Id="{0b2a6a40-4714-4c2a-95a7-28525b486695}">
+      <Declaration><![CDATA[// Connects settings, the door speed of each floor and the event log.
+METHOD M_Configure : BOOL
+VAR_INPUT
+	refSettings  : REFERENCE TO ST_Parameters;
+	itfDoorTheme : I_DoorTheme; // optional
+	itfEventSink : I_EventSink;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[refParams REF= refSettings;
+itfLog := itfEventSink;
+M_Configure := fbEta.M_Configure(refSettings, itfDoorTheme) AND itfLog <> 0;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Handle" Id="{a1c6b8c0-b611-44d8-a571-56c221f04000}">
+      <Declaration><![CDATA[// One hall call: release it from a car that can't serve it, assign it, or re-check its assignment.
+METHOD PRIVATE M_Handle
+VAR_IN_OUT
+	aCars      : ARRAY[1..GVL_Const.nCars] OF ST_CarSnapshot;
+	stCall     : ST_HallCall;
+END_VAR
+VAR_INPUT
+	nFloor     : INT;
+	eDirection : E_Direction;
+	bRecheck   : BOOL;
+END_VAR
+VAR
+	nOld       : INT;
+	nBest      : INT;
+	fBest      : LREAL;
+	fEta       : LREAL;
+	bBraking   : BOOL;
+	i          : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT stCall.bActive THEN
+	RETURN;
+END_IF
+
+nOld := stCall.nCar;
+IF nOld <> 0 THEN
+	bBraking := aCars[nOld].bBraking AND aCars[nOld].nTarget = nFloor;
+	IF aCars[nOld].bAvailable AND (bBraking OR NOT aCars[nOld].bFull) THEN
+		IF NOT bRecheck THEN
+			RETURN;
+		END_IF
+		stCall.fEta := fbEta.M_Estimate(aCars[nOld], nFloor, eDirection);
+		IF bBraking THEN
+			RETURN;
+		END_IF
+		fBest := stCall.fEta - refParams.fReassignMargin;
+	ELSE
+		stCall.nCar := 0;
+		fBest := 1E9;
+	END_IF
+ELSE
+	fBest := 1E9;
+END_IF
+
+FOR i := 1 TO GVL_Const.nCars DO
+	IF i <> nOld AND aCars[i].bAvailable AND NOT aCars[i].bFull THEN
+		fEta := fbEta.M_Estimate(aCars[i], nFloor, eDirection);
+		IF fEta < fBest THEN
+			fBest := fEta;
+			nBest := i;
+		END_IF
+	END_IF
+END_FOR
+
+IF nBest <> 0 THEN
+	stCall.nCar := nBest;
+	stCall.fEta := fBest;
+	itfLog.M_Log(E_EventCode.HallCallAssigned, nBest, nFloor, TO_LREAL(eDirection));
+END_IF
+
+// Keep the snapshots up to date for the next call in this cycle.
+IF nOld <> 0 AND stCall.nCar <> nOld THEN
+	IF eDirection = E_Direction.Up THEN
+		aCars[nOld].stCalls.abUp[nFloor] := FALSE;
+	ELSE
+		aCars[nOld].stCalls.abDown[nFloor] := FALSE;
+	END_IF
+END_IF
+IF nBest <> 0 THEN
+	IF eDirection = E_Direction.Up THEN
+		aCars[nBest].stCalls.abUp[nFloor] := TRUE;
+	ELSE
+		aCars[nBest].stCalls.abDown[nFloor] := TRUE;
+	END_IF
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,128 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_AlarmBase" Id="{5bad92a6-499e-4aaf-9c57-4606eeba7c38}" SpecialFunc="None">
+    <Declaration><![CDATA[// Common alarm behaviour: raise/clear state machine and acknowledgement. Subclasses supply the condition.
+// EventLogger link not built (user decision, Phase 4); Init keeps the hook for it.
+FUNCTION_BLOCK ABSTRACT FB_AlarmBase IMPLEMENTS I_Alarm
+VAR
+	nTank       : INT;
+	eKind       : E_AlarmKind;
+	eSeverity   : E_AlarmSeverity;
+	eState      : E_AlarmState;
+	bRaised     : BOOL;
+	nTimeRaised : ULINT;   // FILETIME, UTC
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Acknowledge" Id="{c787e444-5ad4-42fb-809c-7d8361f53362}">
+      <Declaration><![CDATA[// Acknowledge: active alarms become acked, cleared ones disappear.
+METHOD Acknowledge]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE eState OF
+	E_AlarmState.ActiveUnacked:
+		eState := E_AlarmState.ActiveAcked;
+	E_AlarmState.ClearedUnacked:
+		eState := E_AlarmState.Inactive;
+END_CASE]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Configure" Id="{9b7268b5-d20d-4453-841b-8edcab2735e1}">
+      <Declaration><![CDATA[// Set the alarm kind; the severity follows from it.
+METHOD Configure
+VAR_INPUT
+	eKind : E_AlarmKind;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[THIS^.eKind := eKind;
+eSeverity := F_AlarmSeverity(eKind);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Evaluate" Id="{656e5170-9899-4cbd-a71e-afe29de9c3b5}">
+      <Declaration><![CDATA[// Raise or clear from the input and advance the state machine.
+METHOD Evaluate
+VAR_IN_OUT CONSTANT
+	stIn : ST_AlarmInput;
+END_VAR
+VAR
+	bCondition : BOOL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF M_Frozen(stIn) THEN
+	RETURN;
+END_IF
+
+bCondition := M_Condition(stIn);
+IF bCondition AND NOT bRaised THEN
+	bRaised := TRUE;
+	nTimeRaised := F_GetSystemTime();
+	eState := E_AlarmState.ActiveUnacked;
+ELSIF NOT bCondition AND bRaised THEN
+	bRaised := FALSE;
+	IF eState = E_AlarmState.ActiveAcked THEN
+		eState := E_AlarmState.Inactive;
+	ELSE
+		eState := E_AlarmState.ClearedUnacked;
+	END_IF
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Init" Id="{516c8ee1-747b-4497-b79c-54a1026b0772}">
+      <Declaration><![CDATA[// Bind the alarm to its tank (first cycle).
+METHOD Init : BOOL
+VAR_INPUT
+	nTank : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[THIS^.nTank := nTank;
+Init := TRUE;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Condition" Id="{81c5235c-32fc-4724-8001-80df7d2e0430}">
+      <Declaration><![CDATA[// New raised state for this cycle, including hysteresis/delay (bRaised holds the previous state).
+METHOD PROTECTED ABSTRACT M_Condition : BOOL
+VAR_IN_OUT CONSTANT
+	stIn : ST_AlarmInput;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Frozen" Id="{39ea3083-7d05-4151-91a8-bc5887dddd65}">
+      <Declaration><![CDATA[// TRUE holds the state unchanged; level alarms freeze while the sensor is invalid (PLAN D9).
+METHOD PROTECTED M_Frozen : BOOL
+VAR_IN_OUT CONSTANT
+	stIn : ST_AlarmInput;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_Frozen := NOT stIn.bSensorValid;]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="Raised" Id="{7b3f3c79-8c25-40c5-8a19-5b121ebe38e2}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Raised : BOOL]]></Declaration>
+      <Get Name="Get" Id="{c44743c7-ebf2-4f41-8e53-535955cf465d}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Raised := bRaised;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="Status" Id="{e66195d9-bab8-4e8c-b63f-cabc8caa6c10}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Status : ST_AlarmStatus]]></Declaration>
+      <Get Name="Get" Id="{1c7994b2-b9cd-4002-8506-e14d40946312}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Status.eKind := eKind;
+Status.eState := eState;
+Status.eSeverity := eSeverity;
+Status.bRaised := bRaised;
+Status.nTimeRaised := nTimeRaised;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+  </POU>
+</TcPlcObject>

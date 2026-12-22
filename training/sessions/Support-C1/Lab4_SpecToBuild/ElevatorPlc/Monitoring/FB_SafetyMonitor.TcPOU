@@ -1,0 +1,101 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SafetyMonitor" Id="{d58130a8-de29-4438-b2b6-a1da1a0dbb4c}" SpecialFunc="None">
+    <Declaration><![CDATA[// Counts violations of the safety rules. Watches the simulated hardware, not the flags of the controllers.
+// 1 moving with doors not closed, 2 doors not closed while moving or not level, 3 closing before the minimum open times,
+// 4 doors reported closed while they aren't, 5 penthouse call accepted without authorization.
+FUNCTION_BLOCK FB_SafetyMonitor
+VAR_OUTPUT
+	anViolations : ARRAY[1..nChecks] OF UDINT;
+END_VAR
+VAR
+	abViolation  : ARRAY[1..GVL_Const.nCars, 1..nChecks] OF BOOL; // counted once per occurrence
+	afPosition   : ARRAY[1..GVL_Const.nCars] OF LREAL;  // m, last cycle
+	afOpening    : ARRAY[1..GVL_Const.nCars] OF LREAL;  // last cycle
+	afOpenTime   : ARRAY[1..GVL_Const.nCars] OF LREAL;  // s fully open
+	afSignalTime : ARRAY[1..GVL_Const.nCars] OF LREAL;  // s since a hall call was answered
+	abHallStop   : ARRAY[1..GVL_Const.nCars] OF BOOL;
+	afAuthorized : ARRAY[1..GVL_Const.nCars] OF LREAL;  // s left after a credential
+	abPenthouse  : ARRAY[1..GVL_Const.nCars] OF BOOL;   // PH button lit, last cycle
+END_VAR
+VAR CONSTANT
+	nChecks      : INT := 5;
+	fRounding    : LREAL := 0.001; // s
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[;]]></ST>
+    </Implementation>
+    <Method Name="M_CheckCar" Id="{be6aea9a-12bd-4bac-b7ea-a0186cd4078f}">
+      <Declaration><![CDATA[// Checks one car. Call once per car and cycle, after the hardware simulation.
+METHOD M_CheckCar
+VAR_INPUT
+	nCar            : INT;
+	fCycle          : LREAL;                    // s
+	refDrive        : REFERENCE TO FB_SimDrive;
+	refDoor         : REFERENCE TO FB_SimDoor;
+	refParams       : REFERENCE TO ST_Parameters;
+	bReportedClosed : BOOL;                     // what the door controller claims
+	bHallAnswered   : BOOL;                     // for one cycle: arrival signal for a hall call
+	bCredential     : BOOL;                     // for one cycle: valid credential in this car
+	bPenthouseLit   : BOOL;                     // PH button of this car
+END_VAR
+VAR
+	abNow   : ARRAY[1..nChecks] OF BOOL;
+	fOffset : LREAL;                            // m, distance to the nearest floor level
+	bMoved  : BOOL;
+	n       : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fOffset := refDrive.Position / refParams.fFloorHeight;
+fOffset := ABS(fOffset - LREAL_TO_DINT(fOffset)) * refParams.fFloorHeight;
+bMoved := refDrive.Velocity <> 0 OR refDrive.Position <> afPosition[nCar];
+
+// 1 and 2: interlocks
+abNow[1] := bMoved AND refDoor.fOpening > 0;
+abNow[2] := refDoor.fOpening > 0 AND (NOT refDrive.IsStandstill OR fOffset > GVL_Const.fLevelTolerance);
+
+// 3: minimum open times, checked when the doors leave the fully open position
+afSignalTime[nCar] := afSignalTime[nCar] + fCycle;
+IF bHallAnswered THEN
+	abHallStop[nCar] := TRUE;
+	afSignalTime[nCar] := 0;
+END_IF
+IF refDoor.fOpening >= 1 THEN
+	afOpenTime[nCar] := afOpenTime[nCar] + fCycle;
+ELSE
+	IF afOpening[nCar] >= 1 THEN
+		abNow[3] := afOpenTime[nCar] + fCycle < MAX(refParams.fMinOpenCar, GVL_Const.fAdaMinOpen) - fRounding
+			OR (abHallStop[nCar] AND afSignalTime[nCar] < MAX(refParams.fMinNotifyHall, GVL_Const.fAdaMinNotify) - fRounding);
+	END_IF
+	afOpenTime[nCar] := 0;
+END_IF
+IF refDoor.fOpening <= 0 AND NOT bHallAnswered THEN
+	abHallStop[nCar] := FALSE;
+END_IF
+
+// 4: doors reported closed
+abNow[4] := bReportedClosed AND refDoor.fOpening > 0;
+
+// 5: penthouse
+afAuthorized[nCar] := MAX(0, afAuthorized[nCar] - fCycle);
+IF bCredential THEN
+	afAuthorized[nCar] := refParams.fCredentialTime;
+END_IF
+IF bPenthouseLit AND NOT abPenthouse[nCar] THEN
+	abNow[5] := afAuthorized[nCar] <= 0;
+	afAuthorized[nCar] := 0;
+END_IF
+
+FOR n := 1 TO nChecks DO
+	IF abNow[n] AND NOT abViolation[nCar, n] THEN
+		anViolations[n] := anViolations[n] + 1;
+	END_IF
+	abViolation[nCar, n] := abNow[n];
+END_FOR
+afPosition[nCar] := refDrive.Position;
+afOpening[nCar] := refDoor.fOpening;
+abPenthouse[nCar] := bPenthouseLit;]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

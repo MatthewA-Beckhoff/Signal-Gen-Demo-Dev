@@ -1,0 +1,57 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Channel" Id="{0bf932cd-67b2-40b4-91b3-3e1b10ce61bb}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK FB_Channel
+VAR_INPUT
+	fDt : LREAL;
+END_VAR
+VAR_IN_OUT
+	stCfg : ST_ChannelConfig;
+END_VAR
+VAR_OUTPUT
+	fOutput : LREAL;
+	nRaw    : INT;
+END_VAR
+VAR
+	fbSine     : FB_Sine;
+	fbSquare   : FB_Square;
+	fbTriangle : FB_Triangle;
+	fPhase     : LREAL;
+	fFreq      : LREAL;
+	fWave      : LREAL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF NOT stCfg.bEnable THEN
+	fPhase  := 0.0;
+	fOutput := 0.0;
+	nRaw    := 0;
+	RETURN;
+END_IF
+
+// at least 10 samples per period
+fFreq := LIMIT(0.001, stCfg.fFreqHz, 0.1 / fDt);
+
+// MOD is integer-only; one subtraction suffices because the LIMIT above caps the step at 0.1 per cycle
+fPhase := fPhase + fFreq * fDt;
+IF fPhase >= 1.0 THEN
+	fPhase := fPhase - 1.0;
+END_IF
+
+CASE stCfg.eWaveform OF
+	E_Waveform.Sine:
+		fWave := fbSine.Sample(fPhase := fPhase);
+	E_Waveform.Square:
+		fWave := fbSquare.Sample(fPhase := fPhase, fDutyRatio := stCfg.fDutyCycle / 100.0);
+	E_Waveform.Triangle:
+		fWave := fbTriangle.Sample(fPhase := fPhase);
+ELSE
+	fWave := 0.0;
+END_CASE
+
+fOutput := LIMIT(-10.0, stCfg.fOffset + stCfg.fAmplitude * fWave, 10.0);
+nRaw    := LREAL_TO_INT(fOutput / 10.0 * 32767.0);
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

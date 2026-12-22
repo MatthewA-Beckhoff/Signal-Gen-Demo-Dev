@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_Sim" Id="{bd3b7f57-d13b-4186-b09d-cc7872e8f4eb}">
+    <Declaration><![CDATA[// Simulated operator inputs. Written over ADS, by the HTML page and by the scenario runner alike.
+{attribute 'qualified_only'}
+VAR_GLOBAL
+	fTimeScale : LREAL := 1.0;		// 1..10, sim time per real time
+	aHallUp    : ARRAY[1..GVL_Param.nFLOORS] OF ST_ButtonInput;	// top floor has no Up button (ignored)
+	aHallDown  : ARRAY[1..GVL_Param.nFLOORS] OF ST_ButtonInput;	// bottom floor has no Down button (ignored)
+	aCar       : ARRAY[1..GVL_Param.nCARS] OF ST_CarInputs;
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>

@@ -1,0 +1,66 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_DirectionAt" Id="{b3dfe7b5-1bbb-4023-92eb-3d65de2aeab0}" SpecialFunc="None">
+    <Declaration><![CDATA[// Direction a car serves at a floor: it keeps its direction while anything is left there, then turns.
+// Without a direction it takes the call here, or the nearest one (ties: up). None = no calls.
+FUNCTION F_DirectionAt : E_Direction
+VAR_IN_OUT
+	stCalls    : ST_CallSet;
+END_VAR
+VAR_INPUT
+	nFloor     : INT;
+	eDirection : E_Direction; // direction of arrival
+END_VAR
+VAR
+	bUpHere   : BOOL;
+	bDownHere : BOOL;
+	nUp       : INT;
+	nDown     : INT;
+	i         : INT;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[F_DirectionAt := E_Direction.None;
+IF nFloor < 1 OR nFloor > GVL_Const.nFloors THEN
+	RETURN;
+END_IF
+
+bUpHere := stCalls.abUp[nFloor];
+bDownHere := stCalls.abDown[nFloor];
+nUp := F_NextStop(stCalls, E_Direction.Up, nFloor + 1);
+nDown := F_NextStop(stCalls, E_Direction.Down, nFloor - 1);
+
+IF eDirection = E_Direction.Up THEN
+	IF bUpHere OR nUp <> 0 THEN
+		F_DirectionAt := E_Direction.Up;
+	ELSIF bDownHere OR nDown <> 0 THEN
+		F_DirectionAt := E_Direction.Down;
+	END_IF
+ELSIF eDirection = E_Direction.Down THEN
+	IF bDownHere OR nDown <> 0 THEN
+		F_DirectionAt := E_Direction.Down;
+	ELSIF bUpHere OR nUp <> 0 THEN
+		F_DirectionAt := E_Direction.Up;
+	END_IF
+ELSIF bUpHere THEN
+	F_DirectionAt := E_Direction.Up;
+ELSIF bDownHere THEN
+	F_DirectionAt := E_Direction.Down;
+ELSE
+	FOR i := 1 TO GVL_Const.nFloors - 1 DO
+		IF nFloor + i <= GVL_Const.nFloors THEN
+			IF stCalls.abCar[nFloor + i] OR stCalls.abUp[nFloor + i] OR stCalls.abDown[nFloor + i] THEN
+				F_DirectionAt := E_Direction.Up;
+				RETURN;
+			END_IF
+		END_IF
+		IF nFloor - i >= 1 THEN
+			IF stCalls.abCar[nFloor - i] OR stCalls.abUp[nFloor - i] OR stCalls.abDown[nFloor - i] THEN
+				F_DirectionAt := E_Direction.Down;
+				RETURN;
+			END_IF
+		END_IF
+	END_FOR
+END_IF]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

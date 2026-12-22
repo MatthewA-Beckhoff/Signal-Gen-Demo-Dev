@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="E_PassengerState" Id="{ae59a0d6-36ef-43b9-9a0b-f0b076617d30}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+TYPE E_PassengerState :
+(
+	Free    := 0, // unused place in the pool
+	Waiting := 1,
+	Riding  := 2
+) INT;
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

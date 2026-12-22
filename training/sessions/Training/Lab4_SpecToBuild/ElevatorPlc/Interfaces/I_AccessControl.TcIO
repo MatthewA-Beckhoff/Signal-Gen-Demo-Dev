@@ -1,0 +1,41 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_AccessControl" Id="{49daeb13-687e-47ba-b979-c8cd15466276}">
+    <Declaration><![CDATA[// Penthouse authorisation per panel (PH-1..3). Panel GVL_Const.HALL_PANEL (0) = penthouse hall panel, 1..NUM_CARS = car panels.
+INTERFACE I_AccessControl
+]]></Declaration>
+    <Method Name="M_Authorise" Id="{0a3b036b-fcaa-4371-9584-a39a280cfb6f}">
+      <Declaration><![CDATA[// Checks sPin and authorises nPanel if it is right; a wrong PIN returns FALSE and counts in stDiag.nWrongPinCount.
+METHOD M_Authorise : BOOL
+VAR_INPUT
+	nPanel : INT;
+	sPin   : STRING(GVL_Const.PIN_LEN);
+END_VAR
+]]></Declaration>
+    </Method>
+    <Method Name="M_Consume" Id="{69010aa3-d9c6-4e21-94d9-657863f354bd}">
+      <Declaration><![CDATA[// Uses up the authorisation of nPanel for one call; TRUE if there was one.
+METHOD M_Consume : BOOL
+VAR_INPUT
+	nPanel : INT;
+END_VAR
+]]></Declaration>
+    </Method>
+    <Method Name="M_Cyclic" Id="{c35a94a4-b073-4100-a2d9-96dee3e8570e}">
+      <Declaration><![CDATA[// Call once per cycle: expires authorisations after tAuthTimeout and publishes the authorisation flags.
+METHOD M_Cyclic : BOOL
+VAR_INPUT
+	fDt : LREAL;   // task cycle time, s
+END_VAR
+]]></Declaration>
+    </Method>
+    <Method Name="M_IsAuthorised" Id="{3cf54459-c002-44ca-9289-a5103799a34b}">
+      <Declaration><![CDATA[// TRUE while nPanel holds an unused, unexpired authorisation.
+METHOD M_IsAuthorised : BOOL
+VAR_INPUT
+	nPanel : INT;
+END_VAR
+]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

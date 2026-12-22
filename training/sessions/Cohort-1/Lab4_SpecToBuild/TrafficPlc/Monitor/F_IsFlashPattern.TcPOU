@@ -1,0 +1,29 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_IsFlashPattern" Id="{3c639cd8-188f-4e9f-aef1-3f6325ca48d5}" SpecialFunc="None">
+    <Declaration><![CDATA[// TRUE when no vehicle head shows anything but its flash-pattern lamp (SPEC 6.1), lit or dark.
+FUNCTION F_IsFlashPattern : BOOL
+VAR_IN_OUT CONSTANT
+	stImage : ST_SignalImage;
+END_VAR
+VAR
+	i : INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[F_IsFlashPattern := TRUE;
+FOR i := 1 TO GVL_Param.nPHASES DO
+	IF stImage.aHead[i].bGreen OR stImage.aHead[i].bFlashYellowArrow THEN
+		F_IsFlashPattern := FALSE;
+	ELSIF GVL_Param.aFLASH_PATTERN[i] = E_Indication.FlashYellow THEN
+		IF stImage.aHead[i].bRed THEN
+			F_IsFlashPattern := FALSE;
+		END_IF
+	ELSIF stImage.aHead[i].bYellow THEN
+		F_IsFlashPattern := FALSE;
+	END_IF
+END_FOR
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

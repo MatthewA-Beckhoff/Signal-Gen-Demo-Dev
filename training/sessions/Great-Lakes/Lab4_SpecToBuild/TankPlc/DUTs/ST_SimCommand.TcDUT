@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_SimCommand" Id="{d2d00279-9ee5-4672-884f-b74da990067b}">
+    <Declaration><![CDATA[// Simulation only (PLAN D2): sets the model level once; the PLC clears bSetLevel.
+TYPE ST_SimCommand :
+STRUCT
+	bSetLevel : BOOL;
+	fLevel    : LREAL;   // %
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

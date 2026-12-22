@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_HallCall" Id="{de34c2ab-2170-4444-b1be-f442f01a0282}">
+    <Declaration><![CDATA[// One hall call (floor + direction) in the registry.
+TYPE ST_HallCall :
+STRUCT
+	bRegistered : BOOL;
+	nCar        : INT;		// assigned car, 0 = none
+	fRegTime    : LREAL;	// s sim time of registration
+	fEta        : LREAL;	// s estimated arrival when assigned
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

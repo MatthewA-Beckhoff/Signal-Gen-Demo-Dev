@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_PenthouseFloor" Id="{e209edb0-59e0-466f-90b4-1d1be78c5382}" SpecialFunc="None">
+    <Declaration><![CDATA[// Active penthouse floor, or NO_FLOOR when the penthouse is disabled (0 or above the top floor, CFG-5).
+FUNCTION F_PenthouseFloor : INT
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF GVL_Param.nPenthouseApplied >= GVL_Const.LOBBY_FLOOR AND GVL_Param.nPenthouseApplied <= GVL_Param.nFloorsApplied THEN
+	F_PenthouseFloor := GVL_Param.nPenthouseApplied;
+ELSE
+	F_PenthouseFloor := GVL_Const.NO_FLOOR;
+END_IF
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

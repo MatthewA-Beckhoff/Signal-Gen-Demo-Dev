@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_DispatchStrategy" Id="{23a8e977-de5d-4547-b879-b2c6b68a257d}">
+    <Declaration><![CDATA[// Turns a car's route to a hall call into a dispatch cost (DSP-1/2, ARC-2). Lower is better.
+INTERFACE I_DispatchStrategy
+]]></Declaration>
+    <Method Name="M_Cost" Id="{15054d44-b015-4a62-86d0-2095dc6487e2}">
+      <Declaration><![CDATA[// Estimated cost in seconds for stCar to serve a hall call, from the route the car computed.
+METHOD M_Cost : LREAL
+VAR_INPUT
+	stCar          : ST_CarView;
+	nStops         : INT;     // stops the car makes before reaching the call
+	fRouteDistance : LREAL;   // m along the car's route to the call
+	bReverse       : BOOL;    // the car must reverse to serve the call
+	nPriority      : INT;     // PRI-1 priority of the call
+END_VAR
+]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

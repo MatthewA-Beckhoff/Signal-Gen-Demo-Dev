@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_LogEntry" Id="{4af094a1-99b5-48a7-a6aa-4d3300100068}">
+    <Declaration><![CDATA[// One event log entry (SPEC 10).
+TYPE ST_LogEntry :
+STRUCT
+	sTime : STRING(24);	// wall clock, empty until the clock is synchronised
+	fSimTime : LREAL;
+	sCategory : STRING(12);
+	sText : STRING(80);
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

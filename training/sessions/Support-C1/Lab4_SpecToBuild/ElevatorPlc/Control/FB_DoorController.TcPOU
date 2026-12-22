@@ -1,0 +1,342 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_DoorController" Id="{fcb70182-df55-4bbb-b548-a889ba84bace}" SpecialFunc="None">
+    <Declaration><![CDATA[// Door sequence of one car: timing, buttons, obstruction and nudging (SPEC 4). Call once per cycle.
+FUNCTION_BLOCK FB_DoorController
+VAR_INPUT
+	fCycle         : LREAL;      // s
+	bPermission    : BOOL;       // car is stopped and level
+	bFreeze        : BOOL;       // car fault: moving doors stop, open doors stay open
+	eHoldOpen      : E_Refusal;  // reason to keep the doors open (Overload, FireRecall), None = no hold
+	bTurnaround    : BOOL;       // a hall call for the other direction waits here: don't close, report bTurnaroundDue
+	nFloor         : INT;
+	bOpenHeld      : BOOL;       // open button
+	nOpenAlive     : UDINT;      // must keep changing while the button is held
+END_VAR
+VAR_OUTPUT
+	eState         : E_DoorState := E_DoorState.Closed;
+	bTurnaroundDue : BOOL;       // the wait is over and bTurnaround is set
+	bCloseLit      : BOOL;       // close button accepted
+	eRefusal       : E_Refusal;  // shown at the close button for a short time
+	bBuzzer        : BOOL;
+	bBlocked       : BOOL;       // something keeps the doors from closing for an unknown time
+	bOpenActive    : BOOL;       // open button held and alive
+END_VAR
+VAR
+	nCar           : INT;
+	itfDoor        : I_Door;
+	itfTheme       : I_DoorTheme;  // optional
+	itfLog         : I_EventSink;
+	refParams      : REFERENCE TO ST_Parameters;
+
+	bOpenRequest   : BOOL;
+	bCarCall       : BOOL;
+	bHallCall      : BOOL;
+	bLastHeld      : BOOL;
+	nLastAlive     : UDINT;
+	fAliveAge      : LREAL;
+
+	fFactor        : LREAL;
+	fStateTime     : LREAL;  // s in the current state
+	fOpenTime      : LREAL;  // s fully open
+	fSignalTime    : LREAL;  // s since the arrival signal
+	fBlockedTime   : LREAL;  // s of continuous obstruction
+	fRetryTime     : LREAL;  // s until the next closing push
+	fRefusalTime   : LREAL;
+	bMinimumDone   : BOOL;
+	bWaitDone      : BOOL;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF itfDoor = 0 OR itfLog = 0 OR NOT __ISVALIDREF(refParams) THEN
+	RETURN;
+END_IF
+
+// A held open button counts only while its sign of life keeps changing.
+fAliveAge := fAliveAge + fCycle;
+IF nOpenAlive <> nLastAlive OR (bOpenHeld AND NOT bLastHeld) THEN
+	fAliveAge := 0;
+END_IF
+nLastAlive := nOpenAlive;
+bLastHeld := bOpenHeld;
+bOpenActive := bOpenHeld AND fAliveAge < GVL_Const.fHoldTimeout;
+
+fRefusalTime := MAX(0, fRefusalTime - fCycle);
+IF fRefusalTime = 0 THEN
+	eRefusal := E_Refusal.None;
+END_IF
+
+fSignalTime := fSignalTime + fCycle;
+bTurnaroundDue := FALSE;
+bBlocked := bFreeze OR bOpenActive OR eHoldOpen <> E_Refusal.None OR itfDoor.IsObstructed;
+
+IF bFreeze THEN
+	itfDoor.M_Halt();
+	bBuzzer := FALSE;
+	bOpenRequest := FALSE;
+	RETURN;
+END_IF
+
+fStateTime := fStateTime + fCycle;
+IF itfDoor.IsObstructed THEN
+	fBlockedTime := fBlockedTime + fCycle;
+ELSE
+	fBlockedTime := 0;
+END_IF
+
+fFactor := 1;
+IF itfTheme <> 0 THEN
+	fFactor := itfTheme.M_SpeedFactor(nFloor);
+END_IF
+
+// Any reason to be open beats a remembered close.
+IF bOpenActive OR eHoldOpen <> E_Refusal.None THEN
+	bCloseLit := FALSE;
+	bOpenRequest := TRUE;
+END_IF
+
+CASE eState OF
+	E_DoorState.Closed:
+		IF bOpenRequest AND bPermission THEN
+			bCarCall := bCarCall OR NOT bHallCall;
+			M_SetState(E_DoorState.Opening);
+		ELSE
+			bCarCall := FALSE;
+			bHallCall := FALSE;
+		END_IF
+
+	E_DoorState.Opening:
+		IF itfDoor.IsFullyOpen THEN
+			fOpenTime := 0;
+			M_SetState(E_DoorState.Open);
+		END_IF
+
+	E_DoorState.Open:
+		fOpenTime := fOpenTime + fCycle;
+		bMinimumDone := fOpenTime >= MAX(refParams.fMinOpenCar, GVL_Const.fAdaMinOpen)
+			AND (NOT bHallCall OR fSignalTime >= MAX(refParams.fMinNotifyHall, GVL_Const.fAdaMinNotify));
+		bWaitDone := (NOT bCarCall OR fOpenTime >= refParams.fWaitCar)
+			AND (NOT bHallCall OR fSignalTime >= refParams.fWaitHall);
+		IF bMinimumDone AND NOT bOpenRequest THEN
+			IF itfDoor.IsObstructed THEN
+				IF fBlockedTime >= MAX(refParams.fNudgeDelay, GVL_Const.fAdaMinNudge) THEN
+					fRetryTime := 0;
+					M_SetState(E_DoorState.Nudging);
+				END_IF
+			ELSIF bWaitDone OR bCloseLit THEN
+				IF bTurnaround THEN
+					bTurnaroundDue := TRUE;
+				ELSE
+					M_SetState(E_DoorState.Closing);
+				END_IF
+			END_IF
+		END_IF
+
+	E_DoorState.Closing:
+		IF itfDoor.IsFullyClosed THEN
+			M_SetState(E_DoorState.Closed);
+		ELSIF itfDoor.IsObstructed OR bOpenRequest THEN
+			bCarCall := TRUE;
+			M_SetState(E_DoorState.Opening);
+			itfLog.M_Log(E_EventCode.DoorReopened, nCar, nFloor, 0);
+		END_IF
+
+	E_DoorState.Nudging:
+		IF itfDoor.IsFullyClosed THEN
+			M_SetState(E_DoorState.Closed);
+		ELSIF bOpenRequest THEN
+			bCarCall := TRUE;
+			M_SetState(E_DoorState.Opening);
+			itfLog.M_Log(E_EventCode.DoorReopened, nCar, nFloor, 0);
+		ELSIF fRetryTime > 0 THEN
+			fRetryTime := fRetryTime - fCycle;
+		ELSIF itfDoor.IsStalled THEN
+			fRetryTime := GVL_Const.fNudgeRetry;
+			itfLog.M_Log(E_EventCode.DoorStalled, nCar, nFloor, 0);
+		END_IF
+END_CASE
+bOpenRequest := FALSE;
+bBuzzer := eState = E_DoorState.Nudging OR eHoldOpen = E_Refusal.Overload;
+
+CASE eState OF
+	E_DoorState.Opening, E_DoorState.Open:
+		IF bPermission THEN
+			itfDoor.M_Open(fFactor);
+		ELSE
+			itfDoor.M_Halt();
+		END_IF
+	E_DoorState.Closing:
+		itfDoor.M_Close(fFactor);
+	E_DoorState.Nudging:
+		IF fRetryTime > 0 THEN
+			itfDoor.M_Halt();
+		ELSE
+			itfDoor.M_Close(fFactor * refParams.fNudgeSpeed);
+		END_IF
+	E_DoorState.Closed:
+		itfDoor.M_Halt();
+END_CASE]]></ST>
+    </Implementation>
+    <Method Name="M_Arrive" Id="{bb24b57c-c0ef-4938-9145-68bf0d3a4505}">
+      <Declaration><![CDATA[// Starts a stop, or adds a call to the stop in progress. Closing doors reopen. Nothing happens while the car moves.
+METHOD M_Arrive
+VAR_INPUT
+	bForCar    : BOOL;         // answers a car call
+	bForHall   : BOOL;         // answers a hall call: the hall times start now
+	eDirection : E_Direction;  // direction shown by the lantern, None = no arrival signal
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT bPermission AND eState = E_DoorState.Closed THEN
+	RETURN;
+END_IF
+
+bCarCall := bCarCall OR bForCar;
+bHallCall := bHallCall OR bForHall;
+bCloseLit := FALSE;
+IF eState = E_DoorState.Open THEN
+	IF bForCar THEN
+		fOpenTime := 0;
+	END_IF
+ELSE
+	bOpenRequest := TRUE;
+END_IF
+
+IF bForHall OR eDirection <> E_Direction.None THEN
+	fSignalTime := 0;
+	IF itfLog <> 0 THEN
+		itfLog.M_Log(E_EventCode.ArrivalSignal, nCar, nFloor, SEL(eDirection = E_Direction.Down, 1, 2));
+	END_IF
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Configure" Id="{9d0a53d8-8df1-4754-9a3f-d98f514f746c}">
+      <Declaration><![CDATA[// Connects the door hardware and shared services. FALSE: a required part is missing.
+METHOD M_Configure : BOOL
+VAR_INPUT
+	nCarNumber    : INT;
+	itfCarDoor    : I_Door;
+	itfDoorTheme  : I_DoorTheme;  // optional
+	itfEventSink  : I_EventSink;
+	refSettings   : REFERENCE TO ST_Parameters;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nCar := nCarNumber;
+itfDoor := itfCarDoor;
+itfTheme := itfDoorTheme;
+itfLog := itfEventSink;
+refParams REF= refSettings;
+M_Configure := itfDoor <> 0 AND itfLog <> 0 AND __ISVALIDREF(refParams);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RequestClose" Id="{f29c520d-2853-4785-8ceb-925a82773e0b}">
+      <Declaration><![CDATA[// Close button. Ends the wait at the minimum time; an early press is remembered.
+METHOD M_RequestClose : E_Refusal
+VAR_INPUT
+	bSilent : BOOL; // request from the car controller: no light, no event
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_RequestClose := E_Refusal.None;
+IF bFreeze THEN
+	M_RequestClose := E_Refusal.CarFault;
+ELSIF eHoldOpen <> E_Refusal.None THEN
+	M_RequestClose := eHoldOpen;
+ELSIF bOpenActive THEN
+	M_RequestClose := E_Refusal.OpenPressed;
+ELSIF itfDoor <> 0 AND_THEN itfDoor.IsObstructed THEN
+	M_RequestClose := E_Refusal.Obstructed;
+ELSIF eState = E_DoorState.Closed AND NOT bOpenRequest THEN
+	M_RequestClose := E_Refusal.DoorsClosed;
+END_IF
+
+IF M_RequestClose = E_Refusal.None THEN
+	bCloseLit := bOpenRequest OR eState = E_DoorState.Opening OR eState = E_DoorState.Open;
+ELSIF NOT bSilent THEN
+	eRefusal := M_RequestClose;
+	fRefusalTime := GVL_Const.fIndicationTime;
+END_IF
+
+IF NOT bSilent AND itfLog <> 0 THEN
+	IF M_RequestClose = E_Refusal.None THEN
+		itfLog.M_Log(E_EventCode.CloseAccepted, nCar, nFloor, 0);
+	ELSE
+		itfLog.M_Log(E_EventCode.CloseRefused, nCar, nFloor, M_RequestClose);
+	END_IF
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_SetState" Id="{93f0e8ff-8c1d-4859-9955-280b5e931987}">
+      <Declaration><![CDATA[METHOD PRIVATE M_SetState
+VAR_INPUT
+	eNewState : E_DoorState;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[eState := eNewState;
+fStateTime := 0;
+
+CASE eState OF
+	E_DoorState.Closed:
+		bCloseLit := FALSE;
+		bCarCall := FALSE;
+		bHallCall := FALSE;
+		itfLog.M_Log(E_EventCode.DoorClosed, nCar, nFloor, 0);
+	E_DoorState.Opening:
+		itfLog.M_Log(E_EventCode.DoorOpening, nCar, nFloor, 0);
+	E_DoorState.Open:
+		itfLog.M_Log(E_EventCode.DoorOpen, nCar, nFloor, 0);
+	E_DoorState.Closing:
+		bCloseLit := FALSE;
+		itfLog.M_Log(E_EventCode.DoorClosing, nCar, nFloor, 0);
+	E_DoorState.Nudging:
+		bCloseLit := FALSE;
+		itfLog.M_Log(E_EventCode.DoorNudging, nCar, nFloor, 0);
+END_CASE]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_TimeToClosed" Id="{16823641-f029-422b-ab8d-91c9bb0285d3}">
+      <Declaration><![CDATA[// Time until the doors are fully closed if nobody interferes. fWaitLeft: the part before closing starts.
+METHOD M_TimeToClosed : LREAL
+VAR_OUTPUT
+	fWaitLeft  : LREAL;
+END_VAR
+VAR
+	fOpenLeft  : LREAL;
+	fCarLeft   : LREAL;
+	fHallLeft  : LREAL;
+	fCloseTime : LREAL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fWaitLeft := 0;
+M_TimeToClosed := 0;
+IF eState = E_DoorState.Closed OR NOT __ISVALIDREF(refParams) OR fFactor <= 0 THEN
+	RETURN;
+END_IF
+
+fCloseTime := refParams.fDoorCloseTime / fFactor;
+IF eState = E_DoorState.Closing OR eState = E_DoorState.Nudging THEN
+	M_TimeToClosed := MAX(0, fCloseTime - fStateTime);
+	RETURN;
+END_IF
+
+IF eState = E_DoorState.Opening THEN
+	fOpenLeft := MAX(0, refParams.fDoorOpenTime / fFactor - fStateTime);
+	fCarLeft := fOpenLeft;
+ELSE
+	fCarLeft := -fOpenTime;
+END_IF
+fHallLeft := -fSignalTime;
+
+IF bCloseLit THEN
+	fWaitLeft := fCarLeft + refParams.fMinOpenCar;
+	fHallLeft := fHallLeft + refParams.fMinNotifyHall;
+ELSE
+	fWaitLeft := fCarLeft + SEL(bCarCall, refParams.fMinOpenCar, refParams.fWaitCar);
+	fHallLeft := fHallLeft + refParams.fWaitHall;
+END_IF
+IF bHallCall THEN
+	fWaitLeft := MAX(fWaitLeft, fHallLeft);
+END_IF
+fWaitLeft := MAX(0, fWaitLeft);
+M_TimeToClosed := fWaitLeft + fCloseTime;]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,110 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SimDoor" Id="{d681fdcf-6a9d-4924-bc23-9df398b0c3a8}" SpecialFunc="None">
+    <Declaration><![CDATA[// Simulated car door operator with light curtain. Position 0..100 %, constant speed per command.
+FUNCTION_BLOCK FB_SimDoor IMPLEMENTS I_Door
+VAR_INPUT
+	fDt          : LREAL;		// s sim time of this cycle
+	bObstruction : BOOL;		// light curtain interrupted
+END_VAR
+VAR
+	fPos         : LREAL;		// %, 0 = closed
+	bOpenCmd     : BOOL;
+	bNudgeCmd    : BOOL;
+	fSpeed       : LREAL;		// %/s
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF bOpenCmd THEN
+	fSpeed := GVL_Param.fDOOR_FULL_POS / GVL_Param.fDOOR_OPEN_TIME;
+	fPos := fPos + fSpeed * fDt;
+ELSE
+	fSpeed := GVL_Param.fDOOR_FULL_POS / GVL_Param.fDOOR_CLOSE_TIME;
+	IF bNudgeCmd THEN
+		fSpeed := fSpeed * GVL_Param.fNUDGE_SPEED_FACTOR;
+	END_IF
+	fPos := fPos - fSpeed * fDt;
+END_IF
+
+// End positions, with a margin for accumulated rounding.
+IF fPos >= GVL_Param.fDOOR_FULL_POS - GVL_Param.fPOS_EPS THEN
+	fPos := GVL_Param.fDOOR_FULL_POS;
+ELSIF fPos <= GVL_Param.fPOS_EPS THEN
+	fPos := 0;
+END_IF
+]]></ST>
+    </Implementation>
+    <Method Name="Close" Id="{179f6d1d-af9d-42ac-bb0a-8255f9ad04cf}">
+      <Declaration><![CDATA[METHOD Close]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bOpenCmd := FALSE;
+bNudgeCmd := FALSE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="ClosedLocked" Id="{d002cf17-2220-4ab8-85e6-1649a28ba20a}">
+      <Declaration><![CDATA[PROPERTY PUBLIC ClosedLocked : BOOL]]></Declaration>
+      <Get Name="Get" Id="{3c1e08b0-c4bf-4081-ae52-59d9f0bc6482}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[ClosedLocked := fPos <= 0 AND NOT bOpenCmd;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="FullyOpen" Id="{3b3e1913-929b-480a-8875-8c47b51e9a42}">
+      <Declaration><![CDATA[PROPERTY PUBLIC FullyOpen : BOOL]]></Declaration>
+      <Get Name="Get" Id="{fb5eb711-a01f-42e4-b7a6-16fc6cdae9ca}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[FullyOpen := fPos >= GVL_Param.fDOOR_FULL_POS;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Nudge" Id="{7aae74cf-1a7a-49e7-ab61-0bad36557d21}">
+      <Declaration><![CDATA[METHOD Nudge]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bOpenCmd := FALSE;
+bNudgeCmd := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="Obstructed" Id="{809898ab-5f9b-43bb-8d76-37fca3aab20e}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Obstructed : BOOL]]></Declaration>
+      <Get Name="Get" Id="{d82bbceb-f78b-49ef-8b83-efd9ce01bcdc}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Obstructed := bObstruction;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Open" Id="{6f661eb9-0744-476b-a9c9-0fe1350014bc}">
+      <Declaration><![CDATA[METHOD Open]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bOpenCmd := TRUE;
+bNudgeCmd := FALSE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="Position" Id="{11598244-ae43-4e56-9f63-df387902a802}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Position : LREAL]]></Declaration>
+      <Get Name="Get" Id="{c90c8e88-e623-49ff-ae86-538b904619af}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Position := fPos;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+  </POU>
+</TcPlcObject>

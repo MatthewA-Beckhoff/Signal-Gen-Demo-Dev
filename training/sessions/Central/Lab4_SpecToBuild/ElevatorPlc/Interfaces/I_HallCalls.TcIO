@@ -1,0 +1,35 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_HallCalls" Id="{3784c2fa-1333-4f18-af2e-f5951383c946}">
+    <Declaration><![CDATA[INTERFACE I_HallCalls EXTENDS I_HallCallStatus
+]]></Declaration>
+    <Method Name="Assign" Id="{67a41325-9856-49b1-ba23-65be2b520495}">
+      <Declaration><![CDATA[// Assigns a registered hall call to a car, with the estimate it was chosen on.
+METHOD Assign
+VAR_INPUT
+	nFloor : INT;
+	eDir   : E_Direction;
+	nCar   : INT;
+	fEta   : LREAL;
+END_VAR
+]]></Declaration>
+    </Method>
+    <Method Name="Clear" Id="{49dd8849-9542-40ce-ad0f-05680edc9bdd}">
+      <Declaration><![CDATA[// Clears a served hall call (a car announced that direction at that floor); lamp off.
+METHOD Clear
+VAR_INPUT
+	nFloor : INT;
+	eDir   : E_Direction;
+END_VAR
+]]></Declaration>
+    </Method>
+    <Method Name="UnassignCar" Id="{14550b2a-867d-42da-aa9d-407f154178f5}">
+      <Declaration><![CDATA[// Takes every hall call back from a car; the calls stay registered.
+METHOD UnassignCar
+VAR_INPUT
+	nCar : INT;
+END_VAR
+]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_NearestFloor" Id="{f4872dc5-aa9d-43ec-a595-61100c7e4d88}" SpecialFunc="None">
+    <Declaration><![CDATA[// Floor whose level is nearest to a position (m above floor 1 level), limited to the building.
+FUNCTION F_NearestFloor : INT
+VAR_INPUT
+	fPosition : LREAL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[F_NearestFloor := LIMIT(1, LREAL_TO_INT(fPosition / GVL_Param.fFLOOR_HEIGHT) + 1, GVL_Param.nFLOORS);
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

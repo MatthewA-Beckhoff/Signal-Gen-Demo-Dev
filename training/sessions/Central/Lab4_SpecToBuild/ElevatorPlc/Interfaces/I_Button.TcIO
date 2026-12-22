@@ -1,0 +1,40 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_Button" Id="{8ddfad3f-dba0-4f3b-b86f-25a41f65da36}">
+    <Declaration><![CDATA[// A push button with a lamp. Simulated or real.
+INTERFACE I_Button
+]]></Declaration>
+    <Property Name="Held" Id="{bf6b7047-c496-42fb-949d-b23ce364acd1}">
+      <Declaration><![CDATA[// TRUE while the button is down.
+PROPERTY Held : BOOL]]></Declaration>
+      <Get Name="Get" Id="{bc7f538f-f34c-4ae5-815d-76b8627632c3}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Property Name="Lamp" Id="{a5f79588-4b3c-4fe7-923b-967edb496af1}">
+      <Declaration><![CDATA[// The button's lamp (call registered or acknowledged).
+PROPERTY Lamp : BOOL]]></Declaration>
+      <Get Name="Get" Id="{6bcd8151-64a3-4663-9395-d100c3f2218e}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+      <Set Name="Set" Id="{3284c46c-9a65-4742-b654-98a0a5f7e0a1}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Set>
+    </Property>
+    <Property Name="Pressed" Id="{bf89ec22-aa89-43e7-a86f-5e54539e34f9}">
+      <Declaration><![CDATA[// TRUE for one cycle when the button goes down (rising edge).
+PROPERTY Pressed : BOOL]]></Declaration>
+      <Get Name="Get" Id="{825234f7-2b6d-4d1f-b97b-3e6923f61a93}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+  </Itf>
+</TcPlcObject>

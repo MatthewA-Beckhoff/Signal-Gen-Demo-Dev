@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="E_TankAlarm" Id="{7c25312c-b18e-43bb-8fbd-d4c54ae0af9a}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+{attribute 'to_string'}
+TYPE E_TankAlarm :
+(
+	None			:= 0,
+	HighHigh		:= 1,
+	LowLow			:= 2,
+	FillTimeout		:= 3,
+	DrainTimeout	:= 4
+) INT;
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

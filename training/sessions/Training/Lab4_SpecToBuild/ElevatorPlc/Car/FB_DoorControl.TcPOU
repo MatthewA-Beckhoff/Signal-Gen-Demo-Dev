@@ -1,0 +1,166 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_DoorControl" Id="{7eb3b7b1-c267-4822-8917-74513c29ca23}" SpecialFunc="None">
+    <Declaration><![CDATA[// Door control of one car (DOOR-1..5, LOAD-3): Closed -> Opening -> Open (dwell) -> Closing -> Closed.
+// Floor-specific behaviour comes only through itfTiming (EVIL-7).
+FUNCTION_BLOCK FB_DoorControl
+VAR_INPUT
+	fDt              : LREAL;
+	itfDrive         : I_DoorDrive;
+	itfTiming        : I_FloorDoorTiming;   // timing of the floor the car is at
+	tOpen            : TIME;
+	tClose           : TIME;
+	tDwell           : TIME;
+	bAtFloor         : BOOL;                // stopped within fLevelTolerance of a floor (DOOR-2)
+	bOverload        : BOOL;                // LOAD-3: hold open, Door Close ignored
+END_VAR
+VAR_OUTPUT
+	eState           : E_DoorState;
+	bClosedAndLocked : BOOL;                // motion interlock (DOOR-2)
+	bOpeningStarted  : BOOL;                // TRUE for one cycle when doors start opening from Closed
+	bCreak           : BOOL;
+	fPosition        : LREAL;               // 0 closed .. 1 open
+	bObstructed      : BOOL;
+END_VAR
+VAR
+	bOpenRequest     : BOOL;                // service request of the car controller
+	bOpenPressed     : BOOL;                // Door Open press (edge)
+	bOpenHeld        : BOOL;                // Door Open held
+	bClosePressed    : BOOL;                // Door Close, latched until the doors start closing
+	fDwellTimer      : LREAL;               // s
+	fOpenSpeed       : LREAL;               // door travel per second
+	fCloseSpeed      : LREAL;
+	fOpenFactor      : LREAL;
+	bWantOpen        : BOOL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[bOpeningStarted := FALSE;
+IF itfDrive = 0 THEN
+	RETURN;
+END_IF
+
+fOpenFactor := GVL_Const.NORMAL_DOOR_TIME_FACTOR;
+bCreak := FALSE;
+IF itfTiming <> 0 THEN
+	fOpenFactor := itfTiming.OpenTimeFactor;
+END_IF
+fOpenSpeed := (GVL_Const.DOOR_OPEN - GVL_Const.DOOR_CLOSED) / MAX(F_TimeToSeconds(tOpen) * fOpenFactor, fDt);
+fCloseSpeed := (GVL_Const.DOOR_OPEN - GVL_Const.DOOR_CLOSED) / MAX(F_TimeToSeconds(tClose), fDt);
+bObstructed := itfDrive.Obstructed;
+bWantOpen := bOpenRequest OR bOpenPressed OR bOpenHeld;
+
+CASE eState OF
+	E_DoorState.Closed:
+		itfDrive.M_Stop();
+		bClosePressed := FALSE;
+		IF bWantOpen AND bAtFloor THEN
+			eState := E_DoorState.Opening;
+			bOpeningStarted := TRUE;
+			itfDrive.M_Open(fSpeed := fOpenSpeed);
+		END_IF
+
+	E_DoorState.Opening:
+		itfDrive.M_Open(fSpeed := fOpenSpeed);
+		IF itfDrive.FullyOpen THEN
+			itfDrive.M_Stop();
+			eState := E_DoorState.Open;
+			fDwellTimer := 0;
+		END_IF
+
+	E_DoorState.Open:
+		itfDrive.M_Stop();
+		fDwellTimer := fDwellTimer + fDt;
+		IF bWantOpen OR bObstructed OR bOverload THEN
+			fDwellTimer := 0;            // DOOR-3/5, LOAD-3: restart the dwell
+		END_IF
+		IF (bClosePressed AND NOT bObstructed AND NOT bOverload AND NOT bOpenHeld)
+			OR fDwellTimer >= F_TimeToSeconds(tDwell)
+		THEN
+			eState := E_DoorState.Closing;
+			bClosePressed := FALSE;
+			itfDrive.M_Close(fSpeed := fCloseSpeed);
+		END_IF
+
+	E_DoorState.Closing:
+		IF bWantOpen OR bObstructed OR bOverload THEN
+			eState := E_DoorState.Opening;   // reversal (DOOR-3/5)
+			itfDrive.M_Open(fSpeed := fOpenSpeed);
+		ELSIF itfDrive.FullyClosed THEN
+			eState := E_DoorState.Closed;
+			itfDrive.M_Stop();
+		ELSE
+			itfDrive.M_Close(fSpeed := fCloseSpeed);
+		END_IF
+END_CASE
+
+bOpenRequest := FALSE;
+bOpenPressed := FALSE;
+bClosedAndLocked := eState = E_DoorState.Closed AND itfDrive.FullyClosed;
+IF itfTiming <> 0 THEN
+	bCreak := eState = E_DoorState.Opening AND itfTiming.Creak;
+END_IF
+fPosition := itfDrive.Position;
+]]></ST>
+    </Implementation>
+    <Method Name="M_DoorClose" Id="{0c106099-349d-470b-90a9-eb2d661fa32e}">
+      <Declaration><![CDATA[// Door Close button (DOOR-4): ends the dwell. Refused while obstructed or overloaded.
+METHOD M_DoorClose : BOOL
+VAR_OUTPUT
+	sReason : STRING(GVL_Const.REASON_LEN);
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF itfDrive <> 0 THEN
+	IF itfDrive.Obstructed THEN
+		sReason := 'obstruction active';
+		RETURN;
+	END_IF
+END_IF
+IF bOverload THEN
+	sReason := 'overload';
+	RETURN;
+END_IF
+IF eState <> E_DoorState.Closed THEN
+	bClosePressed := TRUE;
+END_IF
+M_DoorClose := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_DoorOpen" Id="{518042e0-8ba7-4293-b805-8a73b9bd2923}">
+      <Declaration><![CDATA[// Door Open button pressed (DOOR-3); bHold keeps the doors open until M_DoorOpenRelease.
+METHOD M_DoorOpen : BOOL
+VAR_INPUT
+	bHold : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bOpenPressed := TRUE;
+bOpenHeld := bOpenHeld OR bHold;    // only M_DoorOpenRelease ends a hold
+M_DoorOpen := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_DoorOpenRelease" Id="{f58fb734-dc24-4620-959d-a397f28fbad1}">
+      <Declaration><![CDATA[// Door Open button released.
+METHOD M_DoorOpenRelease : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bOpenHeld := FALSE;
+M_DoorOpenRelease := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RequestOpen" Id="{5b931ecf-1d8a-4316-9db6-963443d9ce07}">
+      <Declaration><![CDATA[// Car controller: open (or reopen) the doors for service at this floor.
+METHOD M_RequestOpen : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bOpenRequest := TRUE;
+M_RequestOpen := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

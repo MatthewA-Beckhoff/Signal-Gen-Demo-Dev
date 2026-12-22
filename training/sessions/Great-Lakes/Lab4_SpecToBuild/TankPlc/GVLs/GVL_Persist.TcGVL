@@ -1,0 +1,10 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_Persist" Id="{eae55a1a-7ce6-42a9-a80d-089ff1b3415f}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL PERSISTENT
+	aSettings : ARRAY[1..GVL_Param.nTankCount] OF ST_TankSettings;
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>

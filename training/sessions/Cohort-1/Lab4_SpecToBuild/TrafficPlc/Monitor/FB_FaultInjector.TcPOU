@@ -1,0 +1,84 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_FaultInjector" Id="{5c98b4b7-3cf2-4b59-97c4-b81c317d0e82}" SpecialFunc="None">
+    <Declaration><![CDATA[// Test-only fault injection (SPEC 7.4) between the lamp driver and the monitor. The controller doesn't know
+// about it; the freeze toggle is applied in MAIN by not calling the controller.
+FUNCTION_BLOCK FB_FaultInjector
+VAR_INPUT
+	fSimDt : LREAL;
+	bMonitorTripped : BOOL;	// a trip ends a short-yellow injection
+END_VAR
+VAR_IN_OUT
+	stInject : ST_InjectCommands;	// bShortYellow is a pulse and is reset here
+	stImage : ST_SignalImage;
+END_VAR
+VAR_OUTPUT
+	bActive : BOOL;	// any injection on or armed
+	bShortYellowArmed : BOOL;
+END_VAR
+VAR
+	aWasGreen : ARRAY[1..GVL_Param.nPHASES] OF BOOL;	// uninjected image, previous cycle
+	aWasYellow : ARRAY[1..GVL_Param.nPHASES] OF BOOL;
+	nShortHead : INT;	// head whose yellow is being cut, 0 = none
+	fShortElapsed : LREAL;
+	bNsThroughGreen : BOOL;
+	i : INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF stInject.bShortYellow THEN
+	stInject.bShortYellow := FALSE;
+	bShortYellowArmed := TRUE;
+END_IF
+IF bMonitorTripped THEN
+	bShortYellowArmed := FALSE;
+	nShortHead := 0;
+END_IF
+
+// Short yellow: latch the next yellow that follows a green or FYA, then cut it after fSHORT_YELLOW
+IF bShortYellowArmed AND nShortHead = 0 THEN
+	FOR i := 1 TO GVL_Param.nPHASES DO
+		IF nShortHead = 0 AND stImage.aHead[i].bYellow AND NOT aWasYellow[i] AND aWasGreen[i] THEN
+			nShortHead := i;
+			fShortElapsed := 0.0;
+		END_IF
+	END_FOR
+END_IF
+
+bNsThroughGreen := FALSE;
+FOR i := 1 TO GVL_Param.nPHASES DO
+	aWasYellow[i] := stImage.aHead[i].bYellow;
+	aWasGreen[i] := stImage.aHead[i].bGreen OR stImage.aHead[i].bFlashYellowArrow;
+	bNsThroughGreen := bNsThroughGreen
+		OR (GVL_Param.aIS_NS[i] AND NOT GVL_Param.aIS_LEFT[i] AND stImage.aHead[i].bGreen);
+END_FOR
+
+IF nShortHead > 0 THEN
+	IF stImage.aHead[nShortHead].bYellow THEN
+		IF fShortElapsed >= GVL_Param.fSHORT_YELLOW - GVL_Param.fTIME_EPS THEN
+			stImage.aHead[nShortHead].bYellow := FALSE;
+			stImage.aHead[nShortHead].bRed := TRUE;
+		END_IF
+		fShortElapsed := fShortElapsed + fSimDt;
+	ELSE
+		nShortHead := 0;
+		bShortYellowArmed := FALSE;
+	END_IF
+END_IF
+
+IF stInject.bConflict AND bNsThroughGreen THEN
+	stImage.aHead[GVL_Param.nINJECT_CONFLICT_PHASE].bRed := FALSE;
+	stImage.aHead[GVL_Param.nINJECT_CONFLICT_PHASE].bYellow := FALSE;
+	stImage.aHead[GVL_Param.nINJECT_CONFLICT_PHASE].bGreen := TRUE;
+END_IF
+
+IF stInject.bDouble THEN
+	stImage.aHead[GVL_Param.nINJECT_DOUBLE_PHASE].bRed := TRUE;
+END_IF
+
+// Only sustained injections block a reset; an armed short yellow is a one-shot.
+bActive := stInject.bConflict OR stInject.bDouble OR stInject.bFreeze OR nShortHead > 0;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

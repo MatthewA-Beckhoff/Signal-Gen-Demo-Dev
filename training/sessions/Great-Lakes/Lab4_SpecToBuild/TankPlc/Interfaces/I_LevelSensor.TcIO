@@ -1,0 +1,32 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_LevelSensor" Id="{42797395-ca67-40ab-9583-fe1730dc7985}">
+    <Declaration><![CDATA[INTERFACE I_LevelSensor
+]]></Declaration>
+    <Method Name="Execute" Id="{63c5e686-3d01-4ef6-b2e0-c40b6fbc8471}">
+      <Declaration><![CDATA[// Update the reading.
+METHOD Execute
+VAR_INPUT
+	fDt : LREAL;   // s
+END_VAR]]></Declaration>
+    </Method>
+    <Property Name="Level" Id="{bcde0239-e42f-43b9-8f42-d83f056a23b4}">
+      <Declaration><![CDATA[// Measured level, %.
+PROPERTY Level : LREAL]]></Declaration>
+      <Get Name="Get" Id="{c8244c5e-ca37-4895-aa86-7dbaef7c1fd2}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Property Name="Valid" Id="{7bc20f10-4adb-4099-8f29-fdd2930ba09e}">
+      <Declaration><![CDATA[// FALSE on sensor fault.
+PROPERTY Valid : BOOL]]></Declaration>
+      <Get Name="Get" Id="{93d1fd70-024f-40c5-a50a-6f29d9cbfef9}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+  </Itf>
+</TcPlcObject>

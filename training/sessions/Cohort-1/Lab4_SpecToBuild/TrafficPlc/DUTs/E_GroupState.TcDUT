@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="E_GroupState" Id="{9447e240-0e6c-4066-a108-911b85f9f432}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+// Own state of a vehicle signal group. Idle shows red, or for a left head the FYA rule decides.
+TYPE E_GroupState :
+(
+	Idle := 0,
+	Green := 1,
+	Yellow := 2,
+	RedClear := 3
+);
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

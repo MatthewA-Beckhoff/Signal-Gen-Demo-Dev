@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_AlarmInput" Id="{820b6b8f-b491-48f8-9dee-965b6cf70b6b}">
+    <Declaration><![CDATA[// Everything an alarm evaluates in one cycle.
+TYPE ST_AlarmInput :
+STRUCT
+	fLevel       : LREAL;   // measured, %
+	bSensorValid : BOOL;
+	fSetpoint    : LREAL;   // %
+	eMode        : E_TankMode;
+	fDt          : LREAL;   // s
+	stLimits     : ST_AlarmLimits;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -1,0 +1,82 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Statistics" Id="{39bb70e7-df43-43a5-bfe2-1ccf52d3bb95}" SpecialFunc="None">
+    <Declaration><![CDATA[// Call statistics (SPEC 10): services, average and maximum wait per call input in simulated seconds, E-W left
+// calls cleared at FYA end, cycle count, and time since reset. Cleared on restart.
+FUNCTION_BLOCK FB_Statistics
+VAR_INPUT
+	fSimTime : LREAL;
+	fSimDt : LREAL;
+	eStage : E_Stage;
+	bReset : BOOL;	// rising edge clears everything
+	// FB_CallManager outputs of this cycle
+	aVehServedNow : ARRAY[1..GVL_Param.nPHASES] OF BOOL;
+	aVehClearedNow : ARRAY[1..GVL_Param.nPHASES] OF BOOL;
+	aPedServedNow : ARRAY[1..GVL_Param.nPEDS] OF BOOL;
+	aVehPlacedTime : ARRAY[1..GVL_Param.nPHASES] OF LREAL;	// a call served in its own green has placed time = now: wait 0
+	aPedPlacedTime : ARRAY[1..GVL_Param.nPEDS] OF LREAL;
+END_VAR
+VAR_OUTPUT
+	stStats : ST_Statistics;
+END_VAR
+VAR
+	stEmpty : ST_Statistics;	// never written
+	eLastStage : E_Stage := E_Stage.None;
+	bLastReset : BOOL;
+	i : INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF bReset AND NOT bLastReset THEN
+	stStats := stEmpty;
+END_IF
+bLastReset := bReset;
+
+FOR i := 1 TO GVL_Param.nPHASES DO
+	IF aVehServedNow[i] THEN
+		M_Serve(stCall := stStats.aVeh[i], fWait := fSimTime - aVehPlacedTime[i]);
+	END_IF
+	IF aVehClearedNow[i] THEN
+		stStats.aVeh[i].nCleared := stStats.aVeh[i].nCleared + 1;
+	END_IF
+END_FOR
+FOR i := 1 TO GVL_Param.nPEDS DO
+	IF aPedServedNow[i] THEN
+		M_Serve(stCall := stStats.aPed[i], fWait := fSimTime - aPedPlacedTime[i]);
+	END_IF
+END_FOR
+
+IF eStage = E_Stage.NsRest AND eLastStage <> E_Stage.NsRest AND eLastStage <> E_Stage.None THEN
+	stStats.nCycles := stStats.nCycles + 1;
+END_IF
+eLastStage := eStage;
+
+stStats.fSinceReset := stStats.fSinceReset + fSimDt;
+]]></ST>
+    </Implementation>
+    <Method Name="M_Serve" Id="{ba45d420-3584-4563-a8b7-71f1b06645c7}">
+      <Declaration><![CDATA[// Adds one service with its wait to one call input.
+METHOD PRIVATE M_Serve
+VAR_INPUT
+	fWait : LREAL;
+END_VAR
+VAR_IN_OUT
+	stCall : ST_CallStats;
+END_VAR
+VAR
+	fClamped : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fClamped := MAX(fWait, 0.0);
+stCall.nServices := stCall.nServices + 1;
+stCall.fTotalWait := stCall.fTotalWait + fClamped;
+stCall.fAvgWait := stCall.fTotalWait / UDINT_TO_LREAL(stCall.nServices);
+IF fClamped > stCall.fMaxWait THEN
+	stCall.fMaxWait := fClamped;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

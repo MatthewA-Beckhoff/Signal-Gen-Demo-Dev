@@ -1,0 +1,34 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="E_ProbeEvent" Id="{d9e9bcf1-65b5-4a50-aedb-9f9cf2490582}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+{attribute 'strict'}
+TYPE E_ProbeEvent :
+(
+	None           := 0,
+	DoorOpening    := 1,	// fValue: s in the previous door state
+	DoorOpen       := 2,	// fValue: opening time
+	DoorClosing    := 3,	// fValue: time fully open
+	DoorClosed     := 4,	// fValue: closing time
+	DoorNudging    := 5,	// fValue: s in the previous door state, fValue2: held-open time
+	DoorReversed   := 6,	// door position moves towards open after closing; fValue3: position
+	Departure      := 10,
+	Arrival        := 11,	// fValue: travel time, fValue2: peak speed, fValue3: levelling error (m)
+	Unavailable    := 20,
+	Available      := 21,
+	BuzzerOn       := 22,
+	BuzzerOff      := 23,
+	HallRegistered := 30,	// fValue: direction (1 up, 2 down)
+	HallAssigned   := 31,	// nCar: assigned car, fValue: direction
+	HallCleared    := 32,	// fValue: direction, fValue2: wait time
+	StateChange    := 40,	// fValue: new E_CarState as number
+	InDoorOpenOn   := 50,	// simulated input edges (GVL_Sim), the reference for reaction times
+	InDoorOpenOff  := 51,
+	InDoorClose    := 52,
+	InObstructOn   := 53,
+	InObstructOff  := 54
+) INT;
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

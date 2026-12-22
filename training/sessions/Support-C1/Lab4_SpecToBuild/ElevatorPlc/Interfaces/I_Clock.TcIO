@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_Clock" Id="{859cf744-9215-4df5-a0ce-de3a75dc55a9}">
+    <Declaration><![CDATA[INTERFACE I_Clock
+]]></Declaration>
+    <Property Name="SecondsOfDay" Id="{47f878bd-52f6-4eda-8075-5c6f1bf05aa2}">
+      <Declaration><![CDATA[PROPERTY SecondsOfDay : LREAL]]></Declaration>
+      <Get Name="Get" Id="{2380ab62-8440-4eb3-acb2-efd55c35ec40}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+  </Itf>
+</TcPlcObject>

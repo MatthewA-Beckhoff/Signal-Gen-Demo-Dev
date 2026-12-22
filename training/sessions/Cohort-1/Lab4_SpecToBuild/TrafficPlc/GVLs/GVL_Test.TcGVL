@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_Test" Id="{2c436665-247c-4dc8-82ce-af778a74a4ca}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL
+	// Output-change trace for verification (scripts/Measure-Trace.ps1)
+	aTrace : ARRAY[1..GVL_Param.nTRACE_SIZE] OF ST_TraceEntry;
+	nTraceIndex : UDINT := 1;	// next write position
+	nTraceCount : UDINT;	// entries since the last clear, may exceed the size (ring)
+	bTraceClear : BOOL;	// pulse, reset by the PLC
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>

@@ -1,0 +1,30 @@
+# TwinCAT / Visual Studio build and user files
+.vs/
+_Boot/
+_CompileInfo/
+_Libraries/
+_ModuleInstall/
+_Deployment/
+*.~u
+*.tclrs
+*.compiled-library
+*.compileinfo
+*.tsproj.bak
+*.tsproj.orig
+*.xti.bak
+*.xti.orig
+*.tmc
+*.tpy
+*.suo
+*.user
+*.cache
+
+# Claude Code personal settings
+.claude/settings.local.json
+
+# Measurements and throwaway scripts
+*.csv
+*.tmp.ps1
+
+# Node.js
+node_modules/

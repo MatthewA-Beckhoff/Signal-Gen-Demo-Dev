@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_ScenarioResult" Id="{3613894f-db6c-47e9-ab35-874b082da929}">
+    <Declaration><![CDATA[// Result of one acceptance scenario.
+TYPE ST_ScenarioResult :
+STRUCT
+	sName   : STRING(31);
+	bDone   : BOOL;
+	bPassed : BOOL;
+	nChecks : INT;
+	aCheck  : ARRAY[1..GVL_Test.nSCENARIO_CHECKS] OF ST_Check;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

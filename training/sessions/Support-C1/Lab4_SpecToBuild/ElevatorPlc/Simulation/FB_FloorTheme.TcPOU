@@ -1,0 +1,66 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_FloorTheme" Id="{77df61ea-09a5-43ab-abd9-de7526ef03ad}" SpecialFunc="None">
+    <Declaration><![CDATA[// Floor 13 pranks: creaky doors, flickering light and spooky messages. Decoration only. Call once per cycle.
+FUNCTION_BLOCK FB_FloorTheme IMPLEMENTS I_DoorTheme
+VAR_INPUT
+	fCycle       : LREAL;  // s
+	bEnable      : BOOL;   // operator switch
+	bFireRecall  : BOOL;   // turns everything off
+	fCreakySpeed : LREAL := 1;
+	abHaunted    : ARRAY[1..GVL_Const.nCars] OF BOOL; // car stands at floor 13 with doors not closed
+END_VAR
+VAR_OUTPUT
+	bActive      : BOOL;
+	anMessage    : ARRAY[1..GVL_Const.nCars] OF INT;  // 0 = none, 1 to 6
+	abDimmed     : ARRAY[1..GVL_Const.nCars] OF BOOL; // car light is dimmed right now
+END_VAR
+VAR
+	fbRandom     : FB_Random;
+	afMessage    : ARRAY[1..GVL_Const.nCars] OF LREAL; // s until the next message
+	afFlicker    : ARRAY[1..GVL_Const.nCars] OF LREAL; // s until the light changes
+	i            : INT;
+END_VAR
+VAR CONSTANT
+	nMessages    : INT := 6;
+	fMessageTime : LREAL := 3.0;
+	fMinFlicker  : LREAL := 0.25; // s between changes: at most 2 flashes per second
+	fMaxFlicker  : LREAL := 0.9;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[bActive := bEnable AND NOT bFireRecall;
+FOR i := 1 TO GVL_Const.nCars DO
+	IF bActive AND abHaunted[i] THEN
+		afMessage[i] := afMessage[i] - fCycle;
+		IF afMessage[i] <= 0 THEN
+			afMessage[i] := fMessageTime;
+			anMessage[i] := TRUNC_INT(fbRandom.M_Next() * nMessages) + 1;
+		END_IF
+		afFlicker[i] := afFlicker[i] - fCycle;
+		IF afFlicker[i] <= 0 THEN
+			afFlicker[i] := fMinFlicker + fbRandom.M_Next() * (fMaxFlicker - fMinFlicker);
+			abDimmed[i] := NOT abDimmed[i];
+		END_IF
+	ELSE
+		afMessage[i] := 0;
+		afFlicker[i] := 0;
+		anMessage[i] := 0;
+		abDimmed[i] := FALSE;
+	END_IF
+END_FOR]]></ST>
+    </Implementation>
+    <Method Name="M_SpeedFactor" Id="{e9af4107-e38e-4740-bede-7486d5cd1e80}">
+      <Declaration><![CDATA[// Door speed at a floor, as a share of normal speed.
+METHOD M_SpeedFactor : LREAL
+VAR_INPUT
+	nFloor : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_SpeedFactor := 1;
+IF nFloor = GVL_Const.nEvilFloor AND bActive AND fCreakySpeed > 0 THEN
+	M_SpeedFactor := fCreakySpeed;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

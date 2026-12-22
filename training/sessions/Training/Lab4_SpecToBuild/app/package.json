@@ -1,0 +1,19 @@
+{
+  "name": "elevator-group-control",
+  "version": "1.0.0",
+  "private": true,
+  "type": "commonjs",
+  "description": "Node ADS service, page and scenario tests for the Lab 4 elevator group control PLC",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node tests/run.js"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "ads-client": "^2.2.0",
+    "ws": "^8.23.4"
+  }
+}

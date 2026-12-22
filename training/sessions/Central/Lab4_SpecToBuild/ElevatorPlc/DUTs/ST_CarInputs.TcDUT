@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_CarInputs" Id="{0777761e-d330-468c-87e6-a74175de578a}">
+    <Declaration><![CDATA[// Simulated inputs of one car: panel buttons, light curtain and out-of-service key.
+TYPE ST_CarInputs :
+STRUCT
+	aFloor        : ARRAY[1..GVL_Param.nFLOORS] OF ST_ButtonInput;
+	stDoorOpen    : ST_ButtonInput;
+	stDoorClose   : ST_ButtonInput;
+	bObstruction  : BOOL;
+	bOutOfService : BOOL;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

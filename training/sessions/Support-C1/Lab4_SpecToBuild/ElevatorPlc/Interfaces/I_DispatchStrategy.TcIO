@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_DispatchStrategy" Id="{10f38a5e-b057-4c25-af7a-882da35ebd4b}">
+    <Declaration><![CDATA[INTERFACE I_DispatchStrategy
+]]></Declaration>
+    <Method Name="M_Assign" Id="{a3827432-2662-4d71-b256-e5ef3298fec8}">
+      <Declaration><![CDATA[// Decides which car answers each active hall call. Called once per cycle; updates nCar and fEta of the calls.
+METHOD M_Assign
+VAR_IN_OUT
+	aCars     : ARRAY[1..GVL_Const.nCars] OF ST_CarSnapshot;
+	aHallUp   : ARRAY[1..GVL_Const.nFloors] OF ST_HallCall;
+	aHallDown : ARRAY[1..GVL_Const.nFloors] OF ST_HallCall;
+END_VAR]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

@@ -1,0 +1,122 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_CheckClearance" Id="{726786a8-f517-404e-ab85-b6fed95d125f}" SpecialFunc="None">
+    <Declaration><![CDATA[// Short clearance (SPEC 7.2): a green, green arrow or FYA followed directly by red, or a clearance yellow
+// (one that follows a green or FYA) shorter than the lowest allowed yellow setting minus one cycle.
+// Each head's last lit class is kept through dark blink phases, so blinking can't hide a transition.
+FUNCTION_BLOCK FB_CheckClearance IMPLEMENTS I_MonitorCheck
+VAR CONSTANT
+	nCLASS_NONE : INT := 0;
+	nCLASS_GO : INT := 1;	// green, green arrow or FYA
+	nCLASS_YELLOW : INT := 2;
+	nCLASS_RED : INT := 3;
+END_VAR
+VAR
+	aLastClass : ARRAY[1..GVL_Param.nPHASES] OF INT;	// last lit class, dark cycles excluded
+	aWasYellow : ARRAY[1..GVL_Param.nPHASES] OF BOOL;
+	aYellowFromGo : ARRAY[1..GVL_Param.nPHASES] OF BOOL;
+	aYellowTime : ARRAY[1..GVL_Param.nPHASES] OF LREAL;	// simulated s
+	sDetail : STRING(80);
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="Check" Id="{da2dbfa1-0aae-4cee-8aa2-d8d3f6b6fc3e}">
+      <Declaration><![CDATA[// Evaluates this cycle's lamps; TRUE = no clearance was skipped or cut short.
+METHOD Check : BOOL
+VAR_IN_OUT CONSTANT
+	stIn : ST_MonitorInputs;
+END_VAR
+VAR
+	i : INT;
+	nClass : INT;
+	bYellow : BOOL;
+	bOk : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bOk := TRUE;
+FOR i := 1 TO GVL_Param.nPHASES DO
+	bYellow := stIn.stImage.aHead[i].bYellow;
+	IF stIn.stImage.aHead[i].bGreen OR stIn.stImage.aHead[i].bFlashYellowArrow THEN
+		nClass := nCLASS_GO;
+	ELSIF bYellow THEN
+		nClass := nCLASS_YELLOW;
+	ELSIF stIn.stImage.aHead[i].bRed THEN
+		nClass := nCLASS_RED;
+	ELSE
+		nClass := nCLASS_NONE;
+	END_IF
+
+	IF bOk AND nClass = nCLASS_RED AND aLastClass[i] = nCLASS_GO THEN
+		sDetail := CONCAT(GVL_Param.aPHASE_NAME[i], ' went from green to red without yellow');
+		bOk := FALSE;
+	END_IF
+
+	IF bYellow AND NOT aWasYellow[i] THEN
+		aYellowFromGo[i] := aLastClass[i] = nCLASS_GO;
+		aYellowTime[i] := 0.0;
+	ELSIF bOk AND NOT bYellow AND aWasYellow[i] AND aYellowFromGo[i] AND nClass = nCLASS_RED
+		AND aYellowTime[i] < GVL_Param.stTIMING_MIN.fYellow - stIn.fSimDt - GVL_Param.fTIME_EPS THEN
+		sDetail := CONCAT(CONCAT(CONCAT(GVL_Param.aPHASE_NAME[i], ' yellow lasted '),
+			DINT_TO_STRING(LREAL_TO_DINT(aYellowTime[i] * GVL_Param.fS_TO_MS))), ' ms');
+		bOk := FALSE;
+	END_IF
+
+	IF bYellow THEN
+		aYellowTime[i] := aYellowTime[i] + stIn.fSimDt;
+	END_IF
+	aWasYellow[i] := bYellow;
+	IF nClass <> nCLASS_NONE THEN
+		aLastClass[i] := nClass;
+	END_IF
+END_FOR
+Check := bOk;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Property Name="Detail" Id="{5c10c88b-9e64-4d3f-ba90-34baf561b527}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Detail : STRING(80)]]></Declaration>
+      <Get Name="Get" Id="{23f88e9e-307b-463b-b2fc-75e4b6cdb9cb}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Detail := sDetail;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="Name" Id="{fe46d1b3-5cab-489f-90ab-7a45a3aab189}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Name : STRING(20)]]></Declaration>
+      <Get Name="Get" Id="{9ccb8405-c288-4fe0-878f-95b0f705df73}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Name := 'Clearance';
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="Reset" Id="{86f07e7e-b9e6-449f-958c-7ba84f2182aa}">
+      <Declaration><![CDATA[// Forgets the lamp history after a monitor reset.
+METHOD Reset
+VAR
+	i : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR i := 1 TO GVL_Param.nPHASES DO
+	aLastClass[i] := nCLASS_NONE;
+	aWasYellow[i] := FALSE;
+	aYellowFromGo[i] := FALSE;
+	aYellowTime[i] := 0.0;
+END_FOR
+sDetail := '';
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

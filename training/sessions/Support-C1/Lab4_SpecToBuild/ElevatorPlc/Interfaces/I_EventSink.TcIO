@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_EventSink" Id="{4cba9064-3039-4425-a9d6-43d7a6e44c50}">
+    <Declaration><![CDATA[INTERFACE I_EventSink
+]]></Declaration>
+    <Method Name="M_Log" Id="{7470e9e1-69d3-4bc3-8be0-b4d29990fb0a}">
+      <Declaration><![CDATA[// Records one event with the current PLC time.
+METHOD M_Log
+VAR_INPUT
+	eCode  : E_EventCode;
+	nCar   : INT;
+	nFloor : INT;
+	fValue : LREAL;
+END_VAR]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

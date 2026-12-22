@@ -1,0 +1,12 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_Status" Id="{3bd9bb40-7296-4729-a7d9-810c414d0059}">
+    <Declaration><![CDATA[// Read-only status for the HTML page and tests. Written by FB_StatusWriter at the end of every cycle.
+{attribute 'qualified_only'}
+VAR_GLOBAL
+	stConfig : ST_Config;
+	stStatus : ST_SystemStatus;
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>

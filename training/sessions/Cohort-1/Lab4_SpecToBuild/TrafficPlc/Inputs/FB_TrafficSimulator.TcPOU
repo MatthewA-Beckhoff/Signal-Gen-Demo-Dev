@@ -1,0 +1,135 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_TrafficSimulator" Id="{7f45adcc-afd0-4cd9-8539-3db63fdc7004}" SpecialFunc="None">
+    <Declaration><![CDATA[// Random calls for the simulator (SPEC 8): every input has independent exponential arrivals in simulated time,
+// at the average rate of its group. MAIN sets the inputs before polling.
+FUNCTION_BLOCK FB_TrafficSimulator IMPLEMENTS I_CallSource
+VAR_INPUT
+	bOn : BOOL;
+	aRate : ARRAY[1..GVL_Param.nSIM_GROUPS] OF LREAL;	// calls per minute per input, clamped to 0..fSIM_RATE_MAX
+	fSimTime : LREAL;
+END_VAR
+VAR_OUTPUT
+	stStatus : ST_SimStatus;
+END_VAR
+VAR
+	fbRandom : FB_Random;
+	bSeeded : BOOL;
+	bEnabled : BOOL := TRUE;
+	bLastOn : BOOL;
+	aNextVeh : ARRAY[1..GVL_Param.nPHASES] OF LREAL;	// simulated s of the next arrival, by phase
+	aNextPed : ARRAY[1..GVL_Param.nPEDS] OF LREAL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Property Name="Enabled" Id="{fea8063b-4170-4fd6-ace6-626cb79b248c}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Enabled : BOOL]]></Declaration>
+      <Get Name="Get" Id="{cdeab1be-ecc3-49b4-bdcf-0d4221538a6a}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Enabled := bEnabled;
+]]></ST>
+        </Implementation>
+      </Get>
+      <Set Name="Set" Id="{bd14bfca-2781-4153-8461-424b14c53d3e}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[bEnabled := Enabled;
+]]></ST>
+        </Implementation>
+      </Set>
+    </Property>
+    <Method Name="M_Step" Id="{65d94ecf-6986-4740-8363-ec7b64652edf}">
+      <Declaration><![CDATA[// Advances one input's schedule; TRUE when its arrival is due now. A rate of 0 never fires.
+METHOD PRIVATE M_Step : BOOL
+VAR_INPUT
+	nGroup : INT;
+	bReschedule : BOOL;
+END_VAR
+VAR_IN_OUT
+	fNext : LREAL;
+END_VAR
+VAR
+	fRate : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fRate := stStatus.aRate[nGroup];
+M_Step := FALSE;
+IF fRate > 0.0 THEN
+	M_Step := NOT bReschedule AND fSimTime >= fNext;
+	IF bReschedule OR M_Step THEN
+		fNext := fSimTime - LN(fbRandom.NextUniform()) / (fRate / GVL_Param.fS_PER_MIN);
+	END_IF
+ELSE
+	fNext := fSimTime;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Poll" Id="{d72dc3ac-c3a8-4a32-a90f-14e6c882cd35}">
+      <Declaration><![CDATA[// Places the arrivals due in this cycle; a disabled source counts and places none.
+METHOD Poll
+VAR_IN_OUT
+	aVehRequest : ARRAY[1..GVL_Param.nPHASES] OF BOOL;
+	aPedRequest : ARRAY[1..GVL_Param.nPEDS] OF BOOL;
+END_VAR
+VAR
+	aReschedule : ARRAY[1..GVL_Param.nSIM_GROUPS] OF BOOL;
+	nGroup : INT;
+	fRate : LREAL;
+	bArrival : BOOL;
+	i : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT bSeeded THEN
+	fbRandom.Seed(nSeed := GVL_Param.nSIM_SEED);
+	bSeeded := TRUE;
+END_IF
+
+// A new schedule starts when the simulator is switched on or a group's rate changes.
+FOR nGroup := 1 TO GVL_Param.nSIM_GROUPS DO
+	fRate := LIMIT(0.0, aRate[nGroup], GVL_Param.fSIM_RATE_MAX);
+	aReschedule[nGroup] := (fRate <> stStatus.aRate[nGroup]) OR (bOn AND NOT bLastOn);
+	stStatus.aRate[nGroup] := fRate;
+END_FOR
+bLastOn := bOn;
+stStatus.bOn := bOn;
+
+IF bOn THEN
+	FOR i := 1 TO GVL_Param.nPHASES DO
+		IF GVL_Param.aIS_LEFT[i] THEN
+			nGroup := GVL_Param.nSIM_LEFTS;
+		ELSIF GVL_Param.aHAS_DETECTOR[i] THEN
+			nGroup := GVL_Param.nSIM_EW_THROUGH;
+		ELSE
+			nGroup := 0;	// N-S throughs are on recall
+		END_IF
+		IF nGroup > 0 THEN
+			bArrival := M_Step(nGroup := nGroup, bReschedule := aReschedule[nGroup], fNext := aNextVeh[i]);
+			IF bArrival AND bEnabled THEN
+				aVehRequest[i] := TRUE;
+				stStatus.aVehArrivals[i] := stStatus.aVehArrivals[i] + 1;
+			END_IF
+		END_IF
+	END_FOR
+	FOR i := 1 TO GVL_Param.nPEDS DO
+		bArrival := M_Step(nGroup := GVL_Param.nSIM_PEDS, bReschedule := aReschedule[GVL_Param.nSIM_PEDS], fNext := aNextPed[i]);
+		IF bArrival AND bEnabled THEN
+			aPedRequest[i] := TRUE;
+			stStatus.aPedArrivals[i] := stStatus.aPedArrivals[i] + 1;
+		END_IF
+	END_FOR
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,19 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_TankCmd" Id="{ab2d6a87-9603-4832-aa5c-f073ee6a9b74}">
+    <Declaration><![CDATA[// Commands written by the UI. BOOLs except bManualInlet/bManualOutlet are one-shots cleared by the PLC.
+TYPE ST_TankCmd :
+STRUCT
+	bAuto			: BOOL;
+	bManual			: BOOL;
+	bStop			: BOOL;
+	bDrain			: BOOL;
+	bResume			: BOOL;
+	bReset			: BOOL;
+	bManualInlet	: BOOL;		// held level, used in Manual
+	bManualOutlet	: BOOL;		// held level, used in Manual
+	fDrainTarget	: LREAL;	// %, used with bDrain
+END_STRUCT
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

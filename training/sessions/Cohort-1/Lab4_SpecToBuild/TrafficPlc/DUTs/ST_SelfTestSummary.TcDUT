@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_SelfTestSummary" Id="{6380ffd5-947c-42a8-9076-f24b8fb4b7cd}">
+    <Declaration><![CDATA[// Self-test progress and results for the HMI (GVL_Traffic.stSelfTest).
+TYPE ST_SelfTestSummary :
+STRUCT
+	aResults : ARRAY[1..GVL_Param.nSELFTEST_SCENARIOS] OF ST_SelfTestResult;
+	nPassed : INT;
+	nFailed : INT;
+	nCurrent : INT;	// scenario running now, 0 when idle
+	bRunning : BOOL;
+	bDone : BOOL;	// a run finished (all scenarios ran, or the run stopped on a failure)
+	bAllPassed : BOOL;
+	bAborted : BOOL;
+	fRealDuration : LREAL;	// real s since the run started
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -1,0 +1,89 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_ParameterStore" Id="{d91ea43b-92f1-4bf4-9b27-cd29ef31d692}" SpecialFunc="None">
+    <Declaration><![CDATA[// Holds the active settings. New settings are accepted all together or not at all.
+FUNCTION_BLOCK FB_ParameterStore
+VAR_OUTPUT
+	stActive  : ST_Parameters;
+	sRejected : STRING(31);     // first rejected field of the last request, empty = accepted
+	nApplied  : UDINT;
+	nRejected : UDINT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[;]]></ST>
+    </Implementation>
+    <Method Name="M_Apply" Id="{a78fd318-28d2-41d7-8808-5aa6b5631635}">
+      <Declaration><![CDATA[// Checks every field, including the ADA minimums, and uses the new settings only if all are valid.
+METHOD M_Apply : BOOL
+VAR_IN_OUT
+	stNew        : ST_Parameters;
+END_VAR
+VAR_INPUT
+	bAllAtFloors : BOOL; // all cars stopped at a floor with closed doors: the floor height may change
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[sRejected := '';
+
+M_Check('fFloorHeight', stNew.fFloorHeight, 2.5, 6.0);
+M_Check('fTopSpeed', stNew.fTopSpeed, 0.5, 6.0);
+M_Check('fAcceleration', stNew.fAcceleration, 0.3, 1.5);
+M_Check('fRecoverySpeed', stNew.fRecoverySpeed, 0.1, 1.0);
+M_Check('fRatedLoad', stNew.fRatedLoad, 300, 3000);
+M_Check('fDoorOpenTime', stNew.fDoorOpenTime, 1, 10);
+M_Check('fDoorCloseTime', stNew.fDoorCloseTime, 1, 10);
+M_Check('fMinOpenCar', stNew.fMinOpenCar, GVL_Const.fAdaMinOpen, 30);
+M_Check('fMinNotifyHall', stNew.fMinNotifyHall, GVL_Const.fAdaMinNotify, 30);
+M_Check('fWaitCar', stNew.fWaitCar, stNew.fMinOpenCar, 60);
+M_Check('fWaitHall', stNew.fWaitHall, stNew.fMinNotifyHall, 60);
+M_Check('fNudgeDelay', stNew.fNudgeDelay, GVL_Const.fAdaMinNudge, 120);
+M_Check('fNudgeSpeed', stNew.fNudgeSpeed, 0.1, 1);
+M_Check('fCreakySpeed', stNew.fCreakySpeed, 0.3, 1);
+M_Check('fReassignMargin', stNew.fReassignMargin, 0, 60);
+M_Check('fBypassLoad', stNew.fBypassLoad, 0.1, 1);
+M_Check('fIdleTime', stNew.fIdleTime, 1, 600);
+M_Check('fWeightLobby', stNew.fWeightLobby, 0, 100);
+M_Check('fWeightPool', stNew.fWeightPool, 0, 100);
+M_Check('fWeightOther', stNew.fWeightOther, 0.1, 100);
+M_Check('fCredentialTime', stNew.fCredentialTime, 1, 60);
+M_Check('fPoolOpens', stNew.fPoolOpens, 0, GVL_Const.fSecondsPerDay);
+M_Check('fPoolCloses', stNew.fPoolCloses, 0, GVL_Const.fSecondsPerDay);
+M_Check('fPassengerMass', stNew.fPassengerMass, 30, 150);
+IF NOT bAllAtFloors THEN
+	// The cars would no longer be level.
+	M_Check('fFloorHeight', stNew.fFloorHeight, stActive.fFloorHeight, stActive.fFloorHeight);
+END_IF
+
+M_Apply := sRejected = '';
+IF M_Apply THEN
+	stActive := stNew;
+	nApplied := nApplied + 1;
+ELSE
+	nRejected := nRejected + 1;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Check" Id="{c2081ebd-0361-44b0-9e8b-b0cb50a84fe0}">
+      <Declaration><![CDATA[// Notes the first field that is outside its range or not a finite number.
+METHOD PRIVATE M_Check
+VAR_INPUT
+	sName  : STRING(31);
+	fValue : LREAL;
+	fMin   : LREAL;
+	fMax   : LREAL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF sRejected <> '' THEN
+	RETURN;
+END_IF
+
+// Test for NaN first: comparing NaN raises an exception that stops the PLC.
+IF NOT LrealIsFinite(fValue) THEN
+	sRejected := sName;
+ELSIF fValue < fMin OR fValue > fMax THEN
+	sRejected := sName;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,57 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_Hoist" Id="{02be00bf-06ce-43bb-879e-d04cfe58e729}">
+    <Declaration><![CDATA[// A hoist drive. Positions in m above floor 1 level, velocity in m/s (+ = up).
+INTERFACE I_Hoist
+]]></Declaration>
+    <Property Name="Level" Id="{ab9ba2c4-e5d5-4845-9dfd-2ec94e1685b1}">
+      <Declaration><![CDATA[// Stopped within the levelling tolerance of a floor.
+PROPERTY Level : BOOL]]></Declaration>
+      <Get Name="Get" Id="{8da1c640-f166-4483-a499-a868954e4461}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Method Name="MoveTo" Id="{4e85af6c-3c0d-4a1f-9098-9b53be9fd464}">
+      <Declaration><![CDATA[// Travel to fTarget and stop exactly there. A new target may be given while moving.
+METHOD MoveTo
+VAR_INPUT
+	fTarget : LREAL;	// m above floor 1 level
+END_VAR
+]]></Declaration>
+    </Method>
+    <Property Name="Position" Id="{ee2656ae-626c-4533-b441-9de082fb2669}">
+      <Declaration><![CDATA[// Car position in m above floor 1 level.
+PROPERTY Position : LREAL]]></Declaration>
+      <Get Name="Get" Id="{d4eb598e-c48e-41ef-a13e-03be9e3e721b}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Method Name="Stop" Id="{dfbe6b0b-47d9-4087-9d10-2e241e23b29f}">
+      <Declaration><![CDATA[// Drop the target and brake to standstill at rated deceleration.
+METHOD Stop
+]]></Declaration>
+    </Method>
+    <Property Name="StoppingDistance" Id="{b6933bd1-16d6-4f2d-ad7f-7e29a79a88f6}">
+      <Declaration><![CDATA[// Distance in m the car still travels if it starts braking in the next cycle.
+PROPERTY StoppingDistance : LREAL]]></Declaration>
+      <Get Name="Get" Id="{09d197fe-6af6-4526-88de-58a700d6fe6e}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Property Name="Velocity" Id="{f73fe1af-35de-475c-be77-43e98026b9bd}">
+      <Declaration><![CDATA[// Car velocity in m/s, + = up.
+PROPERTY Velocity : LREAL]]></Declaration>
+      <Get Name="Get" Id="{24ceede4-b1da-453a-9045-c6cc90e570c2}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+  </Itf>
+</TcPlcObject>

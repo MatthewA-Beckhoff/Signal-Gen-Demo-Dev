@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="E_CarMode" Id="{de7c360c-b6c2-4284-87f2-25a2e85c3a7a}">
+    <Declaration><![CDATA[// What rules the car follows. Higher values take priority (SPEC 9).
+{attribute 'qualified_only'}
+{attribute 'strict'}
+TYPE E_CarMode :
+(
+	Normal       := 0,
+	OutOfService := 1,
+	Recovery     := 2, // slow trip to the nearest floor after a fault reset
+	Overload     := 3,
+	FireRecall   := 4,
+	Fault        := 5
+) INT;
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

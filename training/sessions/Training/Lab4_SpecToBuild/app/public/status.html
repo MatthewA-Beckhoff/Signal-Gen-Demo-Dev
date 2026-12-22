@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Elevator service status</title>
+<style>
+  body { font: 14px/1.4 system-ui, sans-serif; margin: 1rem; background: #f4f5f7; color: #222; }
+  h1 { font-size: 1.2rem; margin: 0 0 .5rem; }
+  #conn { display: inline-block; padding: .2rem .6rem; border-radius: .3rem; color: #fff; background: #888; font-weight: 600; }
+  #conn.on { background: #1a7f37; }
+  #conn.off { background: #c62828; }
+  .meta { margin: .5rem 0 1rem; color: #555; }
+  .meta span { margin-right: 1.5rem; }
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+  pre { background: #fff; border: 1px solid #ccc; padding: .5rem; height: 75vh; overflow: auto; margin: 0; font-size: 12px; }
+  h2 { font-size: 1rem; margin: 0 0 .3rem; }
+</style>
+</head>
+<body>
+<h1>Elevator service status <small>(placeholder, read-only)</small></h1>
+<div><span id="conn">WebSocket closed</span> <span id="reason"></span></div>
+<div class="meta">
+  <span>heartbeat: <b id="hb">-</b></span>
+  <span>state messages: <b id="nstate">0</b></span>
+  <span>last state size: <b id="size">-</b> bytes</span>
+  <span>last message: <b id="age">-</b></span>
+</div>
+<div class="cols">
+  <div><h2>stState</h2><pre id="state">-</pre></div>
+  <div><h2>stParam</h2><pre id="params">-</pre></div>
+</div>
+<script>
+'use strict';
+const RENDER_INTERVAL_MS = 250;
+const RECONNECT_MS = 2000;
+const $ = (id) => document.getElementById(id);
+let latestState = null, latestParams = null, dirty = false, stateCount = 0, lastAt = 0;
+
+function setConn(text, cls, reason) {
+  $('conn').textContent = text;
+  $('conn').className = cls;
+  $('reason').textContent = reason || '';
+}
+
+function connect() {
+  const ws = new WebSocket(`ws://${location.host}/`);
+  ws.onopen = () => setConn('WebSocket open, waiting for status', '');
+  ws.onclose = () => { setConn('WebSocket closed, retrying', 'off'); setTimeout(connect, RECONNECT_MS); };
+  ws.onmessage = (ev) => {
+    const msg = JSON.parse(ev.data);
+    lastAt = Date.now();
+    if (msg.type === 'connection') setConn(msg.connected ? 'PLC connected' : 'PLC not connected', msg.connected ? 'on' : 'off', msg.reason);
+    else if (msg.type === 'state') { latestState = msg.state; stateCount++; $('size').textContent = ev.data.length; dirty = true; }
+    else if (msg.type === 'params') { latestParams = msg.params; dirty = true; }
+    else if (msg.type === 'error') console.warn('service error', msg);
+  };
+}
+
+setInterval(() => {
+  $('age').textContent = lastAt ? `${((Date.now() - lastAt) / 1000).toFixed(1)} s ago` : '-';
+  if (!dirty) return;
+  dirty = false;
+  $('nstate').textContent = stateCount;
+  if (latestState) { $('hb').textContent = latestState.nHeartbeat; $('state').textContent = JSON.stringify(latestState, null, 2); }
+  if (latestParams) $('params').textContent = JSON.stringify(latestParams, null, 2);
+}, RENDER_INTERVAL_MS);
+
+connect();
+</script>
+</body>
+</html>

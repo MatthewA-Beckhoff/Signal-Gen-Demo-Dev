@@ -1,0 +1,51 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_Drive" Id="{434c8415-d08e-404c-b83a-f619899c8ad1}">
+    <Declaration><![CDATA[INTERFACE I_Drive
+]]></Declaration>
+    <Property Name="IsStandstill" Id="{1ec44d16-2003-44f2-89b1-0b0cfacbfdb8}">
+      <Declaration><![CDATA[PROPERTY IsStandstill : BOOL]]></Declaration>
+      <Get Name="Get" Id="{19e1b361-739e-4fb6-bb5b-d8c3e82b083d}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Method Name="M_MoveTo" Id="{c0d04d40-89af-438a-9912-3b8828fc2300}">
+      <Declaration><![CDATA[// Starts or retargets a trip. FALSE: refused (doors not closed, or target within the stopping distance).
+METHOD M_MoveTo : BOOL
+VAR_INPUT
+	fTargetPosition : LREAL; // m
+	fMaxSpeed       : LREAL; // m/s
+END_VAR]]></Declaration>
+    </Method>
+    <Method Name="M_Stop" Id="{438fbd9d-1db1-49de-b132-2eb349c27541}">
+      <Declaration><![CDATA[// Brakes to standstill at the normal deceleration, wherever that is.
+METHOD M_Stop]]></Declaration>
+    </Method>
+    <Property Name="Position" Id="{3ad8e849-e761-4ef7-b8c4-49c0d20977c7}">
+      <Declaration><![CDATA[PROPERTY Position : LREAL]]></Declaration>
+      <Get Name="Get" Id="{164e8685-b93f-4e6c-a72e-281c95d27ea9}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Property Name="StoppingDistance" Id="{8f2df168-aadb-4719-abc2-1650fbd35f29}">
+      <Declaration><![CDATA[PROPERTY StoppingDistance : LREAL]]></Declaration>
+      <Get Name="Get" Id="{8de40c90-5421-4db3-a8ce-1c279a1b6025}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Property Name="Velocity" Id="{8fdeb769-d4f1-4ba1-844d-1c789116e083}">
+      <Declaration><![CDATA[PROPERTY Velocity : LREAL]]></Declaration>
+      <Get Name="Get" Id="{a876043d-352c-4cc3-a3ea-5565be14adef}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+  </Itf>
+</TcPlcObject>

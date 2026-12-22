@@ -1,0 +1,21 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_NearestFloor" Id="{66f232ad-604e-4d2f-87c2-9660f933596e}" SpecialFunc="None">
+    <Declaration><![CDATA[// Floor nearest to a shaft position, limited to the active floors.
+FUNCTION F_NearestFloor : INT
+VAR_INPUT
+	fPosition : LREAL;     // m
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF GVL_Param.fFloorHeightApplied <= 0 THEN
+	F_NearestFloor := GVL_Const.LOBBY_FLOOR;
+	RETURN;
+END_IF
+F_NearestFloor := LIMIT(GVL_Const.LOBBY_FLOOR,
+	LREAL_TO_INT(fPosition / GVL_Param.fFloorHeightApplied) + GVL_Const.LOBBY_FLOOR,
+	MAX(GVL_Param.nFloorsApplied, GVL_Const.LOBBY_FLOOR));
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

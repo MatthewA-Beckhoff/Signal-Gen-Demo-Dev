@@ -1,0 +1,48 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_CarDrive" Id="{d14334bd-6293-4483-b467-c2a7f1fa8337}">
+    <Declaration><![CDATA[// Car drive of one shaft: the simulated plant now, real I/O later (ARC-2).
+INTERFACE I_CarDrive
+]]></Declaration>
+    <Property Name="Acceleration" Id="{829f06e9-c6be-4624-9c11-9b80008a7541}">
+      <Declaration><![CDATA[// Actual car acceleration relative to the shaft, m/s² (MOT-2/4).
+PROPERTY Acceleration : LREAL
+]]></Declaration>
+      <Get Name="Get" Id="{60bd4c98-4339-498d-a1e4-1278661f15fd}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Method Name="M_SetSetpoint" Id="{4c813228-0902-44ae-a019-94a7e2b2d548}">
+      <Declaration><![CDATA[// Commands the setpoint for this cycle (m, m/s, m/s², + = up).
+METHOD M_SetSetpoint : BOOL
+VAR_INPUT
+	fPos : LREAL;
+	fVel : LREAL;
+	fAcc : LREAL;
+END_VAR
+]]></Declaration>
+    </Method>
+    <Property Name="Position" Id="{01fa3410-a9d2-42e7-8357-37e6264f77c7}">
+      <Declaration><![CDATA[// Actual car position, m above floor 1.
+PROPERTY Position : LREAL
+]]></Declaration>
+      <Get Name="Get" Id="{1c961992-6141-4a55-9bb4-6a90613be4e0}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Property Name="Velocity" Id="{588fbd4a-316d-41a8-9a86-23d7d6644fd6}">
+      <Declaration><![CDATA[// Actual car velocity, m/s.
+PROPERTY Velocity : LREAL
+]]></Declaration>
+      <Get Name="Get" Id="{dba50954-8cd0-4eab-a4aa-890447c64225}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+  </Itf>
+</TcPlcObject>

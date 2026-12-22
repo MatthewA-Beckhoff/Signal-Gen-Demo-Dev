@@ -1,0 +1,13 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_ProbeLog" Id="{f34c54c7-a0da-4e25-9b4a-aad8d8721b8c}">
+    <Declaration><![CDATA[// Ring buffer of probe events. Event k (1-based, k = 1..nCount) is at index ((k - 1) MOD nPROBE_LOG) + 1.
+TYPE ST_ProbeLog :
+STRUCT
+	nCount : UDINT;		// events since the last reset
+	aEvent : ARRAY[1..GVL_Test.nPROBE_LOG] OF ST_ProbeEvent;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

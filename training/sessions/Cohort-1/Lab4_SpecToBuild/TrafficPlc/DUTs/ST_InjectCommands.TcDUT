@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_InjectCommands" Id="{e3f5b334-5701-4a3d-8fe8-45c36df07c2e}">
+    <Declaration><![CDATA[// Fault injection (SPEC 7.4), test only.
+TYPE ST_InjectCommands :
+STRUCT
+	bConflict : BOOL;	// toggle: GVL_Param.nINJECT_CONFLICT_PHASE green while an N-S head is green
+	bDouble : BOOL;	// toggle: red lamp added to GVL_Param.nINJECT_DOUBLE_PHASE
+	bShortYellow : BOOL;	// pulse: the next yellow after a green is cut to GVL_Param.fSHORT_YELLOW
+	bFreeze : BOOL;	// toggle: MAIN doesn't call the controller
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

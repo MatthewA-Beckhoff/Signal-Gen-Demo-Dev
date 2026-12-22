@@ -1,0 +1,40 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_Alarm" Id="{edf40a52-aeb3-4079-a14a-9d8b3c5896f4}">
+    <Declaration><![CDATA[// Common contract for every tank alarm, so the tank can evaluate and reset them generically
+INTERFACE I_Alarm
+]]></Declaration>
+    <Property Name="bActive" Id="{f27461a3-c75c-4785-af70-2bc9ef573f02}">
+      <Declaration><![CDATA[// Alarm is latched
+PROPERTY bActive : BOOL]]></Declaration>
+      <Get Name="Get" Id="{2e031306-b985-4ce2-8fca-5764c62e08d6}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Property Name="eAlarm" Id="{a9a505ec-d7a5-423c-b4c6-b104a0959711}">
+      <Declaration><![CDATA[// Alarm identity
+PROPERTY eAlarm : E_TankAlarm]]></Declaration>
+      <Get Name="Get" Id="{63e20c3f-5c0b-4712-8768-886339f42e33}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+    <Method Name="M_Evaluate" Id="{9612488e-68e8-4315-9fd4-51e95e3c39b1}">
+      <Declaration><![CDATA[// Evaluates the alarm condition once per cycle and latches it; returns bActive
+METHOD M_Evaluate : BOOL
+VAR_INPUT
+	fLevel		: LREAL;			// measured level, %
+	bInletCmd	: BOOL;				// inlet commanded open
+	bOutletCmd	: BOOL;				// outlet commanded open
+	stCfg		: ST_TankConfig;	// active configuration
+END_VAR]]></Declaration>
+    </Method>
+    <Method Name="M_Reset" Id="{a6d2c6c8-7e68-40ef-a954-273f344b962a}">
+      <Declaration><![CDATA[// Clears the latch if the condition has gone; returns TRUE if cleared
+METHOD M_Reset : BOOL]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

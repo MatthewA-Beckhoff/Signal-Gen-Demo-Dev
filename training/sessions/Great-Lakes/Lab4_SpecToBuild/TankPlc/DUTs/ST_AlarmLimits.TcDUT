@@ -1,0 +1,17 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_AlarmLimits" Id="{2792f3b1-bc14-4942-93e0-b741b5c53075}">
+    <Declaration><![CDATA[TYPE ST_AlarmLimits :
+STRUCT
+	fLL         : LREAL := GVL_Param.fDEF_LL;          // %
+	fL          : LREAL := GVL_Param.fDEF_L;           // %
+	fH          : LREAL := GVL_Param.fDEF_H;           // %
+	fHH         : LREAL := GVL_Param.fDEF_HH;          // %
+	fHysteresis : LREAL := GVL_Param.fDEF_HYST;        // %
+	fDevBand    : LREAL := GVL_Param.fDEF_DEV_BAND;    // %
+	fDevDelay   : LREAL := GVL_Param.fDEF_DEV_DELAY;   // s
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

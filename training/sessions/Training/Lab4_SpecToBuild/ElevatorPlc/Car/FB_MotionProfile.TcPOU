@@ -1,0 +1,412 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_MotionProfile" Id="{70ce317a-9cd7-459d-8f75-184ff6fc6fa5}" SpecialFunc="None">
+    <Declaration><![CDATA[// Jerk-limited (S-curve) point-to-point profile along the shaft (MOT-1/2/6).
+// Accelerate: analytic profile from standstill up to the rated speed, then cruise.
+// Brake: starts one cycle before the minimum stopping distance would exceed the remaining distance. Its deceleration
+// (<= the acceleration limit) is solved so that the profile ends exactly at the target with v = 0 and a = 0.
+// All states are evaluated analytically at the cycle times, so |a| and |j| never exceed their limits.
+FUNCTION_BLOCK FB_MotionProfile
+VAR_INPUT
+	fDt           : LREAL;          // s
+END_VAR
+VAR_OUTPUT
+	fPos          : LREAL;          // setpoint, m
+	fVel          : LREAL;          // m/s, + = up
+	fAcc          : LREAL;          // m/s²
+	fTarget       : LREAL;          // m
+	bBusy         : BOOL;
+	bDone         : BOOL;           // TRUE for one cycle when a move ends
+	bDecelerating : BOOL;           // braking for fTarget (DSP-4)
+	fAccelLimit   : LREAL;          // acceleration limit of the running move, m/s²
+END_VAR
+VAR
+	ePhase  : E_ProfilePhase;
+	fDir    : LREAL;                // +1 up, -1 down
+	fStart  : LREAL;                // m
+	fDist   : LREAL;                // distance start -> target, m
+	fVmax   : LREAL;
+	fJerk   : LREAL;
+	fApeak  : LREAL;                // peak acceleration of the accelerate phase
+	fTj     : LREAL;                // duration of each jerk ramp of the accelerate phase, s
+	fTa     : LREAL;                // duration of constant acceleration, s
+	fT      : LREAL;                // time in the current phase, s
+	fS      : LREAL;                // state along the travel direction
+	fV      : LREAL;
+	fA      : LREAL;
+	fSn     : LREAL;                // predicted state of the next cycle
+	fVn     : LREAL;
+	fAn     : LREAL;
+	// braking profile (along the travel direction)
+	fS0     : LREAL;
+	fV0     : LREAL;
+	fA0     : LREAL;
+	fDecel  : LREAL;                // deceleration magnitude
+	fTb1    : LREAL;                // jerk ramp to -fDecel, s
+	fTb2    : LREAL;                // constant deceleration, s
+	fTb3    : LREAL;                // jerk ramp to 0, s
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[bDone := FALSE;
+
+CASE ePhase OF
+	E_ProfilePhase.Accelerate:
+		M_AccelState(fTime := fT + fDt, fSAt => fSn, fVAt => fVn, fAAt => fAn);
+		IF fSn + M_MinBrakeDistance(fVb := fVn, fAb := fAn) > fDist THEN
+			M_StartBraking();
+			fT := fDt;
+			M_BrakeState(fTime := fT);
+		ELSE
+			fT := fT + fDt;
+			fS := fSn;
+			fV := fVn;
+			fA := fAn;
+		END_IF
+
+	E_ProfilePhase.Brake:
+		fT := fT + fDt;
+		M_BrakeState(fTime := fT);
+END_CASE
+
+fPos := fStart + fDir * fS;
+fVel := fDir * fV;
+fAcc := fDir * fA;
+bBusy := ePhase <> E_ProfilePhase.Idle;
+bDecelerating := ePhase = E_ProfilePhase.Brake;
+]]></ST>
+    </Implementation>
+    <Method Name="M_AccelState" Id="{539ac6f5-a3ea-4595-a20b-ee40a31ebd9c}">
+      <Declaration><![CDATA[// State of the accelerate phase at fTime after the start (analytic).
+METHOD PRIVATE M_AccelState : BOOL
+VAR_INPUT
+	fTime : LREAL;
+END_VAR
+VAR_OUTPUT
+	fSAt  : LREAL;
+	fVAt  : LREAL;
+	fAAt  : LREAL;
+END_VAR
+VAR
+	fV1   : LREAL;
+	fS1   : LREAL;
+	fV2   : LREAL;
+	fS2   : LREAL;
+	fV3   : LREAL;
+	fS3   : LREAL;
+	fU    : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fV1 := fJerk * fTj * fTj / 2;
+fS1 := fJerk * fTj * fTj * fTj / 6;
+fV2 := fV1 + fApeak * fTa;
+fS2 := fS1 + fV1 * fTa + fApeak * fTa * fTa / 2;
+fV3 := fV2 + fApeak * fTj - fJerk * fTj * fTj / 2;
+fS3 := fS2 + fV2 * fTj + fApeak * fTj * fTj / 2 - fJerk * fTj * fTj * fTj / 6;
+
+IF fTime <= fTj THEN
+	fAAt := fJerk * fTime;
+	fVAt := fJerk * fTime * fTime / 2;
+	fSAt := fJerk * fTime * fTime * fTime / 6;
+ELSIF fTime <= fTj + fTa THEN
+	fU := fTime - fTj;
+	fAAt := fApeak;
+	fVAt := fV1 + fApeak * fU;
+	fSAt := fS1 + fV1 * fU + fApeak * fU * fU / 2;
+ELSIF fTime <= fTj + fTa + fTj THEN
+	fU := fTime - fTj - fTa;
+	fAAt := fApeak - fJerk * fU;
+	fVAt := fV2 + fApeak * fU - fJerk * fU * fU / 2;
+	fSAt := fS2 + fV2 * fU + fApeak * fU * fU / 2 - fJerk * fU * fU * fU / 6;
+ELSE
+	fU := fTime - fTj - fTa - fTj;
+	fAAt := 0;
+	fVAt := fV3;
+	fSAt := fS3 + fV3 * fU;
+END_IF
+M_AccelState := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_BrakeDistance" Id="{3ea5f5a8-f36a-4dea-a59c-8b4c4aa95331}">
+      <Declaration><![CDATA[// Distance of a jerk-limited stop from (fVb, fAb) with peak deceleration fAd (<= the triangular limit).
+METHOD PRIVATE M_BrakeDistance : LREAL
+VAR_INPUT
+	fVb  : LREAL;     // m/s, >= 0
+	fAb  : LREAL;     // m/s²
+	fAd  : LREAL;     // m/s², > 0
+END_VAR
+VAR_OUTPUT
+	fT1  : LREAL;     // jerk ramp to -fAd, s
+	fT2  : LREAL;     // constant deceleration, s
+	fT3  : LREAL;     // jerk ramp to 0, s
+END_VAR
+VAR
+	fS1  : LREAL;
+	fV1  : LREAL;
+	fS2  : LREAL;
+	fV2  : LREAL;
+	fS3  : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF fAd <= GVL_Const.ACCEL_EPSILON OR fJerk <= 0 THEN
+	RETURN;
+END_IF
+fT1 := (fAb + fAd) / fJerk;
+fS1 := fVb * fT1 + fAb * fT1 * fT1 / 2 - fJerk * fT1 * fT1 * fT1 / 6;
+fV1 := fVb + fAb * fT1 - fJerk * fT1 * fT1 / 2;
+fT2 := MAX(0, (fV1 - fAd * fAd / (2 * fJerk)) / fAd);
+fS2 := fV1 * fT2 - fAd * fT2 * fT2 / 2;
+fV2 := fV1 - fAd * fT2;
+fT3 := fAd / fJerk;
+fS3 := fV2 * fT3 - fAd * fT3 * fT3 / 2 + fJerk * fT3 * fT3 * fT3 / 6;
+M_BrakeDistance := fS1 + fS2 + fS3;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_BrakeState" Id="{1ee21b78-1a18-4829-81cf-a38ef78f8386}">
+      <Declaration><![CDATA[// State of the braking profile at fTime after brake start (analytic); ends the move at the target.
+METHOD PRIVATE M_BrakeState : BOOL
+VAR_INPUT
+	fTime : LREAL;
+END_VAR
+VAR
+	fV1   : LREAL;
+	fS1   : LREAL;
+	fV2   : LREAL;
+	fS2   : LREAL;
+	fU    : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF fTime >= fTb1 + fTb2 + fTb3 THEN
+	fS := fDist;
+	fV := 0;
+	fA := 0;
+	ePhase := E_ProfilePhase.Idle;
+	bDone := TRUE;
+	M_BrakeState := TRUE;
+	RETURN;
+END_IF
+
+fV1 := fV0 + fA0 * fTb1 - fJerk * fTb1 * fTb1 / 2;
+fS1 := fS0 + fV0 * fTb1 + fA0 * fTb1 * fTb1 / 2 - fJerk * fTb1 * fTb1 * fTb1 / 6;
+fV2 := fV1 - fDecel * fTb2;
+fS2 := fS1 + fV1 * fTb2 - fDecel * fTb2 * fTb2 / 2;
+
+IF fTime <= fTb1 THEN
+	fA := fA0 - fJerk * fTime;
+	fV := fV0 + fA0 * fTime - fJerk * fTime * fTime / 2;
+	fS := fS0 + fV0 * fTime + fA0 * fTime * fTime / 2 - fJerk * fTime * fTime * fTime / 6;
+ELSIF fTime <= fTb1 + fTb2 THEN
+	fU := fTime - fTb1;
+	fA := -fDecel;
+	fV := fV1 - fDecel * fU;
+	fS := fS1 + fV1 * fU - fDecel * fU * fU / 2;
+ELSE
+	fU := fTime - fTb1 - fTb2;
+	fA := -fDecel + fJerk * fU;
+	fV := fV2 - fDecel * fU + fJerk * fU * fU / 2;
+	fS := fS2 + fV2 * fU - fDecel * fU * fU / 2 + fJerk * fU * fU * fU / 6;
+END_IF
+fV := MAX(0, fV);
+M_BrakeState := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_MaxDecel" Id="{7ce8ad62-86e0-423b-87a8-c6ec4df675fa}">
+      <Declaration><![CDATA[// Largest usable peak deceleration from (fVb, fAb): the acceleration limit, or less if the stop is so short
+// that the deceleration ramp is triangular (sqrt(j*v + a²/2)).
+METHOD PRIVATE M_MaxDecel : LREAL
+VAR_INPUT
+	fVb : LREAL;
+	fAb : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_MaxDecel := MIN(fAccelLimit, SQRT(MAX(0, fJerk * fVb + fAb * fAb / 2)));
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_MinBrakeDistance" Id="{6d8ac35b-281e-4ac1-8775-1525c52fab9b}">
+      <Declaration><![CDATA[// Shortest stopping distance from (fVb, fAb) within the acceleration and jerk limits.
+METHOD PRIVATE M_MinBrakeDistance : LREAL
+VAR_INPUT
+	fVb : LREAL;
+	fAb : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_MinBrakeDistance := M_BrakeDistance(fVb := fVb, fAb := fAb, fAd := M_MaxDecel(fVb := fVb, fAb := fAb));
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Retarget" Id="{8ec9b4a9-62ae-4497-b490-bc10d3382ab7}">
+      <Declaration><![CDATA[// Moves the target of a running move. TRUE if the new target is ahead and still reachable without
+// exceeding the limits (always FALSE once braking for a different target has started).
+METHOD M_Retarget : BOOL
+VAR_INPUT
+	fNewTarget : LREAL;    // m
+END_VAR
+VAR
+	fNewDist   : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE ePhase OF
+	E_ProfilePhase.Accelerate:
+		fNewDist := fDir * (fNewTarget - fStart);
+		IF fNewDist >= fS + M_MinBrakeDistance(fVb := fV, fAb := fA) THEN
+			fDist := fNewDist;
+			fTarget := fNewTarget;
+			M_Retarget := TRUE;
+		END_IF
+
+	E_ProfilePhase.Brake:
+		M_Retarget := ABS(fNewTarget - fTarget) <= GVL_Const.POSITION_EPSILON;
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_SetPosition" Id="{a28827dc-9809-4e97-a83a-cbce4146da3a}">
+      <Declaration><![CDATA[// Places the setpoint at a position while idle (simulation setup).
+METHOD M_SetPosition : BOOL
+VAR_INPUT
+	fNewPos : LREAL;       // m
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF ePhase <> E_ProfilePhase.Idle THEN
+	RETURN;
+END_IF
+fStart := fNewPos;
+fTarget := fNewPos;
+fDir := 0;
+fDist := 0;
+fS := 0;
+fV := 0;
+fA := 0;
+fPos := fNewPos;
+fVel := 0;
+fAcc := 0;
+M_SetPosition := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Start" Id="{0cb65856-94cb-45c7-9e93-aa091eda7a7e}">
+      <Declaration><![CDATA[// Starts a move from standstill to fTargetPos with the given limits. FALSE if busy or already there.
+METHOD M_Start : BOOL
+VAR_INPUT
+	fTargetPos : LREAL;    // m
+	fSpeed     : LREAL;    // m/s
+	fAccelMax  : LREAL;    // m/s²
+	fJerkMax   : LREAL;    // m/s³
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF ePhase <> E_ProfilePhase.Idle OR fSpeed <= 0 OR fAccelMax <= 0 OR fJerkMax <= 0 THEN
+	RETURN;
+END_IF
+IF ABS(fTargetPos - fPos) <= GVL_Const.POSITION_EPSILON THEN
+	RETURN;
+END_IF
+
+IF fTargetPos > fPos THEN
+	fDir := 1;
+ELSE
+	fDir := -1;
+END_IF
+fStart := fPos;
+fTarget := fTargetPos;
+fDist := ABS(fTargetPos - fPos);
+fVmax := fSpeed;
+fAccelLimit := fAccelMax;
+fJerk := fJerkMax;
+
+// Accelerate phase: jerk ramp, constant acceleration, jerk ramp to the rated speed
+IF fVmax * fJerk >= fAccelLimit * fAccelLimit THEN
+	fApeak := fAccelLimit;
+	fTj := fApeak / fJerk;
+	fTa := fVmax / fApeak - fTj;
+ELSE
+	fApeak := SQRT(fVmax * fJerk);
+	fTj := fApeak / fJerk;
+	fTa := 0;
+END_IF
+
+fS := 0;
+fV := 0;
+fA := 0;
+fT := 0;
+ePhase := E_ProfilePhase.Accelerate;
+bBusy := TRUE;
+M_Start := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_StartBraking" Id="{c54389fa-04d1-4623-a264-3d3ad2bac281}">
+      <Declaration><![CDATA[// Switches to the braking profile from the current state, with the deceleration that ends exactly at the target.
+METHOD PRIVATE M_StartBraking : BOOL
+VAR
+	fRemaining : LREAL;
+	fLo        : LREAL;
+	fHi        : LREAL;
+	fMid       : LREAL;
+	i          : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fRemaining := fDist - fS;
+fHi := M_MaxDecel(fVb := fV, fAb := fA);
+
+IF fHi <= GVL_Const.ACCEL_EPSILON OR M_BrakeDistance(fVb := fV, fAb := fA, fAd := fHi) >= fRemaining THEN
+	fDecel := fHi;
+ELSE
+	// Stopping distance falls with the deceleration: find a lower bound that is long enough, then bisect.
+	fLo := fHi;
+	FOR i := 1 TO GVL_Const.PROFILE_SOLVER_ITERATIONS DO
+		fLo := fLo / 2;
+		IF M_BrakeDistance(fVb := fV, fAb := fA, fAd := fLo) >= fRemaining THEN
+			EXIT;
+		END_IF
+	END_FOR
+	FOR i := 1 TO GVL_Const.PROFILE_SOLVER_ITERATIONS DO
+		fMid := (fLo + fHi) / 2;
+		IF M_BrakeDistance(fVb := fV, fAb := fA, fAd := fMid) > fRemaining THEN
+			fLo := fMid;
+		ELSE
+			fHi := fMid;
+		END_IF
+	END_FOR
+	fDecel := fHi;
+END_IF
+
+M_BrakeDistance(fVb := fV, fAb := fA, fAd := fDecel, fT1 => fTb1, fT2 => fTb2, fT3 => fTb3);
+fS0 := fS;
+fV0 := fV;
+fA0 := fA;
+ePhase := E_ProfilePhase.Brake;
+M_StartBraking := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_StoppingPosition" Id="{2c89595a-bbdf-45f3-ac8c-7dee6bf0f5c5}">
+      <Declaration><![CDATA[// Position where the car would stop if it began braking now (the target once braking).
+METHOD M_StoppingPosition : LREAL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE ePhase OF
+	E_ProfilePhase.Accelerate:
+		M_StoppingPosition := fStart + fDir * (fS + M_MinBrakeDistance(fVb := fV, fAb := fA));
+	E_ProfilePhase.Brake:
+		M_StoppingPosition := fTarget;
+ELSE
+	M_StoppingPosition := fPos;
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

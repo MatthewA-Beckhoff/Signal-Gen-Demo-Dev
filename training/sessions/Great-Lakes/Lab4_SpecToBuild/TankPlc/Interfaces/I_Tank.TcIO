@@ -1,0 +1,48 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_Tank" Id="{f5068132-c164-4580-beb5-fbb5a75a060c}">
+    <Declaration><![CDATA[INTERFACE I_Tank
+]]></Declaration>
+    <Method Name="Acknowledge" Id="{a105103c-bb87-4b77-8314-6f53e2b083ca}">
+      <Declaration><![CDATA[// Acknowledge the alarms in the mask (bit n = E_AlarmKind n).
+METHOD Acknowledge
+VAR_INPUT
+	nAlarmMask : WORD;
+END_VAR]]></Declaration>
+    </Method>
+    <Method Name="ColdStart" Id="{3946ccd4-8dd2-4cf0-a400-6ad0957f6231}">
+      <Declaration><![CDATA[// Apply the startup values (SPEC 6.3).
+METHOD ColdStart]]></Declaration>
+    </Method>
+    <Method Name="Execute" Id="{0297cda4-012a-4d6c-bf82-5c2e6ae4b791}">
+      <Declaration><![CDATA[// One control cycle.
+METHOD Execute
+VAR_INPUT
+	fDt : LREAL;   // s
+END_VAR]]></Declaration>
+    </Method>
+    <Method Name="RequestOperation" Id="{d4f51776-6e93-4181-b458-aef692090b12}">
+      <Declaration><![CDATA[// Validate and apply mode, manual valve, demand and fault inject.
+METHOD RequestOperation : E_RejectCode
+VAR_IN_OUT CONSTANT
+	stReq : ST_OperationRequest;
+END_VAR]]></Declaration>
+    </Method>
+    <Method Name="RequestSettings" Id="{4f593edd-8514-4aa7-9f21-32687233508f}">
+      <Declaration><![CDATA[// Validate and apply persistent settings.
+METHOD RequestSettings : E_RejectCode
+VAR_IN_OUT CONSTANT
+	stSettings : ST_TankSettings;
+END_VAR]]></Declaration>
+    </Method>
+    <Property Name="Status" Id="{19548ce2-d2e9-4914-b655-da1ab600dc02}">
+      <Declaration><![CDATA[// Current tank status for the gateway.
+PROPERTY Status : ST_TankStatus]]></Declaration>
+      <Get Name="Get" Id="{7783e8df-f567-42d7-8f83-cf2882878368}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+      </Get>
+    </Property>
+  </Itf>
+</TcPlcObject>

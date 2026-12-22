@@ -1,0 +1,502 @@
+
+> elevator-group-control@1.0.0 test
+> node tests/run.js
+
+
+COLLECTIVE Collective selective: calls 7, 3, 5 from floor 1 (49.1 s)
+| check                            | measured                            | expected      | result |
+|----------------------------------|-------------------------------------|---------------|--------|
+| car calls 7, 3, 5 accepted       | 3 of 3                              | 3             | PASS   |
+| car call lamps                   | 7, 3, 5                             | 7, 3, 5       | PASS   |
+| all calls served, car idle       | yes                                 | yes           | PASS   |
+| stop order (nStopCount / nFloor) | 3, 5, 7                             | 3, 5, 7       | PASS   |
+| doors not closed at each stop    | yes                                 | yes           | PASS   |
+| nStopCount                       | +3                                  | +3            | PASS   |
+| trips                            | 1→3, 3→5, 5→7                       | 1→3, 3→5, 5→7 | PASS   |
+| level error 1→3                  | 0.000 mm                            | |e| ≤ 5 mm    | PASS   |
+| level error 3→5                  | 0.000 mm                            | |e| ≤ 5 mm    | PASS   |
+| level error 5→7                  | 0.000 mm                            | |e| ≤ 5 mm    | PASS   |
+| lamps cleared in order           | 3, 5, 7                             | 3, 5, 7       | PASS   |
+| clean-up                         | idle, 15 floors, no calls, defaults | clean         | PASS   |
+
+DOOR-3 Held Door Open survives the dwell and a car call to the standing floor (43.0 s)
+| check                               | measured                            | expected | result |
+|-------------------------------------|-------------------------------------|----------|--------|
+| doors open                          | Open                                | Open     | PASS   |
+| Door Open press (hold)              | Accepted                            | Accepted | PASS   |
+| car call 5 at the standing floor    | Accepted                            | Accepted | PASS   |
+| doors while held (tDwell + 2 s PLC) | Open                                | Open     | PASS   |
+| Door Open release                   | Accepted                            | Accepted | PASS   |
+| doors closed after release          | Closed                              | Closed   | PASS   |
+| clean-up                            | idle, 15 floors, no calls, defaults | clean    | PASS   |
+  note: hold observed for 5.0 s PLC time
+
+DSP-4 Reassignment hysteresis (53.0 s)
+| check                                   | measured                            | expected              | result |
+|-----------------------------------------|-------------------------------------|-----------------------|--------|
+| A: hall call 8 Up                       | Accepted                            | Accepted              | PASS   |
+| A: first assignment                     | car 1                               | car 1 (only eligible) | PASS   |
+| A: call served                          | by car 1                            | car 1                 | PASS   |
+| A: nAssignmentChanges                   | +0                                  | +0                    | PASS   |
+| A: observed reassignments               | none                                | none                  | PASS   |
+| B: hall call 14 Down                    | Accepted                            | Accepted              | PASS   |
+| B: first assignment                     | car 1                               | car 1 (only eligible) | PASS   |
+| B: call served                          | by car 2                            | car 2                 | PASS   |
+| B: nAssignmentChanges                   | +1                                  | +1                    | PASS   |
+| B: observed reassignments               | → car 2 at +0.51 s                  | → car 2 within 1.0 s  | PASS   |
+| B: car 1 not decelerating at the change | v 0.27, a 1.00                      | not decelerating      | PASS   |
+| clean-up                                | idle, 15 floors, no calls, defaults | clean                 | PASS   |
+  note: A: travel estimate car 1 12.8 s vs car 2 8.6 s (Δ 4.2 s, hysteresis 10.0 s)
+  note: A: car 1 ends at floor 8, doors Closed
+  note: B: travel estimate car 1 21.2 s vs car 2 4.2 s (Δ 17.0 s, hysteresis 10.0 s)
+  note: B: reassigned to car 2 at +0.51 s (PLC) after the unload; car 1 then at floor 1, Moving, v 0.27 m/s, a 1.00 m/s²
+  note: B: car 1 ends at floor 14, doors Closed
+
+DSP-5 No eligible car: call stays unassigned, retried (43.8 s)
+| check                                   | measured                            | expected                         | result |
+|-----------------------------------------|-------------------------------------|----------------------------------|--------|
+| hall call 5 Up                          | Accepted                            | Accepted                         | PASS   |
+| all cars 850 kg: assignment over 3.0 s  | none                                | none                             | PASS   |
+| lamp stays lit                          | true                                | true                             | PASS   |
+| car 2 overloaded: assignment over 3.0 s | none                                | none                             | PASS   |
+| car 2 unloaded: assigned to             | car 2                               | car 2                            | PASS   |
+| time to assignment (PLC)                | 0.25 s                              | ≤ 0.55 s (one tDispatchInterval) | PASS   |
+| served by car 2                         | floor 5, chime +1                   | floor 5, chime +1                | PASS   |
+| full-load cars stayed                   | yes                                 | yes                              | PASS   |
+| clean-up                                | idle, 15 floors, no calls, defaults | clean                            | PASS   |
+
+MOT-5 Motion independent of load (850 kg vs empty) (75.0 s)
+| check                            | measured                            | expected                          | result |
+|----------------------------------|-------------------------------------|-----------------------------------|--------|
+| empty: load flags                | 0 kg, full false, overload false    | 0 kg, full false, overload false  | PASS   |
+| empty: car call 15               | Accepted                            | Accepted                          | PASS   |
+| empty: trip 1→15                 | 1 → 15                              | 1 → 15                            | PASS   |
+| 850 kg: load flags               | 850 kg, full true, overload false   | 850 kg, full true, overload false | PASS   |
+| 850 kg: car call 15              | Accepted                            | Accepted                          | PASS   |
+| 850 kg: trip 1→15                | 1 → 15                              | 1 → 15                            | PASS   |
+| empty: peak v                    | 2.5000 m/s                          | 2.5 ± 0.01                        | PASS   |
+| Δ fPeakVelocity (loaded − empty) | 0.00e+0 m/s                         | |Δ| ≤ 1e-9                        | PASS   |
+| Δ fPeakAccel (loaded − empty)    | 0.00e+0 m/s²                        | |Δ| ≤ 1e-9                        | PASS   |
+| Δ fPeakJerk (loaded − empty)     | 0.00e+0 m/s³                        | |Δ| ≤ 1e-9                        | PASS   |
+| Δ fTripTime (loaded − empty)     | 0.00e+0 s                           | |Δ| ≤ 1e-6                        | PASS   |
+| level error loaded               | 0.000 mm                            | |e| ≤ 5 mm                        | PASS   |
+| g-limit violations               | 0                                   | 0                                 | PASS   |
+| clean-up                         | idle, 15 floors, no calls, defaults | clean                             | PASS   |
+  note: empty: peak v 2.500000, a 1.000000, j 2.000000, time 22.610 s, level 0.000 mm
+  note: 850 kg: peak v 2.500000, a 1.000000, j 2.000000, time 22.610 s, level 0.000 mm
+
+P1 Heartbeat and command handshake (10.3 s)
+| check                        | measured              | expected     | result |
+|------------------------------|-----------------------|--------------|--------|
+| heartbeat rate (PLC DC time) | 100.12 /s over 8.43 s | 100 /s ± 1 % | PASS   |
+| duplicate nSeq acked         | true                  | true         | PASS   |
+| duplicate nSeq processed     | 1 time(s)             | 1 time       | PASS   |
+| unknown command result       | Rejected              | Rejected     | PASS   |
+| unknown command reason       | 'not implemented yet' | non-empty    | PASS   |
+| nRejectedCommands            | +1                    | +1           | PASS   |
+| sLastRejectReason            | 'not implemented yet' | same reason  | PASS   |
+  note: wall clock: 84.39 heartbeats/s; PLC DC time ran 84.3 % of Windows time
+
+MOTION S-curve motion profile (car 1) (115.7 s)
+| check                       | measured      | expected        | result |
+|-----------------------------|---------------|-----------------|--------|
+| 1→15 accepted and finished  | yes           | yes             | PASS   |
+| 1→15 peak v                 | 2.5000 m/s    | 2.5 ± 0.01      | PASS   |
+| 1→15 peak |a|               | 1.000000 m/s² | ≤ 1             | PASS   |
+| 1→15 peak |jerk|            | 2.000000 m/s³ | ≤ 2 (+0.000001) | PASS   |
+| 1→15 level error            | 0.000 mm      | |e| ≤ 5 mm      | PASS   |
+| 1→15 stop floor             | 15            | 15              | PASS   |
+| 1→15 trip time              | 22.61 s       | 22–24 s         | PASS   |
+| 15→14 accepted and finished | yes           | yes             | PASS   |
+| 15→14 peak v (one floor)    | 1.6300 m/s    | < 2.5           | PASS   |
+| 15→14 peak |a|              | 1.000000 m/s² | ≤ 1             | PASS   |
+| 15→14 peak |jerk|           | 2.000000 m/s³ | ≤ 2 (+0.000001) | PASS   |
+| 15→14 level error           | 0.000 mm      | |e| ≤ 5 mm      | PASS   |
+| 15→14 stop floor            | 14            | 14              | PASS   |
+| 14→7 accepted and finished  | yes           | yes             | PASS   |
+| 14→7 peak |a|               | 1.000000 m/s² | ≤ 1             | PASS   |
+| 14→7 peak |jerk|            | 2.000000 m/s³ | ≤ 2 (+0.000001) | PASS   |
+| 14→7 level error            | 0.000 mm      | |e| ≤ 5 mm      | PASS   |
+| 14→7 stop floor             | 7             | 7               | PASS   |
+| 7→8 accepted and finished   | yes           | yes             | PASS   |
+| 7→8 peak v (one floor)      | 1.6300 m/s    | < 2.5           | PASS   |
+| 7→8 peak |a|                | 1.000000 m/s² | ≤ 1             | PASS   |
+| 7→8 peak |jerk|             | 2.000000 m/s³ | ≤ 2 (+0.000001) | PASS   |
+| 7→8 level error             | 0.000 mm      | |e| ≤ 5 mm      | PASS   |
+| 7→8 stop floor              | 8             | 8               | PASS   |
+| g-limit violations          | 0             | 0               | PASS   |
+  note: 1→15: trip time 22.61 s (PLC time)
+  note: 15→14: trip time 4.30 s (PLC time)
+  note: 14→7: trip time 12.81 s (PLC time)
+  note: 7→8: trip time 4.30 s (PLC time)
+
+T-1 Hall call 5 Up, all cars idle (25.8 s)
+| check                             | measured                               | expected        | result |
+|-----------------------------------|----------------------------------------|-----------------|--------|
+| HallCall 15 Up (top floor)        | Rejected 'no Up call at the top floor' | Rejected        | PASS   |
+| HallCall 1 Down (floor 1)         | Rejected 'no Down call at floor 1'     | Rejected        | PASS   |
+| HallCall 5 Up accepted            | Accepted                               | Accepted        | PASS   |
+| lamp after first press            | true                                   | true            | PASS   |
+| priority after first press        | 0                                      | 0               | PASS   |
+| assigned car                      | 1                                      | car 1 (nearest) | PASS   |
+| time to assignment (PLC)          | 0.22 s                                 | ≤ 0.60 s        | PASS   |
+| served (lamp cleared, doors open) | yes                                    | yes             | PASS   |
+| car floor at service              | 5                                      | 5               | PASS   |
+| lantern while doors open          | Up                                     | Up              | PASS   |
+| chime count                       | +1                                     | +1              | PASS   |
+| priority after service            | 0                                      | 0               | PASS   |
+| trip start → stop                 | 3 → 5                                  | 3 → 5           | PASS   |
+| level error                       | 0.000 mm                               | |e| ≤ 5 mm      | PASS   |
+| other cars moved                  | none                                   | none            | PASS   |
+| lantern after doors closed        | None                                   | None            | PASS   |
+| clean-up                          | idle, 15 floors, no calls, defaults    | clean           | PASS   |
+  note: nAssignedCar after service: 0
+
+T-2 Car call and Door Open while doors close (37.0 s)
+| check                                                | measured                            | expected             | result |
+|------------------------------------------------------|-------------------------------------|----------------------|--------|
+| car call 5 (own floor): doors closing before command | Closing                             | Closing              | PASS   |
+| car call 5 (own floor): command                      | Accepted                            | Accepted             | PASS   |
+| car call 5 (own floor): doors reverse                | Opening after 0.00 s                | Opening/Open ≤ 0.3 s | PASS   |
+| car call 5 lamp                                      | false                               | false                | PASS   |
+| second closing                                       | Closing                             | Closing              | PASS   |
+| car call 9 while closing                             | Accepted                            | Accepted             | PASS   |
+| car call 9 lamp                                      | true                                | true                 | PASS   |
+| Door Open press: doors closing before command        | Closing                             | Closing              | PASS   |
+| Door Open press: command                             | Accepted                            | Accepted             | PASS   |
+| Door Open press: doors reverse                       | Opening after 0.00 s                | Opening/Open ≤ 0.3 s | PASS   |
+| trip after doors closed                              | 5 → 9                               | 5 → 9                | PASS   |
+| interlock: samples with doors not closed and motion  | 0 of 139 (max |v| 0.0000 m/s)       | 0                    | PASS   |
+| level error                                          | 0.000 mm                            | |e| ≤ 5 mm           | PASS   |
+| car call 9 lamp after service                        | false                               | false                | PASS   |
+| stops with door opening                              | +1                                  | +1                   | PASS   |
+| clean-up                                             | idle, 15 floors, no calls, defaults | clean                | PASS   |
+
+T-3 Door Close during dwell (42.0 s)
+| check                                          | measured                            | expected                | result |
+|------------------------------------------------|-------------------------------------|-------------------------|--------|
+| doors open                                     | Open                                | Open                    | PASS   |
+| doors still open before Door Close             | Open                                | Open                    | PASS   |
+| Door Close during dwell                        | Accepted                            | Accepted                | PASS   |
+| doors closing                                  | Closing                             | Closing                 | PASS   |
+| closing start after command (PLC, upper bound) | ≤ 0.010 s                           | ≤ 0.05 s                | PASS   |
+| dwell recorded                                 | yes                                 | yes                     | PASS   |
+| dwell time (PLC)                               | 1.070 s                             | < 3.0 s (≥ 1 s held)    | PASS   |
+| closing recorded                               | yes                                 | yes                     | PASS   |
+| closing time (PLC)                             | 3.000 s                             | 3.0 ± 0.020 s           | PASS   |
+| car moving                                     | v 0.11 m/s                          | moving                  | PASS   |
+| Door Close while moving                        | Rejected 'car moving'               | Rejected ('car moving') | PASS   |
+| Door Open while moving                         | Rejected 'car moving'               | Rejected ('car moving') | PASS   |
+| clean-up                                       | idle, 15 floors, no calls, defaults | clean                   | PASS   |
+  note: first Closing sample 2 cycles after the pre-command read, door position 1.0000
+
+T-4 Obstruction while closing, then Door Close (22.9 s)
+| check                               | measured                            | expected             | result |
+|-------------------------------------|-------------------------------------|----------------------|--------|
+| doors closing                       | Closing                             | Closing              | PASS   |
+| SetObstruction 1 while closing      | Accepted                            | Accepted             | PASS   |
+| bObstructed                         | true                                | true                 | PASS   |
+| doors reverse                       | Open after 0.00 s                   | Opening/Open ≤ 0.3 s | PASS   |
+| doors fully open again              | Open, position 1.000                | Open, 1.000          | PASS   |
+| Door Close while obstructed         | Rejected 'obstruction active'       | Rejected             | PASS   |
+| closing within 1 s after Door Close | no                                  | no                   | PASS   |
+| doors closed while obstructed (7 s) | no (min position 1.000)             | no                   | PASS   |
+| SetObstruction 0                    | Accepted                            | Accepted             | PASS   |
+| doors close after clearing          | Closed, car idle                    | Closed, car idle     | PASS   |
+| last closing time (PLC)             | 3.000 s                             | 3.0 ± 0.020 s        | PASS   |
+| clean-up                            | idle, 15 floors, no calls, defaults | clean                | PASS   |
+
+T-5 Call priority: higher-priority call served first (97.0 s)
+| check                                         | measured                            | expected            | result |
+|-----------------------------------------------|-------------------------------------|---------------------|--------|
+| round 1: presses accepted                     | 8 of 8                              | 8                   | PASS   |
+| round 1: priority 4 Down (1 press)            | 0                                   | 0                   | PASS   |
+| round 1: priority 12 Up (7 presses)           | 5                                   | 5 (capped)          | PASS   |
+| round 1: calls unassigned while all cars full | yes                                 | yes                 | PASS   |
+| round 1: both calls served                    | yes                                 | yes                 | PASS   |
+| round 1: served first                         | 12 Up                               | 12 Up (priority 5)  | PASS   |
+| round 1: served by car 1 (chimes)             | 12 Up +1, 4 Down +1                 | +1, +1              | PASS   |
+| round 1: priorities after service             | 0, 0                                | 0, 0                | PASS   |
+| round 1: trips                                | 8→12, 12→4                          | 8→12, 12→4          | PASS   |
+| round 1: peak v 8→12                          | 2.5000 m/s                          | 2.5 ± 0.01          | PASS   |
+| round 1: peak v 12→4                          | 2.5000 m/s                          | 2.5 ± 0.01          | PASS   |
+| round 2: presses accepted                     | 7 of 7                              | 7                   | PASS   |
+| round 2: priority 12 Up (1 press)             | 0                                   | 0                   | PASS   |
+| round 2: priority 4 Down (6 presses)          | 5                                   | 5                   | PASS   |
+| round 2: calls unassigned while all cars full | yes                                 | yes                 | PASS   |
+| round 2: both calls served                    | yes                                 | yes                 | PASS   |
+| round 2: served first                         | 4 Down                              | 4 Down (priority 5) | PASS   |
+| round 2: served by car 1 (chimes)             | 4 Down +1, 12 Up +1                 | +1, +1              | PASS   |
+| round 2: priorities after service             | 0, 0                                | 0, 0                | PASS   |
+| round 2: trips                                | 8→4, 4→12                           | 8→4, 4→12           | PASS   |
+| round 2: peak v 8→4                           | 2.5000 m/s                          | 2.5 ± 0.01          | PASS   |
+| round 2: peak v 4→12                          | 2.5000 m/s                          | 2.5 ± 0.01          | PASS   |
+| clean-up                                      | idle, 15 floors, no calls, defaults | clean               | PASS   |
+
+T-6 g-limit on full-length trips (134.7 s)
+| check                      | measured      | expected   | result |
+|----------------------------|---------------|------------|--------|
+| 0.15 g: trip 1→15 finished | yes           | yes        | PASS   |
+| 0.15 g: active accel limit | 1.0000 m/s²   | 1.0000     | PASS   |
+| 0.15 g: peak |a|           | 1.000000 m/s² | ≤ 1.0000   | PASS   |
+| 0.15 g: peak v             | 2.5000 m/s    | 2.5 ± 0.01 | PASS   |
+| 0.15 g: violations         | 0             | 0          | PASS   |
+| 0.05 g: trip 1→15 finished | yes           | yes        | PASS   |
+| 0.05 g: active accel limit | 0.4903 m/s²   | 0.4903     | PASS   |
+| 0.05 g: peak |a|           | 0.490333 m/s² | ≤ 0.4903   | PASS   |
+| 0.05 g: peak v             | 2.5000 m/s    | 2.5 ± 0.01 | PASS   |
+| 0.05 g: violations         | 0             | 0          | PASS   |
+  note: 0.15 g: trip time 22.61 s, level error 0.0000 mm
+  note: 0.05 g: trip time 24.96 s, level error 0.0000 mm
+
+T-7 fGLimit clamp (0.6 s)
+| check                          | measured                    | expected      | result |
+|--------------------------------|-----------------------------|---------------|--------|
+| fGLimit := 12 reads back       | 10.000                      | 10.000        | PASS   |
+| fGLimit := 12 bGLimitClamped   | true                        | true          | PASS   |
+| fGLimit := 12 nParamClampCount | 1                           | 1             | PASS   |
+| fGLimit := 12 sLastParamClamp  | 'fGLimit > G_LIMIT_CEILING' | names fGLimit | PASS   |
+| fGLimit := 0 reads back        | 0.150                       | 0.150         | PASS   |
+| fGLimit := 0 bGLimitClamped    | true                        | true          | PASS   |
+| fGLimit := 0 nParamClampCount  | 1                           | 1             | PASS   |
+| fGLimit := 0 sLastParamClamp   | 'fGLimit <= 0'              | names fGLimit | PASS   |
+| fGLimit := -1 reads back       | 0.150                       | 0.150         | PASS   |
+| fGLimit := -1 bGLimitClamped   | true                        | true          | PASS   |
+| fGLimit := -1 nParamClampCount | 1                           | 1             | PASS   |
+| fGLimit := -1 sLastParamClamp  | 'fGLimit <= 0'              | names fGLimit | PASS   |
+| fGLimit := 0.05 reads back     | 0.050                       | 0.050         | PASS   |
+| fGLimit := 0.05 not flagged    | false                       | false         | PASS   |
+| active accel limit at 0.05 g   | 0.4903                      | 0.4903 m/s²   | PASS   |
+
+T-8 Overload 1050 kg: no departure, doors stay open (54.0 s)
+| check                                | measured                                     | expected         | result |
+|--------------------------------------|----------------------------------------------|------------------|--------|
+| doors closing                        | Closing                                      | Closing          | PASS   |
+| SetLoad 1050 kg                      | Accepted                                     | Accepted         | PASS   |
+| load flags                           | fLoadKg 1050, bOverload true, bFullLoad true | 1050, TRUE, TRUE | PASS   |
+| doors reopen on overload             | Opening                                      | Opening/Open     | PASS   |
+| car call 9 while overloaded          | Accepted                                     | Accepted         | PASS   |
+| Door Close while overloaded          | Rejected 'overload'                          | Rejected         | PASS   |
+| car departs while overloaded (10 s)  | no (max |v| 0.0000 m/s)                      | no               | PASS   |
+| doors closed while overloaded (10 s) | no                                           | no               | PASS   |
+| SetLoad 0 kg                         | Accepted                                     | Accepted         | PASS   |
+| bOverload after unloading            | false                                        | false            | PASS   |
+| trip after unloading                 | 5 → 9                                        | 5 → 9            | PASS   |
+| clean-up                             | idle, 15 floors, no calls, defaults          | clean            | PASS   |
+
+T-9 Full load 850 kg: bypass hall calls, serve car calls (24.9 s)
+| check                                    | measured                            | expected                   | result |
+|------------------------------------------|-------------------------------------|----------------------------|--------|
+| load flags                               | bFullLoad true, bOverload false     | TRUE (≥ 80 %), FALSE       | PASS   |
+| car call 12 (full load)                  | Accepted                            | Accepted                   | PASS   |
+| hall call 8 Up                           | Accepted                            | Accepted                   | PASS   |
+| car 1 trip finished and hall call served | yes                                 | yes                        | PASS   |
+| hall call assigned to                    | 4                                   | not car 1                  | PASS   |
+| car 1 trip                               | 5 → 12                              | 5 → 12 (non-stop)          | PASS   |
+| car 1 peak v                             | 2.5000 m/s                          | 2.5 ± 0.01                 | PASS   |
+| chimes at floor 8 (cars 1, 2, 3, 4)      | +0, +0, +0, +1                      | car 1 +0, one other car +1 | PASS   |
+| car 1 stops with door opening            | +1                                  | +1                         | PASS   |
+| car call 12 lamp after service           | false                               | false                      | PASS   |
+| clean-up                                 | idle, 15 floors, no calls, defaults | clean                      | PASS   |
+
+T-10 Penthouse: PIN, express up, auth timeout, express down (94.9 s)
+| check                                        | measured                                 | expected                    | result |
+|----------------------------------------------|------------------------------------------|-----------------------------|--------|
+| penthouse active                             | 10                                       | 10                          | PASS   |
+| no authorisation pending at start            | none                                     | none                        | PASS   |
+| car call PH (10) without PIN                 | Rejected 'penthouse needs authorisation' | Rejected ('…authoris…')     | PASS   |
+| EnterPin car 1 wrong PIN                     | Rejected 'wrong PIN'                     | Rejected                    | PASS   |
+| nWrongPinCount                               | +1                                       | +1                          | PASS   |
+| car 1 bAuthorised after wrong PIN            | false                                    | false                       | PASS   |
+| car call PH after wrong PIN                  | Rejected 'penthouse needs authorisation' | Rejected                    | PASS   |
+| EnterPin car 1 correct PIN                   | Accepted                                 | Accepted                    | PASS   |
+| car 1 bAuthorised                            | true                                     | true                        | PASS   |
+| car call PH with PIN                         | Accepted                                 | Accepted                    | PASS   |
+| authorisation consumed                       | false                                    | false                       | PASS   |
+| PH car call lamp                             | true                                     | true                        | PASS   |
+| hall calls 3, 5, 7 Up registered             | 3 of 3                                   | 3                           | PASS   |
+| car call 5 while express                     | Rejected 'car in express service'        | Rejected                    | PASS   |
+| car 1 bExpress during the trip               | true                                     | true                        | PASS   |
+| car 1 trip                                   | 1 → 10                                   | 1 → 10 (non-stop)           | PASS   |
+| intermediate hall calls assigned to car 1    | no                                       | no                          | PASS   |
+| car 1 chimes at 3, 5, 7                      | +0, +0, +0                               | +0, +0, +0                  | PASS   |
+| car 1 stops with door opening                | +1                                       | +1 (PH only)                | PASS   |
+| car 1 bExpress after arrival                 | false                                    | false                       | PASS   |
+| intermediate hall calls served by other cars | all                                      | all                         | PASS   |
+| EnterPin car 2 (timeout test)                | Accepted                                 | Accepted                    | PASS   |
+| authorisation expired                        | yes                                      | yes                         | PASS   |
+| auth valid for (PLC cycles)                  | 999…999 (9.99…9.99 s)                    | 1000 ± 1 (10.0 s ± 1 cycle) | PASS   |
+| nAuthTimeouts                                | +1                                       | +1                          | PASS   |
+| hall call PH (10) Down without PIN           | Rejected 'penthouse needs authorisation' | Rejected ('…authoris…')     | PASS   |
+| EnterPin hall panel wrong PIN                | Rejected 'wrong PIN'                     | Rejected                    | PASS   |
+| nWrongPinCount                               | +1                                       | +1                          | PASS   |
+| EnterPin hall panel correct PIN              | Accepted                                 | Accepted                    | PASS   |
+| bHallAuthorised                              | true                                     | true                        | PASS   |
+| hall call PH Down with PIN                   | Accepted                                 | Accepted                    | PASS   |
+| hall authorisation consumed                  | false                                    | false                       | PASS   |
+| PH hall call assigned                        | car 1                                    | a car                       | PASS   |
+| car 1 empty, no car calls                    | load 0 kg, car calls 0                   | 0 kg, 0                     | PASS   |
+| hall call 12 Down on the way                 | Accepted                                 | Accepted                    | PASS   |
+| car 1 trip                                   | 15 → 10                                  | 15 → 10 (non-stop)          | PASS   |
+| car 1 bExpress on the way to PH              | true                                     | true                        | PASS   |
+| car 1 lantern Down at PH, chime              | Down, +1                                 | Down, +1                    | PASS   |
+| hall call 12 assigned to car 1               | no                                       | no                          | PASS   |
+| car 1 chime at 12                            | +0                                       | +0                          | PASS   |
+| car 1 stops with door opening                | +1                                       | +1 (PH only)                | PASS   |
+| car 1 car call 1 after pickup                | Accepted                                 | Accepted                    | PASS   |
+| car 1 at the lobby, bExpress                 | floor 1, false                           | floor 1, FALSE              | PASS   |
+| clean-up                                     | idle, 15 floors, no calls, defaults      | clean                       | PASS   |
+
+T-11 Idle parking with nFloors = 10 (67.6 s)
+| check                                            | measured                            | expected                      | result |
+|--------------------------------------------------|-------------------------------------|-------------------------------|--------|
+| ApplyConfig nFloors 10                           | Accepted, nFloorsActive 10          | Accepted, 10                  | PASS   |
+| penthouse active                                 | 10                                  | 10                            | PASS   |
+| parking moves finished                           | cars 1, 3, 4 parked                 | some cars park, then all idle | PASS   |
+| parked floors (cars 1…4)                         | 1, 3, 6, 9                          | lobby included                | PASS   |
+| penthouse never a parking floor                  | none at PH                          | none at PH                    | PASS   |
+| one parking floor per car                        | 4                                   | 4                             | PASS   |
+| all floors in range                              | yes                                 | 1…10                          | PASS   |
+| doors closed during parking (samples not closed) | 0                                   | 0                             | PASS   |
+| cars stop at their nParkTarget                   | car 1→1, car 3→6, car 4→9           | all                           | PASS   |
+| door openings during parking                     | none                                | none                          | PASS   |
+| evil-arrival events during parking               | none                                | none                          | PASS   |
+| nParkTarget after parking                        | 0, 0, 0, 0                          | 0 (none)                      | PASS   |
+| cars already on a parking floor stay             | cars 2                              | stay                          | PASS   |
+| total parking travel (floors)                    | 7                                   | 7 (minimum)                   | PASS   |
+| no further moves for 7 s                         | none                                | none                          | PASS   |
+| car 4 park move from 2                           | target 9                            | Parking                       | PASS   |
+| hall call 8 Up during park move                  | Accepted                            | Accepted                      | PASS   |
+| park move cancelled                              | after 0.20 s                        | ≤ 1.0 s                       | PASS   |
+| hall call assigned to                            | car 4                               | car 4                         | PASS   |
+| car 4 serves the call                            | floor 8, chime +1                   | floor 8, chime +1             | PASS   |
+| clean-up                                         | idle, 15 floors, no calls, defaults | clean                         | PASS   |
+  note: first Parking state 4.97 s (PLC) after tParkDelay := 5 s (cars were idle before)
+
+T-12 Apply configuration: nFloors 20 idle / moving, back to 15 (59.0 s)
+| check                                    | measured                            | expected                        | result |
+|------------------------------------------|-------------------------------------|---------------------------------|--------|
+| car call 18 with 15 floors               | Rejected 'floor out of range'       | Rejected ('floor out of range') | PASS   |
+| hall call 5 Up registered (unassigned)   | Accepted, lamp true                 | Accepted, TRUE                  | PASS   |
+| ApplyConfig 20 while idle                | Accepted                            | Accepted                        | PASS   |
+| nFloorsActive                            | 20                                  | 20                              | PASS   |
+| nConfigRevision                          | +1                                  | +1                              | PASS   |
+| calls cleared                            | none                                | none                            | PASS   |
+| penthouse / floor height unchanged       | 10, 3.50 m                          | 10, 3.50 m                      | PASS   |
+| car call 18 with 20 floors               | Accepted                            | Accepted                        | PASS   |
+| ApplyConfig 15 while car 1 moves         | Rejected 'car 1 moving'             | Rejected ('car 1 moving')       | PASS   |
+| config unchanged after rejection         | 20 floors, revision +0              | 20 floors, +0                   | PASS   |
+| car call 18 still registered             | true                                | true                            | PASS   |
+| trip to floor 18                         | 1 → 18                              | 1 → 18                          | PASS   |
+| ApplyConfig while car 1 doors Opening    | Rejected 'car 1 doors open'         | Rejected (names car 1)          | PASS   |
+| ApplyConfig 15 while idle                | Accepted                            | Accepted                        | PASS   |
+| nFloorsActive / revision                 | 15, +1                              | 15, +1                          | PASS   |
+| cars above the new top placed at the top | car 1 18→15, car 4 20→15            | → 15                            | PASS   |
+| cars below the top unchanged             | yes                                 | yes                             | PASS   |
+| cars idle after Apply                    | yes                                 | yes                             | PASS   |
+| clean-up                                 | idle, 15 floors, no calls, defaults | clean                           | PASS   |
+
+T-14 Evil floor 13: event, slow doors, reversals (54.4 s)
+| check                                           | measured                            | expected                      | result |
+|-------------------------------------------------|-------------------------------------|-------------------------------|--------|
+| floor 13 exists                                 | nFloorsActive 15                    | ≥ 13                          | PASS   |
+| car call 13                                     | Accepted                            | Accepted                      | PASS   |
+| arrived and doors opened                        | yes                                 | yes                           | PASS   |
+| trip                                            | 11 → 13                             | 11 → 13                       | PASS   |
+| level error                                     | 0.000 mm                            | |e| ≤ 5 mm                    | PASS   |
+| reported floor                                  | 13                                  | 13                            | PASS   |
+| evil-arrival counter at arrival                 | +1                                  | +1                            | PASS   |
+| opening time at 13 (PLC)                        | 4.000 s                             | 4.0 ± 0.020 s (2 × tDoorOpen) | PASS   |
+| bDoorCreak while opening at 13                  | true                                | true                          | PASS   |
+| closing time at 13 (PLC)                        | 3.000 s                             | 3.0 ± 0.020 s                 | PASS   |
+| Door Open at 13: doors closing before command   | Closing                             | Closing                       | PASS   |
+| Door Open at 13: command                        | Accepted                            | Accepted                      | PASS   |
+| Door Open at 13: doors reverse                  | Opening after 0.00 s                | Opening/Open ≤ 0.3 s          | PASS   |
+| obstruction at 13: doors closing before command | Closing                             | Closing                       | PASS   |
+| obstruction at 13: command                      | Accepted                            | Accepted                      | PASS   |
+| obstruction at 13: doors reverse                | Opening after 0.00 s                | Opening/Open ≤ 0.3 s          | PASS   |
+| doors closed again                              | yes                                 | yes                           | PASS   |
+| evil-arrival counter for the stop               | +1                                  | +1 (one arrival)              | PASS   |
+| reported floor at the end                       | 13                                  | 13                            | PASS   |
+| bDoorCreak samples outside opening at 13        | 0                                   | 0                             | PASS   |
+| trips while at 13                               | 0                                   | 0                             | PASS   |
+| clean-up                                        | idle, 15 floors, no calls, defaults | clean                         | PASS   |
+  note: door re-openings at 13 by Door Open/reversal changed the counter by +0
+
+T-15 Normal doors at floors 12 and 14 (45.1 s)
+| check                    | measured                            | expected      | result |
+|--------------------------|-------------------------------------|---------------|--------|
+| car call 12              | Accepted                            | Accepted      | PASS   |
+| 12: served               | yes                                 | yes           | PASS   |
+| 12: trip                 | 11 → 12                             | 11 → 12       | PASS   |
+| 12: level error          | 0.000 mm                            | |e| ≤ 5 mm    | PASS   |
+| 12: opening time (PLC)   | 2.000 s                             | 2.0 ± 0.020 s | PASS   |
+| 12: closing time (PLC)   | 3.000 s                             | 3.0 ± 0.020 s | PASS   |
+| 12: reported floor       | 12                                  | 12            | PASS   |
+| 12: evil-arrival counter | +0                                  | +0            | PASS   |
+| car call 14              | Accepted                            | Accepted      | PASS   |
+| 14: served               | yes                                 | yes           | PASS   |
+| 14: trip                 | 12 → 14                             | 12 → 14       | PASS   |
+| 14: level error          | 0.000 mm                            | |e| ≤ 5 mm    | PASS   |
+| 14: opening time (PLC)   | 2.000 s                             | 2.0 ± 0.020 s | PASS   |
+| 14: closing time (PLC)   | 3.000 s                             | 3.0 ± 0.020 s | PASS   |
+| 14: reported floor       | 14                                  | 14            | PASS   |
+| 14: evil-arrival counter | +0                                  | +0            | PASS   |
+| bDoorCreak samples       | 0                                   | 0             | PASS   |
+| clean-up                 | idle, 15 floors, no calls, defaults | clean         | PASS   |
+
+T-16 nFloors = 12: no floor 13, no evil events (12.4 s)
+| check                            | measured                                | expected                        | result |
+|----------------------------------|-----------------------------------------|---------------------------------|--------|
+| ApplyConfig 12                   | Accepted, nFloorsActive 12              | Accepted, 12                    | PASS   |
+| car call 13                      | Rejected 'floor out of range'           | Rejected ('floor out of range') | PASS   |
+| hall call 13 Down                | Rejected 'floor out of range'           | Rejected                        | PASS   |
+| hall call 12 Up (top floor)      | Rejected 'no Up call at the top floor'  | Rejected                        | PASS   |
+| car call 12                      | Accepted                                | Accepted                        | PASS   |
+| trip to 12                       | 11 → 12                                 | 11 → 12                         | PASS   |
+| opening time at 12 (PLC)         | 2.000 s                                 | 2.0 ± 0.020 s                   | PASS   |
+| bDoorCreak samples               | 0                                       | 0                               | PASS   |
+| evil-arrival counters (cars 1…4) | +0, +0, +0, +0                          | +0, +0, +0, +0                  | PASS   |
+| highest car floor                | 12                                      | ≤ 12                            | PASS   |
+| ApplyConfig 15                   | Rejected 'car 1 busy', nFloorsActive 12 | Accepted, 15                    | FAIL   |
+| clean-up                         | idle, 15 floors, no calls, defaults     | clean                           | PASS   |
+
+WEB-3 Commands through the service: ack and 100 rapid presses (2.1 s)
+| check                                 | measured                            | expected               | result |
+|---------------------------------------|-------------------------------------|------------------------|--------|
+| service connected to the PLC          | yes                                 | yes                    | PASS   |
+| SetLoad via WebSocket acked           | ack accepted=true result=1 seq=382  | ack accepted, result 1 | PASS   |
+| all cars full load (ineligible)       | 4 of 4 acked                        | 4                      | PASS   |
+| acks for 100 presses                  | 100                                 | 100                    | PASS   |
+| presses accepted                      | 100                                 | 100                    | PASS   |
+| distinct sequence numbers in the acks | 100                                 | 100                    | PASS   |
+| stAck.nSeq advanced by                | 100                                 | 100                    | PASS   |
+| PLC nCommandCount advanced by         | 100                                 | 100                    | PASS   |
+| hall call 5 Up priority               | 5                                   | 5 (capped)             | PASS   |
+| call unassigned (all cars full)       | 0                                   | 0                      | PASS   |
+| clean-up                              | idle, 15 floors, no calls, defaults | clean                  | PASS   |
+
+Summary
+  PASS  COLLECTIVE Collective selective: calls 7, 3, 5 from floor 1 (12 checks)
+  PASS  DOOR-3   Held Door Open survives the dwell and a car call to the standing floor (7 checks)
+  PASS  DSP-4    Reassignment hysteresis (12 checks)
+  PASS  DSP-5    No eligible car: call stays unassigned, retried (9 checks)
+  PASS  MOT-5    Motion independent of load (850 kg vs empty) (14 checks)
+  PASS  P1       Heartbeat and command handshake (7 checks)
+  PASS  MOTION   S-curve motion profile (car 1) (25 checks)
+  PASS  T-1      Hall call 5 Up, all cars idle (17 checks)
+  PASS  T-2      Car call and Door Open while doors close (16 checks)
+  PASS  T-3      Door Close during dwell (13 checks)
+  PASS  T-4      Obstruction while closing, then Door Close (12 checks)
+  PASS  T-5      Call priority: higher-priority call served first (23 checks)
+  PASS  T-6      g-limit on full-length trips (10 checks)
+  PASS  T-7      fGLimit clamp (15 checks)
+  PASS  T-8      Overload 1050 kg: no departure, doors stay open (12 checks)
+  PASS  T-9      Full load 850 kg: bypass hall calls, serve car calls (11 checks)
+  PASS  T-10     Penthouse: PIN, express up, auth timeout, express down (44 checks)
+  PASS  T-11     Idle parking with nFloors = 10 (21 checks)
+  PASS  T-12     Apply configuration: nFloors 20 idle / moving, back to 15 (19 checks)
+  PASS  T-14     Evil floor 13: event, slow doors, reversals (22 checks)
+  PASS  T-15     Normal doors at floors 12 and 14 (18 checks)
+  FAIL  T-16     nFloors = 12: no floor 13, no evil events (12 checks)
+  PASS  WEB-3    Commands through the service: ack and 100 rapid presses (11 checks)

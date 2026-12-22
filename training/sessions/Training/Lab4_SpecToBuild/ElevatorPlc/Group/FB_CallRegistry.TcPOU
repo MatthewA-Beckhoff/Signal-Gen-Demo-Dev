@@ -1,0 +1,381 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_CallRegistry" Id="{a4544f69-5b80-44b1-9f17-a5eb2b592233}" SpecialFunc="None">
+    <Declaration><![CDATA[// Registered calls and their lamps (CALL-3), hall call priority and assignment, lanterns, penthouse access (PH-1/2).
+// Cars read their stops here; the command handler registers calls; the dispatcher assigns hall calls.
+FUNCTION_BLOCK FB_CallRegistry
+VAR_INPUT
+	aStatus    : ARRAY[1..GVL_Const.NUM_CARS] OF I_CarStatus;   // wired once by MAIN
+	itfAccess  : I_AccessControl;                               // wired once by MAIN
+END_VAR
+VAR_OUTPUT
+	aHall      : ARRAY[1..GVL_Const.MAX_FLOORS] OF ST_HallState;
+END_VAR
+VAR
+	aCarCall   : ARRAY[1..GVL_Const.NUM_CARS, 1..GVL_Const.MAX_FLOORS] OF BOOL;
+	aExpressUp : ARRAY[1..GVL_Const.NUM_CARS] OF BOOL;          // authorised penthouse car call registered (PH-4)
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="M_Assign" Id="{046e8484-c3c4-4ee8-a0ac-9891741e7463}">
+      <Declaration><![CDATA[// Assigns a registered hall call to a car (NO_CAR = unassigned, DSP-5). Returns TRUE if the assignment changed.
+METHOD M_Assign : BOOL
+VAR_INPUT
+	nFloor : INT;
+	eDir   : E_Direction;
+	nCar   : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nFloor < GVL_Const.LOBBY_FLOOR OR nFloor > GVL_Const.MAX_FLOORS OR nCar < GVL_Const.NO_CAR OR nCar > GVL_Const.NUM_CARS THEN
+	RETURN;
+END_IF
+IF eDir = E_Direction.Up AND aHall[nFloor].stUp.bLamp THEN
+	M_Assign := aHall[nFloor].stUp.nAssignedCar <> nCar;
+	aHall[nFloor].stUp.nAssignedCar := nCar;
+ELSIF eDir = E_Direction.Down AND aHall[nFloor].stDown.bLamp THEN
+	M_Assign := aHall[nFloor].stDown.nAssignedCar <> nCar;
+	aHall[nFloor].stDown.nAssignedCar := nCar;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_CarCallAt" Id="{e011d396-736c-482b-9d83-2524be61e36b}">
+      <Declaration><![CDATA[// TRUE if the car has a registered car call for the floor.
+METHOD M_CarCallAt : BOOL
+VAR_INPUT
+	nCar   : INT;
+	nFloor : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nCar >= 1 AND nCar <= GVL_Const.NUM_CARS AND nFloor >= GVL_Const.LOBBY_FLOOR AND nFloor <= GVL_Param.nFloorsApplied THEN
+	M_CarCallAt := aCarCall[nCar, nFloor];
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ClearAll" Id="{9d619cf5-c788-46a5-b5d0-e280938d41d9}">
+      <Declaration><![CDATA[// Clears every call and lantern (CFG-3); chime counters keep counting.
+METHOD M_ClearAll : BOOL
+VAR
+	nFloor  : INT;
+	stEmpty : ST_HallCall;
+	aNone   : ARRAY[1..GVL_Const.NUM_CARS] OF E_Direction;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[MEMSET(ADR(aCarCall), 0, SIZEOF(aCarCall));
+MEMSET(ADR(aExpressUp), 0, SIZEOF(aExpressUp));
+FOR nFloor := GVL_Const.LOBBY_FLOOR TO GVL_Const.MAX_FLOORS DO
+	aHall[nFloor].stUp := stEmpty;
+	aHall[nFloor].stDown := stEmpty;
+	aHall[nFloor].aLantern := aNone;
+END_FOR
+M_ClearAll := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ClearCarCall" Id="{db565cb4-255c-4629-9403-61758ddabe8a}">
+      <Declaration><![CDATA[// Clears a served car call (CALL-4).
+METHOD M_ClearCarCall : BOOL
+VAR_INPUT
+	nCar   : INT;
+	nFloor : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nCar >= 1 AND nCar <= GVL_Const.NUM_CARS AND nFloor >= GVL_Const.LOBBY_FLOOR AND nFloor <= GVL_Const.MAX_FLOORS THEN
+	aCarCall[nCar, nFloor] := FALSE;
+	IF nFloor = F_PenthouseFloor() THEN
+		aExpressUp[nCar] := FALSE;      // express up ends at the penthouse
+	END_IF
+	M_ClearCarCall := TRUE;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ClearLantern" Id="{5c7d0f86-abae-44d2-8fd0-2bbdcd43c5c3}">
+      <Declaration><![CDATA[// Turns the car's lantern at the floor off (its doors have closed).
+METHOD M_ClearLantern : BOOL
+VAR_INPUT
+	nCar   : INT;
+	nFloor : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nCar >= 1 AND nCar <= GVL_Const.NUM_CARS AND nFloor >= GVL_Const.LOBBY_FLOOR AND nFloor <= GVL_Const.MAX_FLOORS THEN
+	aHall[nFloor].aLantern[nCar] := E_Direction.None;
+	M_ClearLantern := TRUE;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ExpressDownFor" Id="{5c654f7d-57d2-4473-b81c-19dea5a561ab}">
+      <Declaration><![CDATA[// TRUE while an authorised penthouse hall call is assigned to the car (express down, PH-5).
+METHOD M_ExpressDownFor : BOOL
+VAR_INPUT
+	nCar       : INT;
+END_VAR
+VAR
+	nPenthouse : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nPenthouse := F_PenthouseFloor();
+IF nPenthouse = GVL_Const.NO_FLOOR OR nCar < 1 OR nCar > GVL_Const.NUM_CARS THEN
+	RETURN;
+END_IF
+M_ExpressDownFor := (aHall[nPenthouse].stUp.bLamp AND aHall[nPenthouse].stUp.bAuthorised AND aHall[nPenthouse].stUp.nAssignedCar = nCar)
+	OR (aHall[nPenthouse].stDown.bLamp AND aHall[nPenthouse].stDown.bAuthorised AND aHall[nPenthouse].stDown.nAssignedCar = nCar);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_HallAssignedAt" Id="{2285d236-81f0-4346-9c1f-142426ae9548}">
+      <Declaration><![CDATA[// TRUE if a registered hall call in direction eDir at the floor is assigned to the car.
+METHOD M_HallAssignedAt : BOOL
+VAR_INPUT
+	nCar   : INT;
+	nFloor : INT;
+	eDir   : E_Direction;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nCar < 1 OR nCar > GVL_Const.NUM_CARS OR nFloor < GVL_Const.LOBBY_FLOOR OR nFloor > GVL_Param.nFloorsApplied THEN
+	RETURN;
+END_IF
+IF eDir = E_Direction.Up THEN
+	M_HallAssignedAt := aHall[nFloor].stUp.bLamp AND aHall[nFloor].stUp.nAssignedCar = nCar;
+ELSIF eDir = E_Direction.Down THEN
+	M_HallAssignedAt := aHall[nFloor].stDown.bLamp AND aHall[nFloor].stDown.nAssignedCar = nCar;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_HasStop" Id="{04e9a4a2-51d1-4157-a058-90c0861855dd}">
+      <Declaration><![CDATA[// TRUE if the car has a car call or an assigned hall call (either direction) at the floor.
+METHOD M_HasStop : BOOL
+VAR_INPUT
+	nCar   : INT;
+	nFloor : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_HasStop := M_CarCallAt(nCar := nCar, nFloor := nFloor)
+	OR M_HallAssignedAt(nCar := nCar, nFloor := nFloor, eDir := E_Direction.Up)
+	OR M_HallAssignedAt(nCar := nCar, nFloor := nFloor, eDir := E_Direction.Down);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_IsExpressUp" Id="{bb6dfa28-61a6-4ac3-89ed-69ee39b32c73}">
+      <Declaration><![CDATA[// TRUE while the car has an authorised penthouse car call (express up, PH-4).
+METHOD M_IsExpressUp : BOOL
+VAR_INPUT
+	nCar : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nCar >= 1 AND nCar <= GVL_Const.NUM_CARS THEN
+	M_IsExpressUp := aExpressUp[nCar];
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Publish" Id="{baa6b063-e675-4d10-99e1-d0ab423de23d}">
+      <Declaration><![CDATA[// Copies the call lamps into the ADS state.
+METHOD M_Publish : BOOL
+VAR_IN_OUT
+	stState : ST_SystemState;
+END_VAR
+VAR
+	nCar    : INT;
+	nFloor  : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR nCar := 1 TO GVL_Const.NUM_CARS DO
+	FOR nFloor := GVL_Const.LOBBY_FLOOR TO GVL_Const.MAX_FLOORS DO
+		stState.aCar[nCar].aCarCall[nFloor] := aCarCall[nCar, nFloor];
+	END_FOR
+END_FOR
+stState.aHall := aHall;
+M_Publish := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RegisterCarCall" Id="{97d9df9d-6387-42d9-b795-1d9f8b052fb7}">
+      <Declaration><![CDATA[// Registers a car call (CALL-3). For the floor the car stands at with doors not closed, bDoorOpen asks for Door Open
+// instead (CALL-5). The penthouse needs the car panel's authorisation and starts express up (PH-1/4).
+METHOD M_RegisterCarCall : BOOL
+VAR_INPUT
+	nCar      : INT;
+	nFloor    : INT;
+END_VAR
+VAR_OUTPUT
+	sReason   : STRING(GVL_Const.REASON_LEN);
+	bDoorOpen : BOOL;
+END_VAR
+VAR
+	stView    : ST_CarView;
+	nPenthouse : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nCar < 1 OR nCar > GVL_Const.NUM_CARS THEN
+	sReason := 'car out of range';
+	RETURN;
+END_IF
+IF nFloor < GVL_Const.LOBBY_FLOOR OR nFloor > GVL_Param.nFloorsApplied THEN
+	sReason := 'floor out of range';
+	RETURN;
+END_IF
+IF aStatus[nCar] = 0 THEN
+	sReason := 'car not wired';
+	RETURN;
+END_IF
+stView := aStatus[nCar].M_View();
+IF stView.nFloor = nFloor AND NOT stView.bMoving AND stView.eDoorState <> E_DoorState.Closed THEN
+	bDoorOpen := TRUE;
+	sReason := 'doors open here: acts as Door Open';
+	M_RegisterCarCall := TRUE;
+	RETURN;
+END_IF
+
+nPenthouse := F_PenthouseFloor();
+IF (aExpressUp[nCar] AND nFloor <> nPenthouse) OR M_ExpressDownFor(nCar := nCar) THEN
+	sReason := 'car in express service';
+	RETURN;
+END_IF
+IF nFloor = nPenthouse AND NOT aCarCall[nCar, nFloor] THEN
+	IF itfAccess = 0 THEN
+		sReason := 'penthouse needs authorisation';
+		RETURN;
+	ELSIF NOT itfAccess.M_Consume(nPanel := nCar) THEN
+		sReason := 'penthouse needs authorisation';
+		RETURN;
+	END_IF
+	aExpressUp[nCar] := TRUE;
+END_IF
+aCarCall[nCar, nFloor] := TRUE;
+M_RegisterCarCall := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RegisterHallCall" Id="{fd44422b-0bd0-4cb1-85d9-e94dbb30d9f1}">
+      <Declaration><![CDATA[// Registers a hall call (CALL-1/3) or raises the priority of a registered one (PRI-1). A new call at the penthouse
+// needs the hall panel's authorisation (PH-2).
+METHOD M_RegisterHallCall : BOOL
+VAR_INPUT
+	nFloor  : INT;
+	eDir    : E_Direction;
+END_VAR
+VAR_OUTPUT
+	sReason : STRING(GVL_Const.REASON_LEN);
+END_VAR
+VAR
+	stCall  : ST_HallCall;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nFloor < GVL_Const.LOBBY_FLOOR OR nFloor > GVL_Param.nFloorsApplied THEN
+	sReason := 'floor out of range';
+	RETURN;
+ELSIF eDir = E_Direction.Up THEN
+	IF nFloor = GVL_Param.nFloorsApplied THEN
+		sReason := 'no Up call at the top floor';
+		RETURN;
+	END_IF
+	stCall := aHall[nFloor].stUp;
+ELSIF eDir = E_Direction.Down THEN
+	IF nFloor = GVL_Const.LOBBY_FLOOR THEN
+		sReason := 'no Down call at floor 1';
+		RETURN;
+	END_IF
+	stCall := aHall[nFloor].stDown;
+ELSE
+	sReason := 'invalid direction';
+	RETURN;
+END_IF
+
+IF stCall.bLamp THEN
+	stCall.nPriority := MIN(stCall.nPriority + 1, GVL_Param.stParam.nPriorityMax);
+ELSE
+	IF nFloor = F_PenthouseFloor() THEN
+		IF itfAccess = 0 THEN
+			sReason := 'penthouse needs authorisation';
+			RETURN;
+		ELSIF NOT itfAccess.M_Consume(nPanel := GVL_Const.HALL_PANEL) THEN
+			sReason := 'penthouse needs authorisation';
+			RETURN;
+		END_IF
+		stCall.bAuthorised := TRUE;
+	ELSE
+		stCall.bAuthorised := FALSE;
+	END_IF
+	stCall.bLamp := TRUE;
+	stCall.nPriority := 0;
+	stCall.nAssignedCar := GVL_Const.NO_CAR;
+END_IF
+
+IF eDir = E_Direction.Up THEN
+	aHall[nFloor].stUp := stCall;
+ELSE
+	aHall[nFloor].stDown := stCall;
+END_IF
+M_RegisterHallCall := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ServeHall" Id="{eb6ae1b0-b7a5-4120-8ece-f56d9a96e0e3}">
+      <Declaration><![CDATA[// The car serves the hall call in eDir at the floor: lamp off, priority 0 (PRI-3), lantern on and chime (IND-2, CALL-4).
+METHOD M_ServeHall : BOOL
+VAR_INPUT
+	nCar   : INT;
+	nFloor : INT;
+	eDir   : E_Direction;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT M_HallAssignedAt(nCar := nCar, nFloor := nFloor, eDir := eDir) THEN
+	RETURN;
+END_IF
+IF eDir = E_Direction.Up THEN
+	aHall[nFloor].stUp.bLamp := FALSE;
+	aHall[nFloor].stUp.nPriority := 0;
+	aHall[nFloor].stUp.nAssignedCar := GVL_Const.NO_CAR;
+	aHall[nFloor].stUp.bAuthorised := FALSE;
+ELSE
+	aHall[nFloor].stDown.bLamp := FALSE;
+	aHall[nFloor].stDown.nPriority := 0;
+	aHall[nFloor].stDown.nAssignedCar := GVL_Const.NO_CAR;
+	aHall[nFloor].stDown.bAuthorised := FALSE;
+END_IF
+aHall[nFloor].aLantern[nCar] := eDir;
+aHall[nFloor].aChimeCount[nCar] := aHall[nFloor].aChimeCount[nCar] + 1;
+M_ServeHall := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_StopPriority" Id="{9cc06fef-e67b-4589-a6d3-9b64e15fb1ef}">
+      <Declaration><![CDATA[// Highest priority of the hall calls at the floor assigned to the car; -1 if none.
+METHOD M_StopPriority : INT
+VAR_INPUT
+	nCar   : INT;
+	nFloor : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_StopPriority := -1;
+IF M_HallAssignedAt(nCar := nCar, nFloor := nFloor, eDir := E_Direction.Up) THEN
+	M_StopPriority := aHall[nFloor].stUp.nPriority;
+END_IF
+IF M_HallAssignedAt(nCar := nCar, nFloor := nFloor, eDir := E_Direction.Down) THEN
+	M_StopPriority := MAX(M_StopPriority, aHall[nFloor].stDown.nPriority);
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

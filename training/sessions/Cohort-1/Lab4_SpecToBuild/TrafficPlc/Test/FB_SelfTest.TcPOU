@@ -1,0 +1,1997 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SelfTest" Id="{2fa12465-34ff-4575-92ea-e9948a53c0b4}" SpecialFunc="None">
+    <Declaration><![CDATA[// Built-in self-test (SPEC 12.2). It places calls like any call source, drives flash, fault injection, monitor
+// reset and one timing edit itself, and checks the lamps through FB_SelfTestObserver against the timing in use.
+// It never reads the controller's internals, only the final lamps and GVL_Traffic status. MAIN calls it after
+// the monitor, once per cycle; Poll (called earlier by MAIN) hands out the calls the last cycle asked for.
+// Each scenario is a method (M_St01..M_St17) holding a small step machine (nStep) that returns TRUE when done.
+FUNCTION_BLOCK FB_SelfTest IMPLEMENTS I_CallSource
+VAR_INPUT
+	bRun : BOOL;	// pulse: start (only in Normal mode)
+	bAbort : BOOL;	// pulse: stop placing calls, flash off, injections off, restore the timing edit
+	fSimTime : LREAL;	// simulated s at the start of this cycle
+	fSimDt : LREAL;	// simulated s this cycle adds, also the measuring tolerance
+	fRealDt : LREAL;
+END_VAR
+VAR_INPUT CONSTANT
+	stImage : ST_SignalImage;	// final lamps
+	stStatus : ST_TrafficStatus;
+	stMonitor : ST_MonitorStatus;
+	stTiming : ST_TimingParams;	// in use
+END_VAR
+VAR_OUTPUT
+	bRunning : BOOL;
+	bFlashRequest : BOOL;	// MAIN uses it instead of the flash switch while running
+	stInject : ST_InjectCommands;	// MAIN uses it instead of the HMI injections while running
+	bResetRequest : BOOL;	// one-cycle pulse: MAIN ORs it into the monitor reset
+	stSummary : ST_SelfTestSummary;
+	sResult : STRING(80);	// short result for the event log, valid when bRunning goes FALSE
+END_VAR
+VAR CONSTANT
+	nH_SBL : INT := GVL_Param.nPH_SB_LEFT;	// head (signal) numbers = NEMA phases
+	nH_NBT : INT := GVL_Param.nPH_NB_THROUGH;
+	nH_WBL : INT := GVL_Param.nPH_WB_LEFT;
+	nH_EBT : INT := GVL_Param.nPH_EB_THROUGH;
+	nH_NBL : INT := GVL_Param.nPH_NB_LEFT;
+	nH_SBT : INT := GVL_Param.nPH_SB_THROUGH;
+	nH_EBL : INT := GVL_Param.nPH_EB_LEFT;
+	nH_WBT : INT := GVL_Param.nPH_WB_THROUGH;
+	nWALK_LATENCY_CYCLES : INT := 2;	// ST7: a press is handed out by Poll in the next cycle and shows as WALK in that cycle
+	fCOUNTDOWN_UNIT : LREAL := 1.0;	// the countdown counts whole seconds, rounded up
+END_VAR
+VAR
+	fbObserver : FB_SelfTestObserver;
+	fbStall : FB_CheckWatchdog;	// stall proof of ST16, fed synthetic displays
+	stSynth : ST_MonitorInputs;
+	stEmptyInputs : ST_MonitorInputs;	// never written
+	stNoInject : ST_InjectCommands;	// never written
+	stEmptySummary : ST_SelfTestSummary;	// never written
+	stTimingExp : ST_TimingParams;	// timing the scenario is checked against, taken when it begins
+	bEnabled : BOOL := TRUE;
+	aPendVeh : ARRAY[1..GVL_Param.nPHASES] OF BOOL;	// calls to hand out at the next Poll
+	aPendPed : ARRAY[1..GVL_Param.nPEDS] OF BOOL;
+	// Step machine
+	nStep : INT;
+	fWaitStart : LREAL;	// simulated s when the step began
+	fWaitReal : LREAL;	// real s since the step began
+	nWaitCycles : INT;	// cycles since the step began
+	bRunFailed : BOOL;	// NS rest was not reached: the run stops
+	bLeftRest : BOOL;	// the controller left NS rest in this scenario
+	fTPress : LREAL;
+	// Verdict of the scenario being run
+	bScOk : BOOL;
+	sScFail : STRING(80);
+	nChecks : INT;
+	fWorstErr : LREAL;
+	fLastMeas : LREAL;	// measured value of the last M_ExpectDur
+	fKeyExp : LREAL;	// key interval, goes to the result
+	fKeyMeas : LREAL;
+	nTripStart : UDINT;	// monitor trips at the scenario's start
+	// Observer changes of the scenario, in the order they were recognised
+	aEvSig : ARRAY[1..GVL_Param.nSELFTEST_EVENTS] OF INT;
+	aEvInd : ARRAY[1..GVL_Param.nSELFTEST_EVENTS] OF E_ObservedIndication;
+	aEvTime : ARRAY[1..GVL_Param.nSELFTEST_EVENTS] OF LREAL;	// simulated s the indication started
+	nEvCount : INT;
+	bEvOverflow : BOOL;
+	aLastChanges : ARRAY[1..GVL_Param.nOBS_SIGNALS] OF UDINT;
+	// Scenario scratch
+	nCdFirst : INT;	// ST7: countdown seen first, last, and the one before
+	nCdLast : INT;
+	nCdPrev : INT;
+	bCdOk : BOOL;
+	nClearedBefore : UDINT;	// ST10
+	bSurvived : BOOL;	// ST11
+	bSampled : BOOL;
+	bFlashSeen : BOOL;	// ST12
+	nResetTries : INT;	// ST13..ST16
+	nResetGap : INT;
+	fStartupTime : LREAL;
+	nStartupMark : INT;
+	bStallOk : BOOL;
+	fStallMeasured : LREAL;
+	fOldYellow : LREAL;	// ST17
+	fNewYellow : LREAL;
+	bEditChanged : BOOL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[bResetRequest := FALSE;	// a pulse: TRUE only in the cycle that sets it
+fbObserver(fSimTime := fSimTime, fRealDt := fRealDt, stImage := stImage);
+M_LogEvents();
+IF bAbort AND bRunning THEN
+	M_Abort();
+ELSIF bRun AND NOT bRunning THEN
+	M_Start();
+END_IF
+IF bRunning THEN
+	M_Run();
+END_IF
+]]></ST>
+    </Implementation>
+    <Property Name="Enabled" Id="{8bd2bb52-d06a-4574-b79f-7d080525ac79}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Enabled : BOOL]]></Declaration>
+      <Get Name="Get" Id="{96c7f752-35ae-4c3c-884a-f1e103aeec82}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Enabled := bEnabled;
+]]></ST>
+        </Implementation>
+      </Get>
+      <Set Name="Set" Id="{26226f5f-4621-40c4-b089-2e9671c03166}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[bEnabled := Enabled;
+]]></ST>
+        </Implementation>
+      </Set>
+    </Property>
+    <Method Name="M_Abandon" Id="{f72cc13a-ce6d-493b-9258-87a8a8199c87}">
+      <Declaration><![CDATA[// Fails the scenario with a reason and ends it.
+METHOD PRIVATE M_Abandon : BOOL
+VAR_INPUT
+	nScenario : INT;
+	sReason : STRING(80);
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_Fail(sText := sReason);
+M_Abandon := M_Conclude(nScenario := nScenario);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Abort" Id="{ceaeef50-d8dc-483d-b779-56e7cb07919b}">
+      <Declaration><![CDATA[// Stops the run at once and leaves the controller to return to NS rest by itself.
+METHOD PRIVATE M_Abort
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// A fault the test injected would otherwise stay latched
+IF stMonitor.bTripped AND M_IsInjectionScenario(nScenario := stSummary.nCurrent) THEN
+	bResetRequest := TRUE;
+END_IF
+M_EndRun(bAborted := TRUE);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_BeginScenario" Id="{401f80e9-90ee-4312-9eaf-1ea0673b77ee}">
+      <Declaration><![CDATA[// Called once the controller rests: takes the timing to check against and starts a fresh observation.
+METHOD PRIVATE M_BeginScenario
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_NewVerdict();
+stTimingExp := stTiming;
+nEvCount := 0;
+bEvOverflow := FALSE;
+nTripStart := stMonitor.nTripCount;
+bLeftRest := FALSE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Check" Id="{a96f257d-9a21-4701-a4bb-2da17aaa82c1}">
+      <Declaration><![CDATA[// Counts a check and fails the scenario when it doesn't hold.
+METHOD PRIVATE M_Check
+VAR_INPUT
+	bCondition : BOOL;
+	sText : STRING(80);
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nChecks := nChecks + 1;
+IF NOT bCondition THEN
+	M_Fail(sText := sText);
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ClearPending" Id="{c8087c38-808f-4f01-96a8-486e1a3db4c8}">
+      <Declaration><![CDATA[// Drops calls that were asked for but not handed out.
+METHOD PRIVATE M_ClearPending
+VAR
+	i : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR i := 1 TO GVL_Param.nPHASES DO
+	aPendVeh[i] := FALSE;
+END_FOR
+FOR i := 1 TO GVL_Param.nPEDS DO
+	aPendPed[i] := FALSE;
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Conclude" Id="{fab47c2c-abf4-402b-903c-22655b0b0720}">
+      <Declaration><![CDATA[// Ends the scenario: records the verdict and gives flash, injections and the timing edit back.
+METHOD PRIVATE M_Conclude : BOOL
+VAR_INPUT
+	nScenario : INT;
+END_VAR
+VAR
+	sDetail : STRING(80);
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF NOT M_IsInjectionScenario(nScenario := nScenario) AND stMonitor.nTripCount <> nTripStart THEN
+	M_Fail(sText := 'monitor tripped during the scenario');
+END_IF
+IF bEvOverflow THEN
+	M_Fail(sText := 'observer event buffer full');
+END_IF
+IF bScOk THEN
+	sDetail := CONCAT(CONCAT(CONCAT(INT_TO_STRING(nChecks), ' checks ok, worst error '),
+		LREAL_TO_FMTSTR(fWorstErr, GVL_Param.nSELFTEST_DECIMALS, TRUE)), ' s');
+ELSE
+	sDetail := sScFail;
+END_IF
+M_Record(nScenario := nScenario, bPassed := bScOk, fExpected := fKeyExp, fMeasured := fKeyMeas, sDetail := sDetail);
+bFlashRequest := FALSE;
+stInject := stNoInject;
+M_ClearPending();
+IF bEditChanged THEN
+	M_RestoreEdit();
+END_IF
+M_Conclude := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_EndRun" Id="{36ce15b1-cdbf-4a06-98c3-fe39600cac0f}">
+      <Declaration><![CDATA[// Ends the run: everything the test drives goes back to the presenter, and the summary is closed.
+METHOD PRIVATE M_EndRun
+VAR_INPUT
+	bAborted : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bFlashRequest := FALSE;
+stInject := stNoInject;
+M_ClearPending();
+IF bEditChanged THEN
+	M_RestoreEdit();
+END_IF
+bRunning := FALSE;
+stSummary.bRunning := FALSE;
+stSummary.nCurrent := 0;
+stSummary.bAborted := bAborted;
+stSummary.bDone := NOT bAborted;
+stSummary.bAllPassed := NOT bAborted AND stSummary.nFailed = 0 AND stSummary.nPassed = GVL_Param.nSELFTEST_SCENARIOS;
+IF bAborted THEN
+	sResult := CONCAT(CONCAT(CONCAT('Aborted after ', INT_TO_STRING(stSummary.nPassed + stSummary.nFailed)), ' of '),
+		INT_TO_STRING(GVL_Param.nSELFTEST_SCENARIOS));
+ELSE
+	sResult := CONCAT(CONCAT(CONCAT(INT_TO_STRING(stSummary.nPassed), '/'), INT_TO_STRING(GVL_Param.nSELFTEST_SCENARIOS)),
+		' passed');
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Ev" Id="{a93806ad-5c86-4a87-be78-38f4838aeaab}">
+      <Declaration><![CDATA[// Index of the first event of a signal with this indication after event nAfter; 0 = none.
+METHOD PRIVATE M_Ev : INT
+VAR_INPUT
+	nSignal : INT;
+	eInd : E_ObservedIndication;
+	nAfter : INT;
+END_VAR
+VAR
+	i : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_Ev := 0;
+FOR i := nAfter + 1 TO nEvCount DO
+	IF aEvSig[i] = nSignal AND aEvInd[i] = eInd THEN
+		M_Ev := i;
+		RETURN;
+	END_IF
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_EvCount" Id="{0704ce0e-be8f-43eb-95ad-76acf22a2dbc}">
+      <Declaration><![CDATA[// Number of events of a signal after event nAfter.
+METHOD PRIVATE M_EvCount : INT
+VAR_INPUT
+	nSignal : INT;
+	nAfter : INT;
+END_VAR
+VAR
+	i : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_EvCount := 0;
+FOR i := nAfter + 1 TO nEvCount DO
+	IF aEvSig[i] = nSignal THEN
+		M_EvCount := M_EvCount + 1;
+	END_IF
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_EvNext" Id="{cd45eb7c-ac48-478f-8570-b70985b7b380}">
+      <Declaration><![CDATA[// Index of the first event of a signal, any indication, after event nAfter; 0 = none.
+METHOD PRIVATE M_EvNext : INT
+VAR_INPUT
+	nSignal : INT;
+	nAfter : INT;
+END_VAR
+VAR
+	i : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_EvNext := 0;
+FOR i := nAfter + 1 TO nEvCount DO
+	IF aEvSig[i] = nSignal THEN
+		M_EvNext := i;
+		RETURN;
+	END_IF
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ExpectDur" Id="{c4818d8b-4d3a-42cc-a955-9c589c71e9b6}">
+      <Declaration><![CDATA[// Checks the time between two events against an expected interval (one cycle tolerance); leaves it in fLastMeas.
+METHOD PRIVATE M_ExpectDur
+VAR_INPUT
+	sName : STRING(40);
+	nFrom : INT;
+	nTo : INT;
+	fExpected : LREAL;
+END_VAR
+VAR
+	fMeas : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nChecks := nChecks + 1;
+fLastMeas := -1.0;
+IF nFrom <= 0 OR nTo <= 0 THEN
+	M_Fail(sText := CONCAT(sName, ': event missing'));
+	RETURN;
+END_IF
+fMeas := aEvTime[nTo] - aEvTime[nFrom];
+fLastMeas := fMeas;
+fWorstErr := MAX(fWorstErr, ABS(fMeas - fExpected));
+IF NOT M_Near(fA := fMeas, fB := fExpected) THEN
+	M_Fail(sText := CONCAT(CONCAT(CONCAT(CONCAT(sName, ' '), LREAL_TO_FMTSTR(fMeas, GVL_Param.nSELFTEST_DECIMALS, TRUE)),
+		' exp '), LREAL_TO_FMTSTR(fExpected, GVL_Param.nSELFTEST_DECIMALS, TRUE)));
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ExpectIndication" Id="{60d279f4-b594-490a-a7e7-6b8bcfdb7182}">
+      <Declaration><![CDATA[// Checks that an event exists and shows the indication.
+METHOD PRIVATE M_ExpectIndication
+VAR_INPUT
+	sName : STRING(40);
+	nIdx : INT;
+	eExpected : E_ObservedIndication;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nChecks := nChecks + 1;
+IF nIdx <= 0 THEN
+	M_Fail(sText := CONCAT(sName, ': event missing'));
+ELSIF aEvInd[nIdx] <> eExpected THEN
+	M_Fail(sText := CONCAT(sName, ': wrong indication'));
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ExpectNotBefore" Id="{190dc48a-08f8-4f11-8517-119776d64333}">
+      <Declaration><![CDATA[// Checks that event nB did not start before event nA (one cycle tolerance).
+METHOD PRIVATE M_ExpectNotBefore
+VAR_INPUT
+	sName : STRING(40);
+	nA : INT;
+	nB : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nChecks := nChecks + 1;
+IF nA <= 0 OR nB <= 0 THEN
+	M_Fail(sText := CONCAT(sName, ': event missing'));
+ELSIF aEvTime[nB] < aEvTime[nA] - fSimDt - GVL_Param.fTIME_EPS THEN
+	M_Fail(sText := CONCAT(sName, ' started too early'));
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ExpectSame" Id="{d871a8de-48ca-4b1b-af0d-bfdb1049d7b0}">
+      <Declaration><![CDATA[// Checks that two events started in the same cycle.
+METHOD PRIVATE M_ExpectSame
+VAR_INPUT
+	sName : STRING(40);
+	nA : INT;
+	nB : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nChecks := nChecks + 1;
+IF nA <= 0 OR nB <= 0 THEN
+	M_Fail(sText := CONCAT(sName, ': event missing'));
+	RETURN;
+END_IF
+fWorstErr := MAX(fWorstErr, ABS(aEvTime[nB] - aEvTime[nA]));
+IF NOT M_Near(fA := aEvTime[nA], fB := aEvTime[nB]) THEN
+	M_Fail(sText := CONCAT(CONCAT(sName, ' apart by '),
+		LREAL_TO_FMTSTR(aEvTime[nB] - aEvTime[nA], GVL_Param.nSELFTEST_DECIMALS, TRUE)));
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Fail" Id="{e74e3bf0-d993-4718-86f7-e3efc150c4e9}">
+      <Declaration><![CDATA[// Keeps the first failure of the scenario.
+METHOD PRIVATE M_Fail
+VAR_INPUT
+	sText : STRING(80);
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF bScOk THEN
+	bScOk := FALSE;
+	sScFail := sText;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_FlashPatternSeen" Id="{87922c2f-9465-41fd-bd56-49cdbdc6a257}">
+      <Declaration><![CDATA[// TRUE when the observer sees the flash pattern of SPEC 6.1 on every signal.
+METHOD PRIVATE M_FlashPatternSeen : BOOL
+VAR
+	i : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_FlashPatternSeen := TRUE;
+FOR i := 1 TO GVL_Param.nPHASES DO
+	IF GVL_Param.aFLASH_PATTERN[i] = E_Indication.FlashYellow THEN
+		IF fbObserver.aCurrent[i] <> E_ObservedIndication.FlashYellow THEN
+			M_FlashPatternSeen := FALSE;
+		END_IF
+	ELSIF fbObserver.aCurrent[i] <> E_ObservedIndication.FlashRed THEN
+		M_FlashPatternSeen := FALSE;
+	END_IF
+END_FOR
+FOR i := 1 TO GVL_Param.nPEDS DO
+	IF fbObserver.aCurrent[GVL_Param.nPHASES + i] <> E_ObservedIndication.Dark THEN
+		M_FlashPatternSeen := FALSE;
+	END_IF
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Go" Id="{f6f55e34-3a90-4879-b5c0-4cfcec1f4088}">
+      <Declaration><![CDATA[// Moves a scenario to another step and restarts the step's timers.
+METHOD PRIVATE M_Go
+VAR_INPUT
+	nNew : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nStep := nNew;
+fWaitStart := fSimTime;
+fWaitReal := 0.0;
+nWaitCycles := 0;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_IsInjectionScenario" Id="{392c8f7b-e16b-4e03-ad2a-410c6747ee24}">
+      <Declaration><![CDATA[// ST13..ST16 trip the monitor on purpose.
+METHOD PRIVATE M_IsInjectionScenario : BOOL
+VAR_INPUT
+	nScenario : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_IsInjectionScenario := nScenario >= GVL_Param.nSELFTEST_FIRST_INJECTION AND nScenario <= GVL_Param.nSELFTEST_LAST_INJECTION;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Limit" Id="{9e9181dd-a243-4861-a743-4ba4ce38254d}">
+      <Declaration><![CDATA[// Generous wait limit in simulated seconds: a fixed margin plus several times every timing value.
+METHOD PRIVATE M_Limit : LREAL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_Limit := GVL_Param.fSELFTEST_TIMEOUT + GVL_Param.fSELFTEST_TIMING_MARGIN
+	* (stTimingExp.fMainMinGreen + stTimingExp.fSideGreen + stTimingExp.fLeftGreen + stTimingExp.fYellow
+	+ stTimingExp.fRedClear + stTimingExp.fWalk + stTimingExp.fFlashDontWalk);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_LogEvents" Id="{a9038b99-b44c-47c2-86ff-253d195a3408}">
+      <Declaration><![CDATA[// Appends every observer change to the scenario's event list.
+METHOD PRIVATE M_LogEvents
+VAR
+	k : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR k := 1 TO GVL_Param.nOBS_SIGNALS DO
+	IF fbObserver.aChanges[k] <> aLastChanges[k] THEN
+		aLastChanges[k] := fbObserver.aChanges[k];
+		IF bRunning THEN
+			IF nEvCount < GVL_Param.nSELFTEST_EVENTS THEN
+				nEvCount := nEvCount + 1;
+				aEvSig[nEvCount] := k;
+				aEvInd[nEvCount] := fbObserver.aCurrent[k];
+				aEvTime[nEvCount] := fbObserver.aStart[k];
+			ELSE
+				bEvOverflow := TRUE;
+			END_IF
+		END_IF
+	END_IF
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_LogHasCleared" Id="{7737139f-fc90-4f5e-92b1-7882b7b26172}">
+      <Declaration><![CDATA[// ST10: TRUE when the event log has an entry since the call was placed about the EB left call being cleared.
+METHOD PRIVATE M_LogHasCleared : BOOL
+VAR
+	i : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_LogHasCleared := FALSE;
+FOR i := 1 TO GVL_Param.nSELFTEST_LOG_SCAN DO
+	IF GVL_Traffic.aLogView[i].fSimTime >= fTPress - GVL_Param.fTIME_EPS
+		AND FIND(GVL_Traffic.aLogView[i].sText, 'cleared') > 0
+		AND FIND(GVL_Traffic.aLogView[i].sText, GVL_Param.aPHASE_NAME[nH_EBL]) > 0 THEN
+		M_LogHasCleared := TRUE;
+		RETURN;
+	END_IF
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Near" Id="{710e2dc6-6fe1-4576-8cf9-7b6adbd4f485}">
+      <Declaration><![CDATA[// Equal within one PLC cycle of simulated time.
+METHOD PRIVATE M_Near : BOOL
+VAR_INPUT
+	fA : LREAL;
+	fB : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_Near := ABS(fA - fB) <= fSimDt + GVL_Param.fTIME_EPS;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_NewVerdict" Id="{034d3ac9-b378-412e-b2d0-982abc0ebfe0}">
+      <Declaration><![CDATA[// Clears the verdict of the scenario.
+METHOD PRIVATE M_NewVerdict
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bScOk := TRUE;
+sScFail := '';
+nChecks := 0;
+fWorstErr := 0.0;
+fLastMeas := 0.0;
+fKeyExp := 0.0;
+fKeyMeas := 0.0;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Press" Id="{6e90f1c1-5a2f-43e5-8aac-554e6c900765}">
+      <Declaration><![CDATA[// Asks for a vehicle call on a phase; Poll hands it to the call manager in the next cycle.
+METHOD PRIVATE M_Press
+VAR_INPUT
+	nPhase : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[aPendVeh[nPhase] := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_PressPed" Id="{bcc97b8b-d4b9-4c84-845e-49e4ed3dfc47}">
+      <Declaration><![CDATA[// Asks for a pedestrian call on a crosswalk (GVL_Param.nP2..nP8).
+METHOD PRIVATE M_PressPed
+VAR_INPUT
+	nPed : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[aPendPed[nPed] := TRUE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Record" Id="{f186c13f-8aa6-4574-92b1-5a4ec212a5a4}">
+      <Declaration><![CDATA[// Stores the result of a scenario.
+METHOD PRIVATE M_Record
+VAR_INPUT
+	nScenario : INT;
+	bPassed : BOOL;
+	fExpected : LREAL;
+	fMeasured : LREAL;
+	sDetail : STRING(80);
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nScenario >= 1 AND nScenario <= GVL_Param.nSELFTEST_SCENARIOS THEN
+	stSummary.aResults[nScenario].sName := GVL_Param.aSELFTEST_NAME[nScenario];
+	stSummary.aResults[nScenario].bRun := TRUE;
+	stSummary.aResults[nScenario].bPassed := bPassed;
+	stSummary.aResults[nScenario].fExpected := fExpected;
+	stSummary.aResults[nScenario].fMeasured := fMeasured;
+	stSummary.aResults[nScenario].sDetail := sDetail;
+	IF bPassed THEN
+		stSummary.nPassed := stSummary.nPassed + 1;
+	ELSE
+		stSummary.nFailed := stSummary.nFailed + 1;
+	END_IF
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RestDisplayOk" Id="{9e23404f-7c05-493b-a52c-98c57b7db73f}">
+      <Declaration><![CDATA[// TRUE when the observer sees the NS rest display of SPEC 4.2 on every signal.
+METHOD PRIVATE M_RestDisplayOk : BOOL
+VAR
+	i : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_RestDisplayOk := fbObserver.aCurrent[nH_NBT] = E_ObservedIndication.Green
+	AND fbObserver.aCurrent[nH_SBT] = E_ObservedIndication.Green
+	AND fbObserver.aCurrent[nH_SBL] = E_ObservedIndication.Fya
+	AND fbObserver.aCurrent[nH_NBL] = E_ObservedIndication.Fya
+	AND fbObserver.aCurrent[nH_WBL] = E_ObservedIndication.Red
+	AND fbObserver.aCurrent[nH_EBL] = E_ObservedIndication.Red
+	AND fbObserver.aCurrent[nH_EBT] = E_ObservedIndication.Red
+	AND fbObserver.aCurrent[nH_WBT] = E_ObservedIndication.Red;
+FOR i := 1 TO GVL_Param.nPEDS DO
+	IF fbObserver.aCurrent[GVL_Param.nPHASES + i] <> E_ObservedIndication.DontWalk THEN
+		M_RestDisplayOk := FALSE;
+	END_IF
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RestoreEdit" Id="{2a0f24f9-2402-47fa-ba45-b5713071bf93}">
+      <Declaration><![CDATA[// Puts the yellow time that ST17 changed back through the edit buffer.
+METHOD PRIVATE M_RestoreEdit
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[GVL_Traffic.stTimingEdit.fYellow := fOldYellow;
+bEditChanged := FALSE;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Run" Id="{e82722a6-76fc-4edf-bb8e-08b734c42d3e}">
+      <Declaration><![CDATA[// One cycle of the run: advances the current scenario and moves on when it is done.
+METHOD PRIVATE M_Run
+VAR
+	bDone : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[stSummary.fRealDuration := stSummary.fRealDuration + fRealDt;
+fWaitReal := fWaitReal + fRealDt;
+nWaitCycles := nWaitCycles + 1;
+bDone := FALSE;
+IF stMonitor.bTripped AND nStep > 0 AND NOT M_IsInjectionScenario(nScenario := stSummary.nCurrent) THEN
+	bDone := M_Abandon(nScenario := stSummary.nCurrent, sReason := CONCAT('monitor tripped: ', stMonitor.sCheck));
+ELSE
+	CASE stSummary.nCurrent OF
+		1:
+			bDone := M_St01();
+		2:
+			bDone := M_St02();
+		3:
+			bDone := M_St03();
+		4:
+			bDone := M_St04();
+		5:
+			bDone := M_St05();
+		6:
+			bDone := M_St06();
+		7:
+			bDone := M_St07();
+		8:
+			bDone := M_St08();
+		9:
+			bDone := M_St09();
+		10:
+			bDone := M_St10();
+		11:
+			bDone := M_St11();
+		12:
+			bDone := M_St12();
+		13:
+			bDone := M_St13();
+		14:
+			bDone := M_St14();
+		15:
+			bDone := M_St15();
+		16:
+			bDone := M_St16();
+		17:
+			bDone := M_St17();
+	END_CASE
+END_IF
+IF bRunFailed THEN
+	// NS rest could not be reached: nothing after this scenario can be measured
+	bDone := M_Conclude(nScenario := stSummary.nCurrent);
+	M_EndRun(bAborted := FALSE);
+ELSIF bDone THEN
+	IF stSummary.nCurrent >= GVL_Param.nSELFTEST_SCENARIOS THEN
+		M_EndRun(bAborted := FALSE);
+	ELSE
+		stSummary.nCurrent := stSummary.nCurrent + 1;
+		M_NewVerdict();
+		M_Go(nNew := 0);
+	END_IF
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RunInjection" Id="{1ff47223-28e5-4129-93d9-c8c56b27966f}">
+      <Declaration><![CDATA[// ST13..ST16: switches one fault injection on (nKind 1 conflict, 2 double, 3 short yellow with an EB call, 4 freeze),
+// checks the trip and the flash, that a reset is refused while the injection is on (not for the one-shot), switches
+// it off, resets, and measures the startup flash and all-red from the lamps. Freeze also proves the stall check.
+METHOD PRIVATE M_RunInjection : BOOL
+VAR_INPUT
+	nScenario : INT;
+	nKind : INT;
+END_VAR
+VAR
+	nA : INT;
+	nG : INT;
+	fFlash : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE nStep OF
+	0:
+		IF M_WaitRestReady() THEN
+			M_BeginScenario();
+			nResetTries := 0;
+			nResetGap := 0;
+			CASE nKind OF
+				1:
+					stInject.bConflict := TRUE;
+				2:
+					stInject.bDouble := TRUE;
+				3:
+					stInject.bShortYellow := TRUE;
+					M_Press(nPhase := nH_EBT);
+				4:
+					stInject.bFreeze := TRUE;
+			END_CASE
+			M_Go(nNew := 1);
+		END_IF
+	1:
+		stInject.bShortYellow := FALSE;	// a pulse: one cycle
+		IF stMonitor.bTripped THEN
+			M_Check(bCondition := stMonitor.sCheck = GVL_Param.aSELFTEST_CHECK[nKind], sText := 'wrong check tripped');
+			M_Go(nNew := 2);
+		ELSIF M_TimedOut(fLimit := M_Limit()) THEN
+			M_RunInjection := M_Abandon(nScenario := nScenario, sReason := 'timeout: no trip');
+		END_IF
+	2:
+		// Flash pattern on the lamps; the frozen controller can't show Fault until it runs again
+		IF (nKind = 4 OR stStatus.eMode = E_ControllerMode.Fault) AND M_FlashPatternSeen() THEN
+			IF nKind = 3 THEN
+				M_Go(nNew := 5);
+			ELSE
+				bResetRequest := TRUE;
+				M_Go(nNew := 3);
+			END_IF
+		ELSIF M_TimedOut(fLimit := M_Limit()) THEN
+			M_RunInjection := M_Abandon(nScenario := nScenario, sReason := 'timeout: fault flash');
+		END_IF
+	3:
+		// The reset above must have been refused while the injection is on
+		IF nWaitCycles >= GVL_Param.nSELFTEST_SETTLE_CYCLES THEN
+			M_Check(bCondition := stMonitor.bTripped AND stMonitor.bResetRefused, sText := 'reset accepted while injection on');
+			stInject := stNoInject;
+			M_Go(nNew := 4);
+		END_IF
+	4:
+		IF nWaitCycles >= GVL_Param.nSELFTEST_SETTLE_CYCLES THEN
+			M_Go(nNew := 5);
+		END_IF
+	5:
+		// Reset, again every few cycles until the monitor lets go
+		IF NOT stMonitor.bTripped THEN
+			M_Go(nNew := 6);
+		ELSIF nResetGap <= 0 THEN
+			IF nResetTries >= GVL_Param.nSELFTEST_RESET_TRIES THEN
+				M_RunInjection := M_Abandon(nScenario := nScenario, sReason := 'reset not accepted');
+			ELSE
+				bResetRequest := TRUE;
+				nResetTries := nResetTries + 1;
+				nResetGap := GVL_Param.nSELFTEST_RESET_GAP;
+			END_IF
+		ELSE
+			nResetGap := nResetGap - 1;
+		END_IF
+	6:
+		// The accepted reset runs the startup sequence
+		IF stStatus.eMode = E_ControllerMode.Startup THEN
+			fStartupTime := fSimTime;
+			nStartupMark := nEvCount;
+			M_Go(nNew := 7);
+		ELSIF M_TimedOut(fLimit := M_Limit()) THEN
+			M_RunInjection := M_Abandon(nScenario := nScenario, sReason := 'timeout: startup did not begin');
+		END_IF
+	7:
+		IF stStatus.eMode = E_ControllerMode.Normal AND stStatus.eStage = E_Stage.NsRest
+			AND fbObserver.aCurrent[nH_NBT] = E_ObservedIndication.Green THEN
+			M_Go(nNew := 8);
+		ELSIF M_TimedOut(fLimit := M_Limit()) THEN
+			M_RunInjection := M_Abandon(nScenario := nScenario, sReason := 'timeout: startup did not finish');
+		END_IF
+	8:
+		IF fWaitReal >= GVL_Param.fSELFTEST_SETTLE THEN
+			// Phi2: flashing yellow, then steady red from the end of the startup flash, green when NS rest begins
+			nA := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Red, nAfter := nStartupMark);
+			nG := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Green, nAfter := nA);
+			IF nA > 0 THEN
+				fFlash := aEvTime[nA] - fStartupTime;
+				fWorstErr := MAX(fWorstErr, ABS(fFlash - GVL_Param.fSTARTUP_FLASH));
+				M_Check(bCondition := M_Near(fA := fFlash, fB := GVL_Param.fSTARTUP_FLASH),
+					sText := CONCAT(CONCAT('startup flash ', LREAL_TO_FMTSTR(fFlash, GVL_Param.nSELFTEST_DECIMALS, TRUE)), ' s'));
+				IF nKind <> 4 THEN
+					fKeyExp := GVL_Param.fSTARTUP_FLASH;
+					fKeyMeas := fFlash;
+				END_IF
+			ELSE
+				M_Check(bCondition := FALSE, sText := 'startup all-red not seen');
+			END_IF
+			M_ExpectDur(sName := 'startup all-red', nFrom := nA, nTo := nG, fExpected := GVL_Param.fRECOVERY_ALL_RED);
+			IF nKind = 4 THEN
+				M_Go(nNew := 9);
+			ELSE
+				M_RunInjection := M_Conclude(nScenario := nScenario);
+			END_IF
+		END_IF
+	9:
+		// Stall check, proved with synthetic displays
+		M_StallProof();
+		M_Check(bCondition := bStallOk, sText := 'stall check did not fail at the stall timeout');
+		fKeyExp := GVL_Param.fSTALL_TIMEOUT;
+		fKeyMeas := fStallMeasured;
+		M_RunInjection := M_Conclude(nScenario := nScenario);
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ServiceDone" Id="{df5c4bbc-a7d1-4f99-968a-c1dd6936f0a8}">
+      <Declaration><![CDATA[// TRUE when the controller left NS rest in this scenario and is back at it, with the observer on the rest green.
+METHOD PRIVATE M_ServiceDone : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF stStatus.eMode = E_ControllerMode.Normal AND stStatus.eStage <> E_Stage.NsRest THEN
+	bLeftRest := TRUE;
+END_IF
+M_ServiceDone := bLeftRest AND stStatus.eMode = E_ControllerMode.Normal AND stStatus.eStage = E_Stage.NsRest
+	AND fbObserver.aCurrent[nH_NBT] = E_ObservedIndication.Green
+	AND fbObserver.aCurrent[nH_SBT] = E_ObservedIndication.Green;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_St01" Id="{77b5c563-136c-4ab8-ae06-d9087afb1f1f}">
+      <Declaration><![CDATA[// ST1: no calls. NS rest stays green beyond 2x the main minimum green and nothing on the display changes.
+METHOD PRIVATE M_St01 : BOOL
+VAR
+	fAge : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE nStep OF
+	0:
+		IF M_WaitRestReady() THEN
+			M_BeginScenario();
+			M_Go(nNew := 1);
+		END_IF
+	1:
+		fAge := fSimTime - fbObserver.aStart[nH_NBT];
+		IF nEvCount > 0 THEN
+			M_Fail(sText := 'the display changed during NS rest');
+			M_St01 := M_Conclude(nScenario := 1);
+		ELSIF fAge >= GVL_Param.fSELFTEST_REST_FACTOR * stTimingExp.fMainMinGreen - GVL_Param.fTIME_EPS
+			AND fSimTime - fWaitStart >= GVL_Param.fSELFTEST_HOLD THEN
+			fKeyExp := GVL_Param.fSELFTEST_REST_FACTOR * stTimingExp.fMainMinGreen;
+			fKeyMeas := fAge;
+			M_Check(bCondition := M_RestDisplayOk(), sText := 'rest display wrong');
+			M_Check(bCondition := stStatus.eStage = E_Stage.NsRest AND stStatus.eMode = E_ControllerMode.Normal,
+				sText := 'controller left NS rest');
+			M_St01 := M_Conclude(nScenario := 1);
+		ELSIF M_TimedOut(fLimit := M_Limit() + GVL_Param.fSELFTEST_REST_FACTOR * stTimingExp.fMainMinGreen) THEN
+			M_St01 := M_Abandon(nScenario := 1, sReason := 'timeout: rest age');
+		END_IF
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_St02" Id="{84a841bd-2d56-4845-8de2-7ff9f5a0b08d}">
+      <Declaration><![CDATA[// ST2: EB call. T1 with the yellow and red clearance times, EW green with both throughs, return to NS rest.
+METHOD PRIVATE M_St02 : BOOL
+VAR
+	nA : INT;
+	nB : INT;
+	nC : INT;
+	nC8 : INT;
+	nD : INT;
+	nD8 : INT;
+	nEr : INT;
+	nF : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE nStep OF
+	0:
+		IF M_WaitRestReady() THEN
+			M_BeginScenario();
+			M_Press(nPhase := nH_EBT);
+			M_Go(nNew := 1);
+		END_IF
+	1:
+		IF M_ServiceDone() THEN
+			M_Go(nNew := 2);
+		ELSIF M_TimedOut(fLimit := M_Limit()) THEN
+			M_St02 := M_Abandon(nScenario := 2, sReason := 'timeout: service');
+		END_IF
+	2:
+		IF fWaitReal >= GVL_Param.fSELFTEST_SETTLE THEN
+			nA := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Yellow, nAfter := 0);
+			nB := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Red, nAfter := nA);
+			nC := M_Ev(nSignal := nH_EBT, eInd := E_ObservedIndication.Green, nAfter := nB);
+			nC8 := M_Ev(nSignal := nH_WBT, eInd := E_ObservedIndication.Green, nAfter := nB);
+			nD := M_Ev(nSignal := nH_EBT, eInd := E_ObservedIndication.Yellow, nAfter := nC);
+			nD8 := M_Ev(nSignal := nH_WBT, eInd := E_ObservedIndication.Yellow, nAfter := nC8);
+			nEr := M_Ev(nSignal := nH_EBT, eInd := E_ObservedIndication.Red, nAfter := nD);
+			nF := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Green, nAfter := nB);
+			M_ExpectDur(sName := 'N-S yellow', nFrom := nA, nTo := nB, fExpected := stTimingExp.fYellow);
+			M_ExpectDur(sName := 'red clearance', nFrom := nB, nTo := nC, fExpected := stTimingExp.fRedClear);
+			M_ExpectSame(sName := 'Phi8 with Phi4 green', nA := nC, nB := nC8);
+			M_ExpectDur(sName := 'EW green', nFrom := nC, nTo := nD, fExpected := stTimingExp.fSideGreen);
+			fKeyExp := stTimingExp.fSideGreen;
+			fKeyMeas := fLastMeas;
+			M_ExpectSame(sName := 'Phi8 with Phi4 yellow', nA := nD, nB := nD8);
+			M_ExpectDur(sName := 'EW yellow', nFrom := nD, nTo := nEr, fExpected := stTimingExp.fYellow);
+			M_ExpectDur(sName := 'red clearance back', nFrom := nEr, nTo := nF, fExpected := stTimingExp.fRedClear);
+			M_St02 := M_Conclude(nScenario := 2);
+		END_IF
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_St03" Id="{87c1938f-99bf-42b2-9c6f-14d9075b57d0}">
+      <Declaration><![CDATA[// ST3: EB left only. EB stage: Phi7 arrow with Phi4, Phi3 FYA, Phi8 red throughout, T7 back.
+METHOD PRIVATE M_St03 : BOOL
+VAR
+	nA : INT;
+	nB : INT;
+	nC7 : INT;
+	nC4 : INT;
+	nD7 : INT;
+	nD4 : INT;
+	nE7 : INT;
+	nF : INT;
+	nF3 : INT;
+	nN3 : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE nStep OF
+	0:
+		IF M_WaitRestReady() THEN
+			M_BeginScenario();
+			M_Press(nPhase := nH_EBL);
+			M_Go(nNew := 1);
+		END_IF
+	1:
+		IF M_ServiceDone() THEN
+			M_Go(nNew := 2);
+		ELSIF M_TimedOut(fLimit := M_Limit()) THEN
+			M_St03 := M_Abandon(nScenario := 3, sReason := 'timeout: service');
+		END_IF
+	2:
+		IF fWaitReal >= GVL_Param.fSELFTEST_SETTLE THEN
+			nA := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Yellow, nAfter := 0);
+			nB := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Red, nAfter := nA);
+			nC7 := M_Ev(nSignal := nH_EBL, eInd := E_ObservedIndication.Green, nAfter := nB);
+			nC4 := M_Ev(nSignal := nH_EBT, eInd := E_ObservedIndication.Green, nAfter := nB);
+			nD7 := M_Ev(nSignal := nH_EBL, eInd := E_ObservedIndication.Yellow, nAfter := nC7);
+			nD4 := M_Ev(nSignal := nH_EBT, eInd := E_ObservedIndication.Yellow, nAfter := nC4);
+			nE7 := M_Ev(nSignal := nH_EBL, eInd := E_ObservedIndication.Red, nAfter := nD7);
+			nF := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Green, nAfter := nB);
+			nF3 := M_Ev(nSignal := nH_WBL, eInd := E_ObservedIndication.Fya, nAfter := 0);
+			nN3 := M_EvNext(nSignal := nH_WBL, nAfter := nF3);
+			M_ExpectDur(sName := 'N-S yellow', nFrom := nA, nTo := nB, fExpected := stTimingExp.fYellow);
+			M_ExpectDur(sName := 'red clearance', nFrom := nB, nTo := nC7, fExpected := stTimingExp.fRedClear);
+			M_ExpectSame(sName := 'Phi4 with Phi7 arrow', nA := nC7, nB := nC4);
+			M_ExpectDur(sName := 'Phi7 arrow', nFrom := nC7, nTo := nD7, fExpected := stTimingExp.fLeftGreen);
+			fKeyExp := stTimingExp.fLeftGreen;
+			fKeyMeas := fLastMeas;
+			M_ExpectSame(sName := 'Phi4 yellow with Phi7', nA := nD7, nB := nD4);
+			M_ExpectDur(sName := 'arrow yellow', nFrom := nD7, nTo := nE7, fExpected := stTimingExp.fYellow);
+			M_ExpectDur(sName := 'red clearance back', nFrom := nE7, nTo := nF, fExpected := stTimingExp.fRedClear);
+			M_ExpectSame(sName := 'Phi3 FYA with arrow', nA := nC7, nB := nF3);
+			M_ExpectIndication(sName := 'Phi3 FYA ends', nIdx := nN3, eExpected := E_ObservedIndication.Yellow);
+			M_ExpectSame(sName := 'Phi3 yellow arrow', nA := nD7, nB := nN3);
+			M_Check(bCondition := M_EvCount(nSignal := nH_WBT, nAfter := 0) = 0, sText := 'Phi8 changed during Eb');
+			M_St03 := M_Conclude(nScenario := 3);
+		END_IF
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_St04" Id="{f0c4b28f-5739-48f6-abdd-49c288a4d2b3}">
+      <Declaration><![CDATA[// ST4: both E-W lefts and EB through. EW lefts, T5, EW with FYA on both lefts.
+METHOD PRIVATE M_St04 : BOOL
+VAR
+	nA : INT;
+	nB : INT;
+	nC3 : INT;
+	nC7 : INT;
+	nD3 : INT;
+	nE3 : INT;
+	nE7 : INT;
+	nG4 : INT;
+	nG8 : INT;
+	nF3 : INT;
+	nF7 : INT;
+	nY4 : INT;
+	nR4 : INT;
+	nF2 : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE nStep OF
+	0:
+		IF M_WaitRestReady() THEN
+			M_BeginScenario();
+			M_Press(nPhase := nH_WBL);
+			M_Press(nPhase := nH_EBL);
+			M_Press(nPhase := nH_EBT);
+			M_Go(nNew := 1);
+		END_IF
+	1:
+		IF M_ServiceDone() THEN
+			M_Go(nNew := 2);
+		ELSIF M_TimedOut(fLimit := M_Limit()) THEN
+			M_St04 := M_Abandon(nScenario := 4, sReason := 'timeout: service');
+		END_IF
+	2:
+		IF fWaitReal >= GVL_Param.fSELFTEST_SETTLE THEN
+			nA := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Yellow, nAfter := 0);
+			nB := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Red, nAfter := nA);
+			nC3 := M_Ev(nSignal := nH_WBL, eInd := E_ObservedIndication.Green, nAfter := nB);
+			nC7 := M_Ev(nSignal := nH_EBL, eInd := E_ObservedIndication.Green, nAfter := nB);
+			nD3 := M_Ev(nSignal := nH_WBL, eInd := E_ObservedIndication.Yellow, nAfter := nC3);
+			nE3 := M_Ev(nSignal := nH_WBL, eInd := E_ObservedIndication.Red, nAfter := nD3);
+			nE7 := M_Ev(nSignal := nH_EBL, eInd := E_ObservedIndication.Red, nAfter := nC7);
+			nG4 := M_Ev(nSignal := nH_EBT, eInd := E_ObservedIndication.Green, nAfter := nE3);
+			nG8 := M_Ev(nSignal := nH_WBT, eInd := E_ObservedIndication.Green, nAfter := nE3);
+			nF3 := M_Ev(nSignal := nH_WBL, eInd := E_ObservedIndication.Fya, nAfter := nE3);
+			nF7 := M_Ev(nSignal := nH_EBL, eInd := E_ObservedIndication.Fya, nAfter := nE7);
+			nY4 := M_Ev(nSignal := nH_EBT, eInd := E_ObservedIndication.Yellow, nAfter := nG4);
+			nR4 := M_Ev(nSignal := nH_EBT, eInd := E_ObservedIndication.Red, nAfter := nY4);
+			nF2 := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Green, nAfter := nB);
+			M_ExpectDur(sName := 'N-S yellow', nFrom := nA, nTo := nB, fExpected := stTimingExp.fYellow);
+			M_ExpectDur(sName := 'red clearance', nFrom := nB, nTo := nC3, fExpected := stTimingExp.fRedClear);
+			M_ExpectSame(sName := 'Phi7 with Phi3 arrow', nA := nC3, nB := nC7);
+			M_ExpectDur(sName := 'EW lefts', nFrom := nC3, nTo := nD3, fExpected := stTimingExp.fLeftGreen);
+			fKeyExp := stTimingExp.fLeftGreen;
+			fKeyMeas := fLastMeas;
+			M_ExpectDur(sName := 'arrow yellow (T5)', nFrom := nD3, nTo := nE3, fExpected := stTimingExp.fYellow);
+			M_ExpectDur(sName := 'red clearance (T5)', nFrom := nE3, nTo := nG4, fExpected := stTimingExp.fRedClear);
+			M_ExpectSame(sName := 'Phi8 with Phi4 green', nA := nG4, nB := nG8);
+			M_ExpectSame(sName := 'Phi3 FYA with throughs', nA := nG4, nB := nF3);
+			M_ExpectSame(sName := 'Phi7 FYA with throughs', nA := nG4, nB := nF7);
+			M_ExpectDur(sName := 'EW green', nFrom := nG4, nTo := nY4, fExpected := stTimingExp.fSideGreen);
+			M_ExpectDur(sName := 'EW yellow', nFrom := nY4, nTo := nR4, fExpected := stTimingExp.fYellow);
+			M_ExpectDur(sName := 'red clearance back', nFrom := nR4, nTo := nF2, fExpected := stTimingExp.fRedClear);
+			M_St04 := M_Conclude(nScenario := 4);
+		END_IF
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_St05" Id="{f6bb20c3-c0f0-4ed9-a030-129c4e60af3d}">
+      <Declaration><![CDATA[// ST5: SB left only from rest. T2 and T3: Phi6 stays green, Phi5 FYA throughout, Phi1 FYA until its arrow.
+METHOD PRIVATE M_St05 : BOOL
+VAR
+	nA : INT;
+	nB : INT;
+	nC : INT;
+	nD : INT;
+	nEr : INT;
+	nF : INT;
+	nF1 : INT;
+	nFirst1 : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE nStep OF
+	0:
+		IF M_WaitRestReady() THEN
+			M_BeginScenario();
+			M_Press(nPhase := nH_SBL);
+			M_Go(nNew := 1);
+		END_IF
+	1:
+		IF M_ServiceDone() THEN
+			M_Go(nNew := 2);
+		ELSIF M_TimedOut(fLimit := M_Limit()) THEN
+			M_St05 := M_Abandon(nScenario := 5, sReason := 'timeout: service');
+		END_IF
+	2:
+		IF fWaitReal >= GVL_Param.fSELFTEST_SETTLE THEN
+			nA := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Yellow, nAfter := 0);
+			nB := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Red, nAfter := nA);
+			nC := M_Ev(nSignal := nH_SBL, eInd := E_ObservedIndication.Green, nAfter := 0);
+			nD := M_Ev(nSignal := nH_SBL, eInd := E_ObservedIndication.Yellow, nAfter := nC);
+			nEr := M_Ev(nSignal := nH_SBL, eInd := E_ObservedIndication.Red, nAfter := nD);
+			nF := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Green, nAfter := nB);
+			nF1 := M_Ev(nSignal := nH_SBL, eInd := E_ObservedIndication.Fya, nAfter := nEr);
+			nFirst1 := M_EvNext(nSignal := nH_SBL, nAfter := 0);
+			M_ExpectDur(sName := 'Phi2 yellow (T2)', nFrom := nA, nTo := nB, fExpected := stTimingExp.fYellow);
+			M_ExpectDur(sName := 'red clearance (T2)', nFrom := nB, nTo := nC, fExpected := stTimingExp.fRedClear);
+			M_Check(bCondition := nFirst1 > 0 AND nFirst1 = nC, sText := 'Phi1 FYA did not continue to its arrow');
+			M_ExpectDur(sName := 'Phi1 arrow', nFrom := nC, nTo := nD, fExpected := stTimingExp.fLeftGreen);
+			fKeyExp := stTimingExp.fLeftGreen;
+			fKeyMeas := fLastMeas;
+			M_ExpectDur(sName := 'arrow yellow (T3)', nFrom := nD, nTo := nEr, fExpected := stTimingExp.fYellow);
+			M_ExpectDur(sName := 'red clearance (T3)', nFrom := nEr, nTo := nF, fExpected := stTimingExp.fRedClear);
+			M_ExpectSame(sName := 'Phi1 FYA with Phi2', nA := nF, nB := nF1);
+			M_Check(bCondition := M_EvCount(nSignal := nH_SBT, nAfter := 0) = 0, sText := 'Phi6 was interrupted');
+			M_Check(bCondition := M_EvCount(nSignal := nH_NBL, nAfter := 0) = 0, sText := 'Phi5 FYA was interrupted');
+			M_St05 := M_Conclude(nScenario := 5);
+		END_IF
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_St06" Id="{cc6d3482-f823-4513-9e04-e2100132e37b}">
+      <Declaration><![CDATA[// ST6: SB and NB lefts from rest. T4, NS lefts, T5 back to NS rest.
+METHOD PRIVATE M_St06 : BOOL
+VAR
+	nA : INT;
+	nB : INT;
+	nC1 : INT;
+	nC5 : INT;
+	nD1 : INT;
+	nE1 : INT;
+	nF2 : INT;
+	nF1 : INT;
+	nFirst1 : INT;
+	nFirst5 : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE nStep OF
+	0:
+		IF M_WaitRestReady() THEN
+			M_BeginScenario();
+			M_Press(nPhase := nH_SBL);
+			M_Press(nPhase := nH_NBL);
+			M_Go(nNew := 1);
+		END_IF
+	1:
+		IF M_ServiceDone() THEN
+			M_Go(nNew := 2);
+		ELSIF M_TimedOut(fLimit := M_Limit()) THEN
+			M_St06 := M_Abandon(nScenario := 6, sReason := 'timeout: service');
+		END_IF
+	2:
+		IF fWaitReal >= GVL_Param.fSELFTEST_SETTLE THEN
+			nA := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Yellow, nAfter := 0);
+			nB := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Red, nAfter := nA);
+			nC1 := M_Ev(nSignal := nH_SBL, eInd := E_ObservedIndication.Green, nAfter := 0);
+			nC5 := M_Ev(nSignal := nH_NBL, eInd := E_ObservedIndication.Green, nAfter := 0);
+			nD1 := M_Ev(nSignal := nH_SBL, eInd := E_ObservedIndication.Yellow, nAfter := nC1);
+			nE1 := M_Ev(nSignal := nH_SBL, eInd := E_ObservedIndication.Red, nAfter := nD1);
+			nF2 := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Green, nAfter := nB);
+			nF1 := M_Ev(nSignal := nH_SBL, eInd := E_ObservedIndication.Fya, nAfter := nE1);
+			nFirst1 := M_EvNext(nSignal := nH_SBL, nAfter := 0);
+			nFirst5 := M_EvNext(nSignal := nH_NBL, nAfter := 0);
+			M_ExpectDur(sName := 'N-S yellow (T4)', nFrom := nA, nTo := nB, fExpected := stTimingExp.fYellow);
+			M_ExpectDur(sName := 'red clearance (T4)', nFrom := nB, nTo := nC1, fExpected := stTimingExp.fRedClear);
+			M_Check(bCondition := nFirst1 > 0 AND nFirst1 = nC1 AND nFirst5 > 0 AND nFirst5 = nC5,
+				sText := 'lefts did not go FYA to arrow');
+			M_ExpectSame(sName := 'Phi5 with Phi1 arrow', nA := nC1, nB := nC5);
+			M_ExpectDur(sName := 'NS lefts', nFrom := nC1, nTo := nD1, fExpected := stTimingExp.fLeftGreen);
+			fKeyExp := stTimingExp.fLeftGreen;
+			fKeyMeas := fLastMeas;
+			M_ExpectDur(sName := 'arrow yellow (T5)', nFrom := nD1, nTo := nE1, fExpected := stTimingExp.fYellow);
+			M_ExpectDur(sName := 'red clearance (T5)', nFrom := nE1, nTo := nF2, fExpected := stTimingExp.fRedClear);
+			M_ExpectSame(sName := 'Phi1 FYA with Phi2', nA := nF2, nB := nF1);
+			M_St06 := M_Conclude(nScenario := 6);
+		END_IF
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_St07" Id="{8304157a-c147-4b51-b9b5-1855ce564779}">
+      <Declaration><![CDATA[// ST7: P2 at rest, then EB call during WALK. WALK within a cycle, WALK and flashing DON'T WALK with a countdown,
+// and the EB service starts only after flashing DON'T WALK has ended.
+METHOD PRIVATE M_St07 : BOOL
+VAR
+	nW0 : INT;
+	nW1 : INT;
+	nW2 : INT;
+	nY : INT;
+	nG4 : INT;
+	nExpFirst : INT;
+	fLatency : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE nStep OF
+	0:
+		IF M_WaitRestReady() THEN
+			M_BeginScenario();
+			nCdFirst := 0;
+			nCdLast := 0;
+			nCdPrev := 0;
+			bCdOk := TRUE;
+			fTPress := fSimTime;
+			M_PressPed(nPed := GVL_Param.nP2);
+			M_Go(nNew := 1);
+		END_IF
+	1:
+		M_WatchCountdown();
+		IF fbObserver.aCurrent[GVL_Param.nOBS_P2] = E_ObservedIndication.Walk THEN
+			M_Go(nNew := 2);
+		ELSIF M_TimedOut(fLimit := M_Limit()) THEN
+			M_St07 := M_Abandon(nScenario := 7, sReason := 'timeout: P2 WALK');
+		END_IF
+	2:
+		M_WatchCountdown();
+		IF fSimTime - fWaitStart >= GVL_Param.fSELFTEST_CALL_DELAY THEN
+			M_Press(nPhase := nH_EBT);
+			M_Go(nNew := 3);
+		END_IF
+	3:
+		M_WatchCountdown();
+		IF M_ServiceDone() THEN
+			M_Go(nNew := 4);
+		ELSIF M_TimedOut(fLimit := M_Limit()) THEN
+			M_St07 := M_Abandon(nScenario := 7, sReason := 'timeout: service');
+		END_IF
+	4:
+		M_WatchCountdown();
+		IF fWaitReal >= GVL_Param.fSELFTEST_SETTLE THEN
+			nW0 := M_Ev(nSignal := GVL_Param.nOBS_P2, eInd := E_ObservedIndication.Walk, nAfter := 0);
+			nW1 := M_Ev(nSignal := GVL_Param.nOBS_P2, eInd := E_ObservedIndication.FlashDontWalk, nAfter := nW0);
+			nW2 := M_Ev(nSignal := GVL_Param.nOBS_P2, eInd := E_ObservedIndication.DontWalk, nAfter := nW1);
+			nY := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Yellow, nAfter := 0);
+			nG4 := M_Ev(nSignal := nH_EBT, eInd := E_ObservedIndication.Green, nAfter := nY);
+			IF nW0 > 0 THEN
+				fLatency := aEvTime[nW0] - fTPress;
+				M_Check(bCondition := fLatency >= -GVL_Param.fTIME_EPS AND fLatency <= INT_TO_LREAL(nWALK_LATENCY_CYCLES) * fSimDt + GVL_Param.fTIME_EPS,
+					sText := 'WALK did not start within a cycle');
+			ELSE
+				M_Check(bCondition := FALSE, sText := 'P2 WALK missing');
+			END_IF
+			M_ExpectDur(sName := 'WALK', nFrom := nW0, nTo := nW1, fExpected := stTimingExp.fWalk);
+			fKeyExp := stTimingExp.fWalk;
+			fKeyMeas := fLastMeas;
+			M_ExpectDur(sName := 'flashing DONT WALK', nFrom := nW1, nTo := nW2, fExpected := stTimingExp.fFlashDontWalk);
+			M_ExpectNotBefore(sName := 'EB service after FDW', nA := nW2, nB := nY);
+			M_Check(bCondition := nG4 > 0, sText := 'EB call was not served');
+			// Countdown: starts at the flashing time rounded up, ends at 1, never rises, always within a second of the truth
+			nExpFirst := DINT_TO_INT(TRUNC(stTimingExp.fFlashDontWalk));
+			IF INT_TO_LREAL(nExpFirst) < stTimingExp.fFlashDontWalk - GVL_Param.fTIME_EPS THEN
+				nExpFirst := nExpFirst + 1;
+			END_IF
+			M_Check(bCondition := bCdOk AND nCdFirst = nExpFirst AND nCdLast = 1, sText := 'P2 countdown wrong');
+			M_St07 := M_Conclude(nScenario := 7);
+		END_IF
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_St08" Id="{47d6d269-a092-4eee-adfe-16eb28dfe9bf}">
+      <Declaration><![CDATA[// ST8: P4 only. Step 2 runs, WALK starts with the EB green, and the EW green is stretched to WALK + flashing DON'T WALK.
+METHOD PRIVATE M_St08 : BOOL
+VAR
+	nY2 : INT;
+	nR2 : INT;
+	nG4 : INT;
+	nW0 : INT;
+	nW1 : INT;
+	nW2 : INT;
+	nY4 : INT;
+	fStretched : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE nStep OF
+	0:
+		IF M_WaitRestReady() THEN
+			M_BeginScenario();
+			M_PressPed(nPed := GVL_Param.nP4);
+			M_Go(nNew := 1);
+		END_IF
+	1:
+		IF M_ServiceDone() THEN
+			M_Go(nNew := 2);
+		ELSIF M_TimedOut(fLimit := M_Limit()) THEN
+			M_St08 := M_Abandon(nScenario := 8, sReason := 'timeout: service');
+		END_IF
+	2:
+		IF fWaitReal >= GVL_Param.fSELFTEST_SETTLE THEN
+			nY2 := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Yellow, nAfter := 0);
+			nR2 := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Red, nAfter := nY2);
+			nG4 := M_Ev(nSignal := nH_EBT, eInd := E_ObservedIndication.Green, nAfter := nR2);
+			nW0 := M_Ev(nSignal := GVL_Param.nOBS_P4, eInd := E_ObservedIndication.Walk, nAfter := 0);
+			nW1 := M_Ev(nSignal := GVL_Param.nOBS_P4, eInd := E_ObservedIndication.FlashDontWalk, nAfter := nW0);
+			nW2 := M_Ev(nSignal := GVL_Param.nOBS_P4, eInd := E_ObservedIndication.DontWalk, nAfter := nW1);
+			nY4 := M_Ev(nSignal := nH_EBT, eInd := E_ObservedIndication.Yellow, nAfter := nG4);
+			fStretched := MAX(stTimingExp.fSideGreen, stTimingExp.fWalk + stTimingExp.fFlashDontWalk);
+			M_ExpectDur(sName := 'N-S yellow', nFrom := nY2, nTo := nR2, fExpected := stTimingExp.fYellow);
+			M_ExpectDur(sName := 'red clearance', nFrom := nR2, nTo := nG4, fExpected := stTimingExp.fRedClear);
+			M_ExpectSame(sName := 'P4 WALK with Phi4', nA := nG4, nB := nW0);
+			M_ExpectDur(sName := 'WALK', nFrom := nW0, nTo := nW1, fExpected := stTimingExp.fWalk);
+			M_ExpectDur(sName := 'flashing DONT WALK', nFrom := nW1, nTo := nW2, fExpected := stTimingExp.fFlashDontWalk);
+			M_ExpectDur(sName := 'stretched EW green', nFrom := nG4, nTo := nY4, fExpected := fStretched);
+			fKeyExp := fStretched;
+			fKeyMeas := fLastMeas;
+			M_ExpectNotBefore(sName := 'EW yellow after FDW', nA := nW2, nB := nY4);
+			M_Check(bCondition := M_EvCount(nSignal := GVL_Param.nOBS_P8, nAfter := 0) = 0, sText := 'P8 walked without a call');
+			M_St08 := M_Conclude(nScenario := 8);
+		END_IF
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_St09" Id="{e92038ab-d198-47a5-a7c3-72c92f5b16cb}">
+      <Declaration><![CDATA[// ST9: all ten calls at once. Order: step 1, step 2, step 3, NS rest; P2 and P6 are served too.
+METHOD PRIVATE M_St09 : BOOL
+VAR
+	nA : INT;
+	nB : INT;
+	nG3 : INT;
+	nG7 : INT;
+	nD3 : INT;
+	nE3 : INT;
+	nG4 : INT;
+	nG8 : INT;
+	nW4 : INT;
+	nW8 : INT;
+	nY4 : INT;
+	nR4 : INT;
+	nG1 : INT;
+	nG5 : INT;
+	nY1 : INT;
+	nR1 : INT;
+	nG2 : INT;
+	nW2 : INT;
+	nW6 : INT;
+	fStretched : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE nStep OF
+	0:
+		IF M_WaitRestReady() THEN
+			M_BeginScenario();
+			M_Press(nPhase := nH_SBL);
+			M_Press(nPhase := nH_WBL);
+			M_Press(nPhase := nH_EBT);
+			M_Press(nPhase := nH_NBL);
+			M_Press(nPhase := nH_EBL);
+			M_Press(nPhase := nH_WBT);
+			M_PressPed(nPed := GVL_Param.nP2);
+			M_PressPed(nPed := GVL_Param.nP4);
+			M_PressPed(nPed := GVL_Param.nP6);
+			M_PressPed(nPed := GVL_Param.nP8);
+			M_Go(nNew := 1);
+		END_IF
+	1:
+		IF M_ServiceDone() THEN
+			M_Go(nNew := 2);
+		ELSIF M_TimedOut(fLimit := M_Limit()) THEN
+			M_St09 := M_Abandon(nScenario := 9, sReason := 'timeout: service');
+		END_IF
+	2:
+		IF fWaitReal >= GVL_Param.fSELFTEST_SETTLE THEN
+			nA := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Yellow, nAfter := 0);
+			nB := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Red, nAfter := nA);
+			nG3 := M_Ev(nSignal := nH_WBL, eInd := E_ObservedIndication.Green, nAfter := nB);
+			nG7 := M_Ev(nSignal := nH_EBL, eInd := E_ObservedIndication.Green, nAfter := nB);
+			nD3 := M_Ev(nSignal := nH_WBL, eInd := E_ObservedIndication.Yellow, nAfter := nG3);
+			nE3 := M_Ev(nSignal := nH_WBL, eInd := E_ObservedIndication.Red, nAfter := nD3);
+			nG4 := M_Ev(nSignal := nH_EBT, eInd := E_ObservedIndication.Green, nAfter := nE3);
+			nG8 := M_Ev(nSignal := nH_WBT, eInd := E_ObservedIndication.Green, nAfter := nE3);
+			nW4 := M_Ev(nSignal := GVL_Param.nOBS_P4, eInd := E_ObservedIndication.Walk, nAfter := 0);
+			nW8 := M_Ev(nSignal := GVL_Param.nOBS_P8, eInd := E_ObservedIndication.Walk, nAfter := 0);
+			nY4 := M_Ev(nSignal := nH_EBT, eInd := E_ObservedIndication.Yellow, nAfter := nG4);
+			nR4 := M_Ev(nSignal := nH_EBT, eInd := E_ObservedIndication.Red, nAfter := nY4);
+			nG1 := M_Ev(nSignal := nH_SBL, eInd := E_ObservedIndication.Green, nAfter := nR4);
+			nG5 := M_Ev(nSignal := nH_NBL, eInd := E_ObservedIndication.Green, nAfter := nR4);
+			nY1 := M_Ev(nSignal := nH_SBL, eInd := E_ObservedIndication.Yellow, nAfter := nG1);
+			nR1 := M_Ev(nSignal := nH_SBL, eInd := E_ObservedIndication.Red, nAfter := nY1);
+			nG2 := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Green, nAfter := nB);
+			nW2 := M_Ev(nSignal := GVL_Param.nOBS_P2, eInd := E_ObservedIndication.Walk, nAfter := 0);
+			nW6 := M_Ev(nSignal := GVL_Param.nOBS_P6, eInd := E_ObservedIndication.Walk, nAfter := 0);
+			fStretched := MAX(stTimingExp.fSideGreen, stTimingExp.fWalk + stTimingExp.fFlashDontWalk);
+			M_ExpectDur(sName := 'N-S yellow (T1)', nFrom := nA, nTo := nB, fExpected := stTimingExp.fYellow);
+			M_ExpectDur(sName := 'red clearance (T1)', nFrom := nB, nTo := nG3, fExpected := stTimingExp.fRedClear);
+			M_ExpectSame(sName := 'Phi7 with Phi3 arrow', nA := nG3, nB := nG7);
+			M_ExpectDur(sName := 'step 1 EW lefts', nFrom := nG3, nTo := nD3, fExpected := stTimingExp.fLeftGreen);
+			fKeyExp := stTimingExp.fLeftGreen;
+			fKeyMeas := fLastMeas;
+			M_ExpectDur(sName := 'arrow yellow (T5)', nFrom := nD3, nTo := nE3, fExpected := stTimingExp.fYellow);
+			M_ExpectDur(sName := 'red clearance (T5)', nFrom := nE3, nTo := nG4, fExpected := stTimingExp.fRedClear);
+			M_ExpectSame(sName := 'Phi8 with Phi4 green', nA := nG4, nB := nG8);
+			M_ExpectSame(sName := 'P4 WALK with Phi4', nA := nG4, nB := nW4);
+			M_ExpectSame(sName := 'P8 WALK with Phi4', nA := nG4, nB := nW8);
+			M_ExpectDur(sName := 'step 2 EW green', nFrom := nG4, nTo := nY4, fExpected := fStretched);
+			M_ExpectDur(sName := 'EW yellow (T7)', nFrom := nY4, nTo := nR4, fExpected := stTimingExp.fYellow);
+			M_ExpectDur(sName := 'red clearance (T7)', nFrom := nR4, nTo := nG1, fExpected := stTimingExp.fRedClear);
+			M_ExpectSame(sName := 'Phi5 with Phi1 arrow', nA := nG1, nB := nG5);
+			M_ExpectDur(sName := 'step 3 NS lefts', nFrom := nG1, nTo := nY1, fExpected := stTimingExp.fLeftGreen);
+			M_ExpectDur(sName := 'arrow yellow (T5 back)', nFrom := nY1, nTo := nR1, fExpected := stTimingExp.fYellow);
+			M_ExpectDur(sName := 'red clearance back', nFrom := nR1, nTo := nG2, fExpected := stTimingExp.fRedClear);
+			// P2 and P6 are served either as soon as they are pressed or when NS rest returns; always together
+			M_Check(bCondition := nW2 > 0 AND nW6 > 0, sText := 'P2 or P6 call not served');
+			M_ExpectSame(sName := 'P6 WALK with P2', nA := nW2, nB := nW6);
+			M_St09 := M_Conclude(nScenario := 9);
+		END_IF
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_St10" Id="{5cff64ee-6ba2-4a9c-a31b-3f34975f560b}">
+      <Declaration><![CDATA[// ST10: EB left call during its FYA (in the EW stage). It is cleared when the FYA ends, counted, logged, and
+// no Phi7 arrow follows.
+METHOD PRIVATE M_St10 : BOOL
+VAR
+	nY7 : INT;
+	nY8 : INT;
+	nG7 : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE nStep OF
+	0:
+		IF M_WaitRestReady() THEN
+			M_BeginScenario();
+			nClearedBefore := GVL_Traffic.stStats.aVeh[nH_EBL].nCleared;
+			M_Press(nPhase := nH_EBT);
+			M_Go(nNew := 1);
+		END_IF
+	1:
+		IF stStatus.eStage = E_Stage.Ew AND fbObserver.aCurrent[nH_EBL] = E_ObservedIndication.Fya THEN
+			fTPress := fSimTime;
+			M_Press(nPhase := nH_EBL);
+			M_Go(nNew := 2);
+		ELSIF M_TimedOut(fLimit := M_Limit()) THEN
+			M_St10 := M_Abandon(nScenario := 10, sReason := 'timeout: Phi7 FYA in the EW stage');
+		END_IF
+	2:
+		IF nWaitCycles >= GVL_Param.nSELFTEST_SETTLE_CYCLES THEN
+			M_Check(bCondition := stStatus.aVehCall[nH_EBL], sText := 'Phi7 call not latched during its FYA');
+			M_Go(nNew := 3);
+		END_IF
+	3:
+		IF M_ServiceDone() THEN
+			M_Go(nNew := 4);
+		ELSIF M_TimedOut(fLimit := M_Limit()) THEN
+			M_St10 := M_Abandon(nScenario := 10, sReason := 'timeout: service');
+		END_IF
+	4:
+		// NS rest with its minimum green over and nothing pending: a surviving call would have left rest by now
+		IF fWaitReal >= GVL_Param.fSELFTEST_SETTLE THEN
+			M_Go(nNew := 5);
+		END_IF
+	5:
+		IF M_WaitRestReady() THEN
+			M_Go(nNew := 6);
+		END_IF
+	6:
+		IF fSimTime - fWaitStart >= GVL_Param.fSELFTEST_HOLD THEN
+			nY7 := M_Ev(nSignal := nH_EBL, eInd := E_ObservedIndication.Yellow, nAfter := 0);
+			nY8 := M_Ev(nSignal := nH_WBT, eInd := E_ObservedIndication.Yellow, nAfter := 0);
+			nG7 := M_Ev(nSignal := nH_EBL, eInd := E_ObservedIndication.Green, nAfter := 0);
+			M_ExpectSame(sName := 'Phi7 FYA ends with Phi8', nA := nY8, nB := nY7);
+			M_Check(bCondition := nG7 = 0, sText := 'Phi7 got an arrow after the cleared call');
+			M_Check(bCondition := NOT stStatus.aVehCall[nH_EBL] AND stStatus.eStage = E_Stage.NsRest,
+				sText := 'Phi7 call survived');
+			M_Check(bCondition := GVL_Traffic.stStats.aVeh[nH_EBL].nCleared = nClearedBefore + 1,
+				sText := 'clearing not counted in the statistics');
+			M_Check(bCondition := M_LogHasCleared(), sText := 'clearing not in the event log');
+			fKeyExp := 0.0;
+			IF nG7 > 0 THEN
+				fKeyMeas := 1.0;
+			ELSE
+				fKeyMeas := 0.0;
+			END_IF
+			M_St10 := M_Conclude(nScenario := 10);
+		END_IF
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_St11" Id="{b1bb88c0-1947-41e8-b8ab-d6bcc299a849}">
+      <Declaration><![CDATA[// ST11: NB left and EB through at rest. The NB left call survives the E-W service and gets its arrow in step 3.
+METHOD PRIVATE M_St11 : BOOL
+VAR
+	nA : INT;
+	nB : INT;
+	nG4 : INT;
+	nY4 : INT;
+	nR4 : INT;
+	nG5 : INT;
+	nG2 : INT;
+	nY5 : INT;
+	nR5 : INT;
+	nG6 : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE nStep OF
+	0:
+		IF M_WaitRestReady() THEN
+			M_BeginScenario();
+			bSurvived := FALSE;
+			bSampled := FALSE;
+			M_Press(nPhase := nH_NBL);
+			M_Press(nPhase := nH_EBT);
+			M_Go(nNew := 1);
+		END_IF
+	1:
+		IF fbObserver.aCurrent[nH_EBT] = E_ObservedIndication.Yellow AND NOT bSampled THEN
+			bSurvived := stStatus.aVehCall[nH_NBL];
+			bSampled := TRUE;
+		END_IF
+		IF M_ServiceDone() THEN
+			M_Go(nNew := 2);
+		ELSIF M_TimedOut(fLimit := M_Limit()) THEN
+			M_St11 := M_Abandon(nScenario := 11, sReason := 'timeout: service');
+		END_IF
+	2:
+		IF fWaitReal >= GVL_Param.fSELFTEST_SETTLE THEN
+			nA := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Yellow, nAfter := 0);
+			nB := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Red, nAfter := nA);
+			nG4 := M_Ev(nSignal := nH_EBT, eInd := E_ObservedIndication.Green, nAfter := nB);
+			nY4 := M_Ev(nSignal := nH_EBT, eInd := E_ObservedIndication.Yellow, nAfter := nG4);
+			nR4 := M_Ev(nSignal := nH_EBT, eInd := E_ObservedIndication.Red, nAfter := nY4);
+			nG5 := M_Ev(nSignal := nH_NBL, eInd := E_ObservedIndication.Green, nAfter := nR4);
+			nG2 := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Green, nAfter := nB);
+			nY5 := M_Ev(nSignal := nH_NBL, eInd := E_ObservedIndication.Yellow, nAfter := nG5);
+			nR5 := M_Ev(nSignal := nH_NBL, eInd := E_ObservedIndication.Red, nAfter := nY5);
+			nG6 := M_Ev(nSignal := nH_SBT, eInd := E_ObservedIndication.Green, nAfter := nR5);
+			M_Check(bCondition := bSampled AND bSurvived, sText := 'Phi5 call did not survive the EW service');
+			M_ExpectDur(sName := 'EW green', nFrom := nG4, nTo := nY4, fExpected := stTimingExp.fSideGreen);
+			M_ExpectDur(sName := 'EW yellow', nFrom := nY4, nTo := nR4, fExpected := stTimingExp.fYellow);
+			M_ExpectDur(sName := 'red clearance (T7)', nFrom := nR4, nTo := nG5, fExpected := stTimingExp.fRedClear);
+			M_ExpectSame(sName := 'Phi2 with Phi5 arrow', nA := nG5, nB := nG2);
+			M_ExpectDur(sName := 'Phi5 arrow', nFrom := nG5, nTo := nY5, fExpected := stTimingExp.fLeftGreen);
+			fKeyExp := stTimingExp.fLeftGreen;
+			fKeyMeas := fLastMeas;
+			M_ExpectDur(sName := 'arrow yellow', nFrom := nY5, nTo := nR5, fExpected := stTimingExp.fYellow);
+			M_ExpectDur(sName := 'red clearance back', nFrom := nR5, nTo := nG6, fExpected := stTimingExp.fRedClear);
+			M_St11 := M_Conclude(nScenario := 11);
+		END_IF
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_St12" Id="{570f019e-6b4d-4d54-9982-be097834828b}">
+      <Declaration><![CDATA[// ST12: flash switched on during P2 WALK, calls placed during flash, flash switched off. WALK and flashing DON'T WALK
+// complete, then yellow, red clearance and the flash pattern; all-red; NS rest; held calls served in order.
+METHOD PRIVATE M_St12 : BOOL
+VAR
+	nW0 : INT;
+	nW1 : INT;
+	nW2 : INT;
+	nY2 : INT;
+	nR2 : INT;
+	nF2 : INT;
+	nA2 : INT;
+	nG2 : INT;
+	nY2b : INT;
+	nG4 : INT;
+	nG5 : INT;
+	nWp4 : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE nStep OF
+	0:
+		IF M_WaitRestReady() THEN
+			M_BeginScenario();
+			bFlashSeen := FALSE;
+			M_PressPed(nPed := GVL_Param.nP2);
+			M_Go(nNew := 1);
+		END_IF
+	1:
+		// Flash on while P2 is walking
+		IF fbObserver.aCurrent[GVL_Param.nOBS_P2] = E_ObservedIndication.Walk THEN
+			bFlashRequest := TRUE;
+			M_Go(nNew := 2);
+		ELSIF M_TimedOut(fLimit := M_Limit()) THEN
+			M_St12 := M_Abandon(nScenario := 12, sReason := 'timeout: P2 WALK');
+		END_IF
+	2:
+		// The pattern appears after WALK, flashing DON'T WALK, yellow and red clearance; then the calls go in
+		IF M_FlashPatternSeen() THEN
+			bFlashSeen := TRUE;
+			M_Press(nPhase := nH_EBT);
+			M_Press(nPhase := nH_NBL);
+			M_PressPed(nPed := GVL_Param.nP4);
+			M_Go(nNew := 3);
+		ELSIF M_TimedOut(fLimit := M_Limit()) THEN
+			M_St12 := M_Abandon(nScenario := 12, sReason := 'timeout: flash pattern');
+		END_IF
+	3:
+		IF nWaitCycles >= GVL_Param.nSELFTEST_SETTLE_CYCLES THEN
+			M_Check(bCondition := stStatus.aVehCall[nH_EBT] AND stStatus.aVehCall[nH_NBL] AND stStatus.aPedCall[GVL_Param.nP4],
+				sText := 'calls not latched during flash');
+			bFlashRequest := FALSE;
+			bLeftRest := FALSE;
+			M_Go(nNew := 4);
+		END_IF
+	4:
+		IF M_ServiceDone() THEN
+			M_Go(nNew := 5);
+		ELSIF M_TimedOut(fLimit := M_Limit()) THEN
+			M_St12 := M_Abandon(nScenario := 12, sReason := 'timeout: held calls');
+		END_IF
+	5:
+		IF fWaitReal >= GVL_Param.fSELFTEST_SETTLE THEN
+			nW0 := M_Ev(nSignal := GVL_Param.nOBS_P2, eInd := E_ObservedIndication.Walk, nAfter := 0);
+			nW1 := M_Ev(nSignal := GVL_Param.nOBS_P2, eInd := E_ObservedIndication.FlashDontWalk, nAfter := nW0);
+			nW2 := M_Ev(nSignal := GVL_Param.nOBS_P2, eInd := E_ObservedIndication.DontWalk, nAfter := nW1);
+			nY2 := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Yellow, nAfter := 0);
+			nR2 := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Red, nAfter := nY2);
+			nF2 := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.FlashYellow, nAfter := nR2);
+			nA2 := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Red, nAfter := nF2);
+			nG2 := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Green, nAfter := nA2);
+			nY2b := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Yellow, nAfter := nG2);
+			nG4 := M_Ev(nSignal := nH_EBT, eInd := E_ObservedIndication.Green, nAfter := nG2);
+			nG5 := M_Ev(nSignal := nH_NBL, eInd := E_ObservedIndication.Green, nAfter := nG2);
+			nWp4 := M_Ev(nSignal := GVL_Param.nOBS_P4, eInd := E_ObservedIndication.Walk, nAfter := nG2);
+			M_ExpectDur(sName := 'WALK', nFrom := nW0, nTo := nW1, fExpected := stTimingExp.fWalk);
+			M_ExpectDur(sName := 'flashing DONT WALK', nFrom := nW1, nTo := nW2, fExpected := stTimingExp.fFlashDontWalk);
+			M_ExpectNotBefore(sName := 'yellow after FDW', nA := nW2, nB := nY2);
+			M_ExpectDur(sName := 'entry yellow', nFrom := nY2, nTo := nR2, fExpected := stTimingExp.fYellow);
+			M_ExpectDur(sName := 'entry red clearance', nFrom := nR2, nTo := nF2, fExpected := stTimingExp.fRedClear);
+			M_Check(bCondition := bFlashSeen, sText := 'flash pattern not seen');
+			M_ExpectDur(sName := 'all-red', nFrom := nA2, nTo := nG2, fExpected := GVL_Param.fRECOVERY_ALL_RED);
+			fKeyExp := GVL_Param.fRECOVERY_ALL_RED;
+			fKeyMeas := fLastMeas;
+			M_ExpectDur(sName := 'min green before held calls', nFrom := nG2, nTo := nY2b, fExpected := stTimingExp.fMainMinGreen);
+			M_Check(bCondition := nG4 > 0 AND nWp4 > 0 AND nG5 > nG4, sText := 'held calls not served in order');
+			M_St12 := M_Conclude(nScenario := 12);
+		END_IF
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_St13" Id="{416fdb31-4f12-4aa6-9ef5-8b71496a9221}">
+      <Declaration><![CDATA[// ST13: inject conflicting green.
+METHOD PRIVATE M_St13 : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_St13 := M_RunInjection(nScenario := 13, nKind := 1);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_St14" Id="{81865981-4c7b-43b0-a77c-c42a7070aea6}">
+      <Declaration><![CDATA[// ST14: inject double indication.
+METHOD PRIVATE M_St14 : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_St14 := M_RunInjection(nScenario := 14, nKind := 2);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_St15" Id="{0bef5ff4-054e-4b7a-8daf-1dbdc854692d}">
+      <Declaration><![CDATA[// ST15: inject short yellow.
+METHOD PRIVATE M_St15 : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_St15 := M_RunInjection(nScenario := 15, nKind := 3);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_St16" Id="{0dee5302-c340-4a16-adbc-a554b0e400da}">
+      <Declaration><![CDATA[// ST16: freeze the sequencer, and prove the stall check.
+METHOD PRIVATE M_St16 : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_St16 := M_RunInjection(nScenario := 16, nKind := 4);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_St17" Id="{ff9b1eb1-8e63-42b1-ba96-afda7b230729}">
+      <Declaration><![CDATA[// ST17: the yellow time is edited during a yellow. That yellow keeps its time, the next one uses the new time, and
+// the edit is put back afterwards.
+METHOD PRIVATE M_St17 : BOOL
+VAR
+	nY2 : INT;
+	nR2 : INT;
+	nY4 : INT;
+	nR4 : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE nStep OF
+	0:
+		IF M_WaitRestReady() THEN
+			M_BeginScenario();
+			fOldYellow := stTiming.fYellow;
+			IF fOldYellow + GVL_Param.fSELFTEST_YELLOW_STEP <= GVL_Param.stTIMING_MAX.fYellow THEN
+				fNewYellow := fOldYellow + GVL_Param.fSELFTEST_YELLOW_STEP;
+			ELSE
+				fNewYellow := fOldYellow - GVL_Param.fSELFTEST_YELLOW_STEP;
+			END_IF
+			M_Press(nPhase := nH_EBT);
+			M_Go(nNew := 1);
+		END_IF
+	1:
+		// Edit while the first yellow is running
+		IF fbObserver.aCurrent[nH_NBT] = E_ObservedIndication.Yellow
+			AND fSimTime - fbObserver.aStart[nH_NBT] >= GVL_Param.fSELFTEST_YELLOW_DELAY THEN
+			GVL_Traffic.stTimingEdit.fYellow := fNewYellow;
+			bEditChanged := TRUE;
+			M_Go(nNew := 2);
+		ELSIF M_TimedOut(fLimit := M_Limit()) THEN
+			M_St17 := M_Abandon(nScenario := 17, sReason := 'timeout: first yellow');
+		END_IF
+	2:
+		IF stTiming.fYellow = fNewYellow THEN
+			M_Go(nNew := 3);
+		ELSIF M_TimedOut(fLimit := M_Limit()) THEN
+			M_St17 := M_Abandon(nScenario := 17, sReason := 'yellow edit not accepted');
+		END_IF
+	3:
+		IF M_ServiceDone() THEN
+			M_Go(nNew := 4);
+		ELSIF M_TimedOut(fLimit := M_Limit()) THEN
+			M_St17 := M_Abandon(nScenario := 17, sReason := 'timeout: service');
+		END_IF
+	4:
+		IF fWaitReal >= GVL_Param.fSELFTEST_SETTLE THEN
+			nY2 := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Yellow, nAfter := 0);
+			nR2 := M_Ev(nSignal := nH_NBT, eInd := E_ObservedIndication.Red, nAfter := nY2);
+			nY4 := M_Ev(nSignal := nH_EBT, eInd := E_ObservedIndication.Yellow, nAfter := nR2);
+			nR4 := M_Ev(nSignal := nH_EBT, eInd := E_ObservedIndication.Red, nAfter := nY4);
+			M_ExpectDur(sName := 'current yellow', nFrom := nY2, nTo := nR2, fExpected := fOldYellow);
+			M_ExpectDur(sName := 'next yellow', nFrom := nY4, nTo := nR4, fExpected := fNewYellow);
+			fKeyExp := fNewYellow;
+			fKeyMeas := fLastMeas;
+			M_RestoreEdit();
+			M_Go(nNew := 5);
+		END_IF
+	5:
+		IF stTiming.fYellow = fOldYellow THEN
+			M_St17 := M_Conclude(nScenario := 17);
+		ELSIF M_TimedOut(fLimit := M_Limit()) THEN
+			M_St17 := M_Abandon(nScenario := 17, sReason := 'yellow not restored');
+		END_IF
+END_CASE
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_StallProof" Id="{f0d6442f-1d23-4a37-a592-97ac622210b2}">
+      <Declaration><![CDATA[// ST16: feeds a local FB_CheckWatchdog synthetic displays, many steps inside one cycle. A non-rest display that never
+// changes must fail at fSTALL_TIMEOUT within one synthetic step; the rest display must never fail.
+METHOD PRIVATE M_StallProof
+VAR
+	nSteps : INT;
+	bFailed : BOOL;
+	bRestFailed : BOOL;
+	i : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// Frozen display: all heads red except Phi4 green, all crosswalks DON'T WALK
+fbStall.Reset();
+stSynth := stEmptyInputs;
+FOR i := 1 TO GVL_Param.nPHASES DO
+	stSynth.stImage.aHead[i].bRed := TRUE;
+END_FOR
+stSynth.stImage.aHead[nH_EBT].bRed := FALSE;
+stSynth.stImage.aHead[nH_EBT].bGreen := TRUE;
+FOR i := 1 TO GVL_Param.nPEDS DO
+	stSynth.stImage.aPed[i].bDontWalk := TRUE;
+END_FOR
+stSynth.fSimDt := GVL_Param.fSELFTEST_STALL_STEP;
+stSynth.fRealDt := fRealDt;
+nSteps := 0;
+bFailed := FALSE;
+WHILE NOT bFailed AND nSteps < GVL_Param.nSELFTEST_STALL_STEPS DO
+	stSynth.nHeartbeat := stSynth.nHeartbeat + 1;
+	nSteps := nSteps + 1;
+	IF NOT fbStall.Check(stIn := stSynth) THEN
+		bFailed := TRUE;
+	END_IF
+END_WHILE
+// The first step only records the display, so the stall had lasted nSteps - 1 steps when the check failed
+fStallMeasured := INT_TO_LREAL(nSteps - 1) * GVL_Param.fSELFTEST_STALL_STEP;
+bStallOk := bFailed AND ABS(fStallMeasured - GVL_Param.fSTALL_TIMEOUT) <= GVL_Param.fSELFTEST_STALL_STEP + GVL_Param.fTIME_EPS;
+// Rest display (N-S throughs green, N-S lefts FYA): never a stall, however long it holds
+fbStall.Reset();
+stSynth := stEmptyInputs;
+FOR i := 1 TO GVL_Param.nPHASES DO
+	stSynth.stImage.aHead[i].bRed := TRUE;
+END_FOR
+stSynth.stImage.aHead[nH_NBT].bRed := FALSE;
+stSynth.stImage.aHead[nH_NBT].bGreen := TRUE;
+stSynth.stImage.aHead[nH_SBT].bRed := FALSE;
+stSynth.stImage.aHead[nH_SBT].bGreen := TRUE;
+stSynth.stImage.aHead[nH_SBL].bRed := FALSE;
+stSynth.stImage.aHead[nH_SBL].bFlashYellowArrow := TRUE;
+stSynth.stImage.aHead[nH_NBL].bRed := FALSE;
+stSynth.stImage.aHead[nH_NBL].bFlashYellowArrow := TRUE;
+FOR i := 1 TO GVL_Param.nPEDS DO
+	stSynth.stImage.aPed[i].bDontWalk := TRUE;
+END_FOR
+stSynth.fSimDt := GVL_Param.fSELFTEST_STALL_STEP;
+stSynth.fRealDt := fRealDt;
+stSynth.nHeartbeat := 0;
+bRestFailed := FALSE;
+FOR i := 1 TO GVL_Param.nSELFTEST_STALL_STEPS DO
+	stSynth.nHeartbeat := stSynth.nHeartbeat + 1;
+	IF NOT fbStall.Check(stIn := stSynth) THEN
+		bRestFailed := TRUE;
+	END_IF
+END_FOR
+bStallOk := bStallOk AND NOT bRestFailed;
+fbStall.Reset();
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Start" Id="{02754066-54e8-4c77-bbeb-64f67955c619}">
+      <Declaration><![CDATA[// Starts a run; only in Normal mode and with the monitor not tripped.
+METHOD PRIVATE M_Start
+VAR
+	i : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF stStatus.eMode <> E_ControllerMode.Normal OR stMonitor.bTripped THEN
+	RETURN;
+END_IF
+stSummary := stEmptySummary;
+FOR i := 1 TO GVL_Param.nSELFTEST_SCENARIOS DO
+	stSummary.aResults[i].sName := GVL_Param.aSELFTEST_NAME[i];
+END_FOR
+stSummary.bRunning := TRUE;
+stSummary.nCurrent := 1;
+bRunning := TRUE;
+sResult := 'Running';
+bFlashRequest := FALSE;
+stInject := stNoInject;
+M_ClearPending();
+bRunFailed := FALSE;
+bEditChanged := FALSE;
+nEvCount := 0;
+M_BeginScenario();
+M_Go(nNew := 0);
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_TimedOut" Id="{143145ce-a27f-4de8-9493-dd382e796663}">
+      <Declaration><![CDATA[// TRUE when the step has waited longer than fLimit simulated seconds.
+METHOD PRIVATE M_TimedOut : BOOL
+VAR_INPUT
+	fLimit : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_TimedOut := fSimTime - fWaitStart > fLimit;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_WaitRestReady" Id="{5223acaa-95b6-4058-a7bd-495707f6a3f4}">
+      <Declaration><![CDATA[// TRUE when the controller rests with nothing pending (SPEC 12.2): NsRest, Normal, no latched calls, main minimum
+// green over, no walk in progress, and the observer has the rest display. Recovers a latched monitor fault by
+// resetting it. Stops the run when rest isn't reached within the limit.
+METHOD PRIVATE M_WaitRestReady : BOOL
+VAR
+	i : INT;
+	bReady : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bReady := stStatus.eMode = E_ControllerMode.Normal
+	AND stStatus.eStage = E_Stage.NsRest
+	AND NOT stMonitor.bTripped
+	AND stStatus.aRemaining[nH_NBT] <= GVL_Param.fTIME_EPS
+	AND M_RestDisplayOk();
+FOR i := 1 TO GVL_Param.nPHASES DO
+	IF stStatus.aVehCall[i] THEN
+		bReady := FALSE;
+	END_IF
+END_FOR
+FOR i := 1 TO GVL_Param.nPEDS DO
+	IF stStatus.aPedCall[i] OR stStatus.aPedRemaining[i] > GVL_Param.fTIME_EPS THEN
+		bReady := FALSE;
+	END_IF
+END_FOR
+IF stMonitor.bTripped AND (nWaitCycles MOD GVL_Param.nSELFTEST_RESET_PERIOD) = 0 THEN
+	bResetRequest := TRUE;
+END_IF
+M_WaitRestReady := bReady;
+IF NOT bReady AND M_TimedOut(fLimit := M_Limit()) THEN
+	M_Fail(sText := 'NS rest not reached');
+	bRunFailed := TRUE;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_WatchCountdown" Id="{454d1758-7ab3-49ec-aea2-272101396162}">
+      <Declaration><![CDATA[// ST7: checks the P2 countdown cycle by cycle: blank during WALK, then counting down in whole seconds, rounded up.
+METHOD PRIVATE M_WatchCountdown
+VAR
+	nCd : INT;
+	fCd : LREAL;
+	fRemaining : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nCd := stImage.aPed[GVL_Param.nP2].nCountdown;
+IF fbObserver.aCurrent[GVL_Param.nOBS_P2] = E_ObservedIndication.FlashDontWalk THEN
+	fCd := INT_TO_LREAL(nCd);
+	fRemaining := stTimingExp.fFlashDontWalk - (fSimTime - fbObserver.aStart[GVL_Param.nOBS_P2]);
+	IF nCdFirst = 0 THEN
+		nCdFirst := nCd;
+	END_IF
+	IF nCd > 0 THEN
+		nCdLast := nCd;
+	END_IF
+	IF nCdPrev > 0 AND nCd > nCdPrev THEN
+		bCdOk := FALSE;
+	END_IF
+	IF fCd < fRemaining - fSimDt - GVL_Param.fTIME_EPS OR fCd > fRemaining + fCOUNTDOWN_UNIT + fSimDt + GVL_Param.fTIME_EPS THEN
+		bCdOk := FALSE;
+	END_IF
+	nCdPrev := nCd;
+ELSIF fbObserver.aCurrent[GVL_Param.nOBS_P2] = E_ObservedIndication.Walk THEN
+	IF nCd <> 0 THEN
+		bCdOk := FALSE;
+	END_IF
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Poll" Id="{0e5f70d7-d040-46cd-b420-91257f14d43b}">
+      <Declaration><![CDATA[// Hands out the calls the self-test asked for in the last cycle.
+METHOD Poll
+VAR_IN_OUT
+	aVehRequest : ARRAY[1..GVL_Param.nPHASES] OF BOOL;
+	aPedRequest : ARRAY[1..GVL_Param.nPEDS] OF BOOL;
+END_VAR
+VAR
+	i : INT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR i := 1 TO GVL_Param.nPHASES DO
+	IF aPendVeh[i] THEN
+		aPendVeh[i] := FALSE;
+		IF bEnabled THEN
+			aVehRequest[i] := TRUE;
+		END_IF
+	END_IF
+END_FOR
+FOR i := 1 TO GVL_Param.nPEDS DO
+	IF aPendPed[i] THEN
+		aPendPed[i] := FALSE;
+		IF bEnabled THEN
+			aPedRequest[i] := TRUE;
+		END_IF
+	END_IF
+END_FOR
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,22 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_Diagnostics" Id="{7cddbece-6dcd-4863-b28c-8e7ece357d91}">
+    <Declaration><![CDATA[TYPE ST_Diagnostics :
+STRUCT
+	nGLimitViolations  : UDINT;      // MOT-4, expected 0
+	bGLimitClamped     : BOOL;       // MOT-3, latched until ResetDiagnostics
+	nParamClampCount   : UDINT;
+	sLastParamClamp    : STRING(GVL_Const.REASON_LEN);
+	nRejectedCommands  : UDINT;
+	sLastRejectReason  : STRING(GVL_Const.REASON_LEN);
+	nWrongPinCount     : UDINT;
+	nAuthTimeouts      : UDINT;
+	fActiveAccelLimit  : LREAL;      // m/s², MIN(fAccel, fGLimit * g)
+	nAssignmentChanges : UDINT;      // DSP-4 reassignments
+	nCommandCount      : UDINT;      // processed commands
+	bHallAuthorised    : BOOL;       // penthouse hall panel holds a valid authorisation
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

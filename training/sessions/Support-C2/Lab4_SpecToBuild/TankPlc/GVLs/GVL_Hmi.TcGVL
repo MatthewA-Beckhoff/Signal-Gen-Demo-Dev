@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_Hmi" Id="{1df49180-db93-467e-ad64-78246943978a}">
+    <Declaration><![CDATA[// HMI exchange: the web bridge reads and writes only these symbols
+{attribute 'qualified_only'}
+VAR_GLOBAL
+	astCmd		: ARRAY[1..GVL_Param.nTankCount] OF ST_TankCmd;		// written by the UI
+	astCfg		: ARRAY[1..GVL_Param.nTankCount] OF ST_TankConfig;	// read/write, initialised from GVL_Param
+	astStatus	: ARRAY[1..GVL_Param.nTankCount] OF ST_TankStatus;	// read by the UI
+	bStopAll	: BOOL;		// one-shot, cleared by the PLC
+	bResetAll	: BOOL;		// one-shot, cleared by the PLC
+END_VAR]]></Declaration>
+  </GVL>
+</TcPlcObject>

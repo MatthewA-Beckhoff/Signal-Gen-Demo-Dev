@@ -1,0 +1,82 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SimButton" Id="{12da585e-28c7-47fe-a486-2ff10f073867}" SpecialFunc="None">
+    <Declaration><![CDATA[// Simulated push button with lamp. Call once per cycle with its input; a Tap is released after fTAP_TIME of sim time.
+FUNCTION_BLOCK FB_SimButton IMPLEMENTS I_Button
+VAR_INPUT
+	fDt       : LREAL;		// s sim time of this cycle
+END_VAR
+VAR_IN_OUT
+	stInput   : ST_ButtonInput;
+END_VAR
+VAR
+	bDown     : BOOL;
+	bDownPrev : BOOL;
+	bPressed  : BOOL;
+	bLamp     : BOOL;
+	fTapTime  : LREAL;		// s the current Tap has been down
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[bDown := stInput.bTap OR stInput.bHold;
+bPressed := bDown AND NOT bDownPrev;
+bDownPrev := bDown;
+
+IF stInput.bTap THEN
+	fTapTime := fTapTime + fDt;
+	IF fTapTime >= GVL_Param.fTAP_TIME - GVL_Param.fTIME_EPS THEN
+		stInput.bTap := FALSE;
+		fTapTime := 0;
+	END_IF
+ELSE
+	fTapTime := 0;
+END_IF
+]]></ST>
+    </Implementation>
+    <Property Name="Held" Id="{4cf22dc7-bcf6-4882-b8c6-4ba76a6418b1}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Held : BOOL]]></Declaration>
+      <Get Name="Get" Id="{f0788e93-9014-4ec0-8272-d36e7b04588d}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Held := bDown;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="Lamp" Id="{20b2e31d-e8d3-4373-99bb-5a23043c8e88}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Lamp : BOOL]]></Declaration>
+      <Get Name="Get" Id="{4b3102aa-ddd3-4178-bee9-0643ffcf19bc}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Lamp := bLamp;
+]]></ST>
+        </Implementation>
+      </Get>
+      <Set Name="Set" Id="{42b1d98a-9315-4d2f-b631-8366937532df}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[bLamp := Lamp;
+]]></ST>
+        </Implementation>
+      </Set>
+    </Property>
+    <Property Name="Pressed" Id="{cedb8465-b292-4e3b-90de-781709a9a53c}">
+      <Declaration><![CDATA[PROPERTY PUBLIC Pressed : BOOL]]></Declaration>
+      <Get Name="Get" Id="{c9e8df4b-3099-4bda-8f90-6ee28055b61a}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[Pressed := bPressed;
+]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+  </POU>
+</TcPlcObject>

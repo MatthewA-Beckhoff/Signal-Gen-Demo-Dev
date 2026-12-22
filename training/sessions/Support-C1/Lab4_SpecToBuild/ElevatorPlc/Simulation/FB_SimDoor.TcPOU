@@ -1,0 +1,118 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SimDoor" Id="{52c464fa-771a-4088-8fe2-4c1d23c150d3}" SpecialFunc="None">
+    <Declaration><![CDATA[// Simulated car door: travel time, and an object that can hold it 30 % open. Call once per cycle.
+FUNCTION_BLOCK FB_SimDoor IMPLEMENTS I_Door
+VAR_INPUT
+	fCycle       : LREAL;        // s
+	fOpenTime    : LREAL := 2.5; // s for the full travel at normal speed
+	fCloseTime   : LREAL := 3.0; // s for the full travel at normal speed
+	bObstruction : BOOL;         // an object is in the doorway
+END_VAR
+VAR_OUTPUT
+	fOpening     : LREAL;        // 0 = closed, 1 = fully open
+END_VAR
+VAR
+	nMotion      : INT;          // 1 opening, 0 halted, -1 closing
+	fFactor      : LREAL := 1.0;
+	bStalled     : BOOL;
+END_VAR
+VAR CONSTANT
+	fRounding    : LREAL := 1E-9;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[bStalled := FALSE;
+IF nMotion > 0 THEN
+	fOpening := fOpening + fCycle * fFactor / fOpenTime;
+	IF fOpening > 1 - fRounding THEN
+		fOpening := 1;
+	END_IF
+ELSIF nMotion < 0 THEN
+	// The object only matters while the doors are still open wider than it is.
+	bStalled := bObstruction AND fOpening >= GVL_Const.fObstructionWidth - fRounding
+		AND fOpening - fCycle * fFactor / fCloseTime <= GVL_Const.fObstructionWidth;
+	IF bStalled THEN
+		fOpening := GVL_Const.fObstructionWidth;
+	ELSE
+		fOpening := fOpening - fCycle * fFactor / fCloseTime;
+		IF fOpening < fRounding THEN
+			fOpening := 0;
+		END_IF
+	END_IF
+END_IF]]></ST>
+    </Implementation>
+    <Property Name="IsFullyClosed" Id="{1b425945-87f7-48dd-a164-22bb719094bc}">
+      <Declaration><![CDATA[PROPERTY PUBLIC IsFullyClosed : BOOL]]></Declaration>
+      <Get Name="Get" Id="{a41859e7-38bd-43e1-bda1-a4ef61e0b4d4}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[IsFullyClosed := fOpening <= 0;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="IsFullyOpen" Id="{c40ec7a0-98fc-4dd3-a27d-a0ca04f4e1bb}">
+      <Declaration><![CDATA[PROPERTY PUBLIC IsFullyOpen : BOOL]]></Declaration>
+      <Get Name="Get" Id="{75cb376b-dfa8-4fa6-a0c1-e6c169b30ebe}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[IsFullyOpen := fOpening >= 1;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="IsObstructed" Id="{bae5155a-b63b-484f-95dd-aa5873d03265}">
+      <Declaration><![CDATA[PROPERTY PUBLIC IsObstructed : BOOL]]></Declaration>
+      <Get Name="Get" Id="{b32da9f7-16be-4fb4-8071-aa5e9cb4f998}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[IsObstructed := bObstruction AND fOpening >= GVL_Const.fObstructionWidth - fRounding;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Property Name="IsStalled" Id="{aad5d191-e1d6-421d-ad68-80c5cfc07290}">
+      <Declaration><![CDATA[PROPERTY PUBLIC IsStalled : BOOL]]></Declaration>
+      <Get Name="Get" Id="{f197199a-0c2e-47d0-ac17-4af85709c290}">
+        <Declaration><![CDATA[PUBLIC
+VAR
+END_VAR]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[IsStalled := bStalled;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="M_Close" Id="{34a55b8d-c35c-484d-aa06-1450fefeb962}">
+      <Declaration><![CDATA[// Drives the doors closed. An object in the way stops them.
+METHOD M_Close
+VAR_INPUT
+	fSpeedFactor : LREAL; // share of normal speed
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nMotion := -1;
+fFactor := fSpeedFactor;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Halt" Id="{e5461bbe-2604-425b-be8d-b585d9b9958f}">
+      <Declaration><![CDATA[// Stops the doors where they are.
+METHOD M_Halt]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nMotion := 0;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Open" Id="{03e0a2f8-f6d1-461e-8d3f-d8b5386c592c}">
+      <Declaration><![CDATA[// Drives the doors open and keeps them open.
+METHOD M_Open
+VAR_INPUT
+	fSpeedFactor : LREAL; // share of normal speed
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[nMotion := 1;
+fFactor := fSpeedFactor;]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

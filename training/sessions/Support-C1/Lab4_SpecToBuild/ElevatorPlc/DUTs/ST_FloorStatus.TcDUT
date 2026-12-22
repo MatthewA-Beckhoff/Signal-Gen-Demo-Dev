@@ -1,0 +1,12 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_FloorStatus" Id="{05fe78d6-8956-447c-9dbd-821cd1e2dd84}">
+    <Declaration><![CDATA[TYPE ST_FloorStatus :
+STRUCT
+	stUp     : ST_HallCall;
+	stDown   : ST_HallCall;
+	nWaiting : INT;         // simulated passengers waiting here
+END_STRUCT
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

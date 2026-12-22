@@ -1,0 +1,370 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="MAIN" Id="{c0eeebe5-378f-47cd-b454-214f17db2fe2}" SpecialFunc="None">
+    <Declaration><![CDATA[// Creates all objects and wires them together. The only place that knows every part.
+PROGRAM MAIN
+VAR
+	bConfigured   : BOOL;
+	bConfigError  : BOOL;
+
+	// Services
+	fbLog         : FB_EventLog;
+	fbSettings    : FB_ParameterStore;
+	fbSafety      : FB_SafetyMonitor;
+
+	// Simulated hardware. Replace these by I/O classes with the same interfaces to run real cars.
+	fbDrives      : ARRAY[1..GVL_Const.nCars] OF FB_SimDrive;
+	fbDoors       : ARRAY[1..GVL_Const.nCars] OF FB_SimDoor;
+	fbLoads       : ARRAY[1..GVL_Const.nCars] OF FB_SimLoadSensor;
+
+	// Control
+	fbCars        : ARRAY[1..GVL_Const.nCars] OF FB_CarController;
+	fbBuilding    : FB_BuildingController;
+	fbDispatcher  : FB_ShortestEtaDispatcher;
+	fbParking     : FB_WeightedParkingPlanner;
+	fbPenthouse   : FB_PenthouseRule;
+	fbPoolHours   : FB_FloorHoursRule;
+
+	// Simulation and measurement
+	fbClock       : FB_BuildingClock;
+	fbTheme       : FB_FloorTheme;
+	fbTraffic     : FB_TrafficGenerator;
+	fbStatistics  : FB_Statistics;
+	abCredential  : ARRAY[1..GVL_Const.nCars] OF BOOL; // for one cycle: credential shown
+
+	fbBench       : FB_TestBench;
+
+	// Real time since the last cycle. In a virtual machine the task can miss ticks, so the set cycle time isn't enough.
+	fbCounter     : GETCPUCOUNTER;
+	nCounter      : ULINT;  // 100 ns
+	nLastCounter  : ULINT;  // 100 ns
+	fCycle        : LREAL;  // s
+
+	// Task diagnostics
+	nTask         : DINT;
+	fExecTime     : LREAL;  // ms, last cycle
+	fExecTimeMax  : LREAL;  // ms, since the last reset
+	fCycleMax     : LREAL;  // s, since the last reset
+	nOverruns     : UDINT;
+	bResetTiming  : BOOL;
+	i             : INT;
+END_VAR
+VAR CONSTANT
+	fTicksToSeconds : LREAL := 1E-7;
+	fTicksToMs      : LREAL := 1E-4;
+	fMaxTrafficRate : LREAL := 60;  // passengers per minute
+	fMaxBenchSpeed  : LREAL := 10;  // m/s, test bench
+	fCycleLimit     : LREAL := 0.1; // s, longest step the simulation takes, for example after a breakpoint
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[nTask := GETCURTASKINDEXEX();
+fbCounter(cpuCntLoDW => , cpuCntHiDW => );
+nCounter := SHL(DWORD_TO_ULINT(fbCounter.cpuCntHiDW), 32) OR DWORD_TO_ULINT(fbCounter.cpuCntLoDW);
+IF nLastCounter = 0 OR nCounter < nLastCounter THEN
+	fCycle := UDINT_TO_LREAL(TwinCAT_SystemInfoVarList._TaskInfo[nTask].CycleTime) * fTicksToSeconds;
+ELSE
+	fCycle := MIN(ULINT_TO_LREAL(nCounter - nLastCounter) * fTicksToSeconds, fCycleLimit);
+END_IF
+nLastCounter := nCounter;
+
+IF NOT bConfigured THEN
+	M_Configure();
+	bConfigured := TRUE;
+END_IF
+
+fbLog(fCycle := fCycle);
+IF NOT bConfigError THEN
+	IF GVL_Test.bEnable THEN
+		M_TestHooks();
+	END_IF
+	M_Services();
+	IF fbBuilding.bReady THEN
+		M_ReadCommands();
+	END_IF
+	fbBuilding(
+		fCycle := fCycle,
+		bFireAlarm := GVL_Hmi.stOperator.bFireAlarm,
+		nAlarmFloor := GVL_Hmi.stOperator.nAlarmFloor,
+		bPoolOpen := fbPoolHours.bOpen,
+		bParkingOff := GVL_Test.bEnable AND GVL_Test.bNoParking);
+	IF fbBuilding.bStartPlanned THEN
+		FOR i := 1 TO GVL_Const.nCars DO
+			fbDrives[i].M_Place((fbBuilding.anParkFloor[i] - 1) * fbSettings.stActive.fFloorHeight);
+		END_FOR
+	END_IF
+	M_Simulate();
+END_IF
+M_WriteStatus();
+
+// Task diagnostics
+fExecTime := UDINT_TO_LREAL(TwinCAT_SystemInfoVarList._TaskInfo[nTask].LastExecTime) * fTicksToMs;
+IF bResetTiming THEN
+	bResetTiming := FALSE;
+	fExecTimeMax := 0;
+	fCycleMax := 0;
+	nOverruns := 0;
+END_IF
+fExecTimeMax := MAX(fExecTimeMax, fExecTime);
+fCycleMax := MAX(fCycleMax, fCycle);
+IF TwinCAT_SystemInfoVarList._TaskInfo[nTask].CycleTimeExceeded THEN
+	nOverruns := nOverruns + 1;
+END_IF]]></ST>
+    </Implementation>
+    <Method Name="M_Configure" Id="{5f0628b0-5c89-4754-8287-e88a8356230d}">
+      <Declaration><![CDATA[// Wires all objects together, once after the start.
+METHOD PRIVATE M_Configure
+VAR
+	bOk : BOOL := TRUE;
+	i   : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bOk := fbPoolHours.M_Configure(fbClock);
+FOR i := 1 TO GVL_Const.nCars DO
+	fbDrives[i].M_Configure(fbDoors[i]);
+	bOk := fbCars[i].M_Configure(i, fbDrives[i], fbDoors[i], fbLoads[i], fbTheme, fbLog, fbSettings.stActive) AND bOk;
+	bOk := fbCars[i].M_AddRule(fbPenthouse) AND bOk;
+	bOk := fbCars[i].M_AddRule(fbPoolHours) AND bOk;
+END_FOR
+bOk := fbDispatcher.M_Configure(fbSettings.stActive, fbTheme, fbLog) AND bOk;
+bOk := fbParking.M_Configure(fbSettings.stActive, fbLog) AND bOk;
+bOk := fbBuilding.M_Configure(fbCars, fbDispatcher, fbParking, fbLog, fbSettings.stActive) AND bOk;
+bOk := fbTraffic.M_Configure(fbSettings.stActive, GVL_Hmi.stStatus, GVL_Hmi.aCars, GVL_Hmi.abHallUp, GVL_Hmi.abHallDown, fbLog) AND bOk;
+fbBench.M_Configure(fbLog, fbSettings.stActive, GVL_Test.stBench);
+
+GVL_Hmi.stRequested := fbSettings.stActive;
+bConfigError := NOT bOk;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ReadCommands" Id="{13495349-5ae3-443b-9301-669820628be8}">
+      <Declaration><![CDATA[// Passes the commands of the web page on and clears the pulses.
+METHOD PRIVATE M_ReadCommands
+VAR
+	refCar       : REFERENCE TO ST_CarCommands;
+	bAllAtFloors : BOOL;
+	i            : INT;
+	f            : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR i := 1 TO GVL_Const.nCars DO
+	refCar REF= GVL_Hmi.aCars[i];
+	fbCars[i].bOutOfService := refCar.bOutOfService;
+	IF refCar.bFault THEN
+		refCar.bFault := FALSE;
+		fbCars[i].M_SetFault();
+	END_IF
+	IF refCar.bFaultReset THEN
+		refCar.bFaultReset := FALSE;
+		fbCars[i].M_ResetFault();
+	END_IF
+	abCredential[i] := refCar.bCredential;
+	IF refCar.bCredential THEN
+		refCar.bCredential := FALSE;
+		fbPenthouse.M_ShowCredential(i);
+		fbLog.M_Log(E_EventCode.Credential, i, 0, 0);
+	END_IF
+	FOR f := 1 TO GVL_Const.nFloors DO
+		IF refCar.abFloor[f] THEN
+			refCar.abFloor[f] := FALSE;
+			fbCars[i].M_PressFloor(f);
+		END_IF
+	END_FOR
+	IF refCar.bClose THEN
+		refCar.bClose := FALSE;
+		fbCars[i].M_PressClose();
+	END_IF
+	fbCars[i].bOpenHeld := refCar.bOpenHeld;
+	fbCars[i].nOpenAlive := refCar.nOpenAlive;
+END_FOR
+
+FOR f := 1 TO GVL_Const.nFloors DO
+	IF GVL_Hmi.abHallUp[f] THEN
+		GVL_Hmi.abHallUp[f] := FALSE;
+		fbBuilding.M_PressHall(f, E_Direction.Up);
+	END_IF
+	IF GVL_Hmi.abHallDown[f] THEN
+		GVL_Hmi.abHallDown[f] := FALSE;
+		fbBuilding.M_PressHall(f, E_Direction.Down);
+	END_IF
+END_FOR
+
+IF GVL_Hmi.stOperator.bRecallReset THEN
+	GVL_Hmi.stOperator.bRecallReset := FALSE;
+	fbBuilding.M_ResetRecall();
+END_IF
+IF GVL_Hmi.stOperator.bResetStatistics THEN
+	GVL_Hmi.stOperator.bResetStatistics := FALSE;
+	fbStatistics.M_Reset();
+END_IF
+
+IF GVL_Hmi.stOperator.bApplySettings THEN
+	GVL_Hmi.stOperator.bApplySettings := FALSE;
+	bAllAtFloors := TRUE;
+	FOR i := 1 TO GVL_Const.nCars DO
+		bAllAtFloors := bAllAtFloors AND fbCars[i].eState = E_CarState.Waiting;
+	END_FOR
+	IF fbSettings.M_Apply(GVL_Hmi.stRequested, bAllAtFloors) AND bAllAtFloors THEN
+		// The simulated building may have a new floor height: keep the cars level.
+		FOR i := 1 TO GVL_Const.nCars DO
+			fbDrives[i].M_Place((fbCars[i].nFloor - 1) * fbSettings.stActive.fFloorHeight);
+		END_FOR
+	END_IF
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Services" Id="{48c8ee7d-bc7e-44ea-b570-226ed82ba575}">
+      <Declaration><![CDATA[// Clock, access rules, passengers and floor 13 theme. Runs before the commands are read, because passengers press buttons too.
+METHOD PRIVATE M_Services
+VAR
+	n : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// Invalid numbers must not reach any calculation.
+GVL_Hmi.stOperator.fClockTime := F_Finite(GVL_Hmi.stOperator.fClockTime, -1); // -1 is refused by the clock
+GVL_Hmi.stOperator.fClockSpeed := F_Finite(GVL_Hmi.stOperator.fClockSpeed, 1);
+GVL_Hmi.stOperator.fTrafficRate := F_Finite(GVL_Hmi.stOperator.fTrafficRate, 0);
+FOR n := 1 TO GVL_Const.nCars DO
+	GVL_Hmi.aCars[n].fManualLoad := MAX(0, F_Finite(GVL_Hmi.aCars[n].fManualLoad, 0));
+END_FOR
+
+IF GVL_Hmi.stOperator.bSetClock THEN
+	GVL_Hmi.stOperator.bSetClock := FALSE;
+	fbClock.M_Set(GVL_Hmi.stOperator.fClockTime);
+END_IF
+fbClock(fCycle := fCycle, bPaused := GVL_Hmi.stOperator.bClockPaused, fSpeed := GVL_Hmi.stOperator.fClockSpeed);
+fbPoolHours(fOpens := fbSettings.stActive.fPoolOpens, fCloses := fbSettings.stActive.fPoolCloses);
+fbPenthouse(fCycle := fCycle, fDuration := fbSettings.stActive.fCredentialTime);
+
+fbTraffic(
+	fCycle := fCycle,
+	bEnable := GVL_Hmi.stOperator.bTraffic AND fbBuilding.bReady,
+	fRate := LIMIT(0, GVL_Hmi.stOperator.fTrafficRate, fMaxTrafficRate),
+	bPoolOpen := fbPoolHours.bOpen,
+	bStop := fbBuilding.bFireRecall);
+
+FOR n := 1 TO GVL_Const.nCars DO
+	fbTheme.abHaunted[n] := fbCars[n].eState = E_CarState.Stopped AND fbCars[n].nFloor = GVL_Const.nEvilFloor;
+END_FOR
+fbTheme(
+	fCycle := fCycle,
+	bEnable := GVL_Hmi.stOperator.bPranks,
+	bFireRecall := fbBuilding.bFireRecall OR GVL_Hmi.stOperator.bFireAlarm,
+	fCreakySpeed := fbSettings.stActive.fCreakySpeed);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Simulate" Id="{715ecb53-0cf3-406d-a66d-d5c0480a5544}">
+      <Declaration><![CDATA[// Runs the simulated hardware and checks it.
+METHOD PRIVATE M_Simulate
+VAR
+	i : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[FOR i := 1 TO GVL_Const.nCars DO
+	fbDrives[i](fCycle := fCycle, fAcceleration := fbSettings.stActive.fAcceleration);
+	fbDoors[i](
+		fCycle := fCycle,
+		fOpenTime := fbSettings.stActive.fDoorOpenTime,
+		fCloseTime := fbSettings.stActive.fDoorCloseTime,
+		bObstruction := GVL_Hmi.aCars[i].bObstruction);
+	fbLoads[i](
+		fManual := GVL_Hmi.aCars[i].fManualLoad,
+		fPassengers := fbTraffic.anRiding[i] * fbSettings.stActive.fPassengerMass);
+
+	fbSafety.M_CheckCar(
+		nCar := i,
+		fCycle := fCycle,
+		refDrive := fbDrives[i],
+		refDoor := fbDoors[i],
+		refParams := fbSettings.stActive,
+		bReportedClosed := fbCars[i].eState = E_CarState.Waiting,
+		bHallAnswered := fbCars[i].bServedUp OR fbCars[i].bServedDown,
+		bCredential := abCredential[i],
+		bPenthouseLit := fbBuilding.aSnapshots[i].stCalls.abCar[GVL_Const.nPenthouse]);
+
+	// Statistics
+	fbStatistics.abCarServed[i] := fbCars[i].bServedCar;
+	fbStatistics.anCarTrips[i] := fbCars[i].nTrips;
+	IF fbCars[i].bServedUp THEN
+		fbStatistics.M_HallServed(fbBuilding.aHallUp[fbCars[i].nFloor].fWait);
+	END_IF
+	IF fbCars[i].bServedDown THEN
+		fbStatistics.M_HallServed(fbBuilding.aHallDown[fbCars[i].nFloor].fWait);
+	END_IF
+END_FOR
+fbStatistics();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_TestHooks" Id="{cbd8331e-824f-4eba-b41f-d43bc57bcc8b}">
+      <Declaration><![CDATA[// Test bench and shortcuts for tests. Called only while GVL_Test.bEnable is TRUE.
+METHOD PRIVATE M_TestHooks
+VAR
+	i : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// Invalid numbers must not reach the bench either.
+GVL_Test.stBench.fTarget := LIMIT(0, F_Finite(GVL_Test.stBench.fTarget, 0), GVL_Const.nFloors * fbSettings.stActive.fFloorHeight);
+GVL_Test.stBench.fMaxSpeed := LIMIT(0, F_Finite(GVL_Test.stBench.fMaxSpeed, 0), fMaxBenchSpeed);
+fbBench(fCycle := fCycle);
+
+FOR i := 1 TO GVL_Const.nCars DO
+	IF GVL_Test.anPlace[i] >= 1 AND GVL_Test.anPlace[i] <= GVL_Const.nFloors THEN
+		fbDrives[i].M_Place((GVL_Test.anPlace[i] - 1) * fbSettings.stActive.fFloorHeight);
+	END_IF
+	GVL_Test.anPlace[i] := 0;
+END_FOR
+
+IF GVL_Test.bClearCalls THEN
+	GVL_Test.bClearCalls := FALSE;
+	fbBuilding.M_CancelCalls(TRUE);
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_WriteStatus" Id="{97423dd6-16e0-406f-96b9-88f769c37ef1}">
+      <Declaration><![CDATA[// Copies everything the web page shows, once per cycle.
+METHOD PRIVATE M_WriteStatus
+VAR
+	i : INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[fbBuilding.M_WriteStatus(GVL_Hmi.stStatus);
+FOR i := 1 TO GVL_Const.nCars DO
+	GVL_Hmi.stStatus.aCars[i].fDoorOpening := fbDoors[i].fOpening;
+	GVL_Hmi.stStatus.aCars[i].bObstructed := fbDoors[i].IsObstructed;
+	GVL_Hmi.stStatus.aCars[i].fManualLoad := GVL_Hmi.aCars[i].fManualLoad;
+	GVL_Hmi.stStatus.aCars[i].bOutOfService := GVL_Hmi.aCars[i].bOutOfService;
+	GVL_Hmi.stStatus.aCars[i].bObstruction := GVL_Hmi.aCars[i].bObstruction;
+	GVL_Hmi.stStatus.aCars[i].fAuthorized := fbPenthouse.afLeft[i];
+	GVL_Hmi.stStatus.aCars[i].nPassengers := fbTraffic.anRiding[i];
+	GVL_Hmi.stStatus.aCars[i].nPrank := fbTheme.anMessage[i];
+	GVL_Hmi.stStatus.aCars[i].bFlicker := fbTheme.abDimmed[i];
+END_FOR
+FOR i := 1 TO GVL_Const.nFloors DO
+	GVL_Hmi.stStatus.aFloors[i].nWaiting := fbTraffic.anWaiting[i];
+END_FOR
+
+GVL_Hmi.stStatus.fClock := fbClock.SecondsOfDay;
+GVL_Hmi.stStatus.fClockSpeed := fbClock.fActiveSpeed;
+GVL_Hmi.stStatus.bClockPaused := GVL_Hmi.stOperator.bClockPaused;
+GVL_Hmi.stStatus.bPoolOpen := fbPoolHours.bOpen;
+GVL_Hmi.stStatus.bPranks := GVL_Hmi.stOperator.bPranks;
+GVL_Hmi.stStatus.bTheme := fbTheme.bActive;
+GVL_Hmi.stStatus.bTraffic := GVL_Hmi.stOperator.bTraffic;
+GVL_Hmi.stStatus.fTrafficRate := fbTraffic.fRate;
+GVL_Hmi.stStatus.nWaiting := fbTraffic.nWaiting;
+GVL_Hmi.stStatus.nRiding := fbTraffic.nRiding;
+GVL_Hmi.stStatus.stStatistics := fbStatistics.stData;
+
+GVL_Hmi.stStatus.fTime := fbLog.fTime;
+GVL_Hmi.stStatus.stParameters := fbSettings.stActive;
+GVL_Hmi.stStatus.nApplied := fbSettings.nApplied;
+GVL_Hmi.stStatus.nRejected := fbSettings.nRejected;
+GVL_Hmi.stStatus.sRejected := fbSettings.sRejected;
+GVL_Hmi.stStatus.anViolations := fbSafety.anViolations;
+GVL_Hmi.stStatus.fExecTime := fExecTime;
+GVL_Hmi.stStatus.fExecTimeMax := fExecTimeMax;
+GVL_Hmi.stStatus.nOverruns := nOverruns;
+GVL_Hmi.stStatus.bConfigError := bConfigError;
+GVL_Hmi.stStatus.nCycle := GVL_Hmi.stStatus.nCycle + 1;]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,15 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_MonitorInputs" Id="{889cbe38-d507-4ff9-9b21-3cc3bb350b17}">
+    <Declaration><![CDATA[// Everything a monitor check may look at: lamps, heartbeat, clock. Nothing from the controller's stage data.
+TYPE ST_MonitorInputs :
+STRUCT
+	stImage : ST_SignalImage;	// lamps after fault injection
+	nHeartbeat : UDINT;
+	fSimDt : LREAL;
+	fRealDt : LREAL;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

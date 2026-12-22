@@ -1,0 +1,65 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_FakeHallCalls" Id="{3b9ea210-3555-4016-ba0c-86abbe329d70}" SpecialFunc="None">
+    <Declaration><![CDATA[// Test only: an I_HallCallStatus with one forced call (floor 1 Up), so invariant 4 can be made to fire.
+FUNCTION_BLOCK FB_FakeHallCalls IMPLEMENTS I_HallCallStatus
+VAR_INPUT
+	bRegistered : BOOL;
+	nCar        : INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="AssignedCar" Id="{d6aee0c1-2aac-4ce0-a5da-a536d5567cef}">
+      <Declaration><![CDATA[METHOD AssignedCar : INT
+VAR_INPUT
+	nFloor : INT;
+	eDir   : E_Direction;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF nFloor = 1 AND eDir = E_Direction.Up THEN
+	AssignedCar := nCar;
+END_IF
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="AssignedEta" Id="{f9f295b1-8eb9-4047-9dab-4bbabe733afc}">
+      <Declaration><![CDATA[METHOD AssignedEta : LREAL
+VAR_INPUT
+	nFloor : INT;
+	eDir   : E_Direction;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[AssignedEta := 0;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Registered" Id="{2bb70dda-9da3-4505-8219-2e864d8fa2a3}">
+      <Declaration><![CDATA[METHOD Registered : BOOL
+VAR_INPUT
+	nFloor : INT;
+	eDir   : E_Direction;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[Registered := bRegistered AND nFloor = 1 AND eDir = E_Direction.Up;
+]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="RegisterTime" Id="{e4a4f36e-82df-4abd-9041-64c16ab748c2}">
+      <Declaration><![CDATA[METHOD RegisterTime : LREAL
+VAR_INPUT
+	nFloor : INT;
+	eDir   : E_Direction;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[RegisterTime := 0;
+]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

@@ -1,0 +1,52 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_NextStop" Id="{3aba208f-97e0-4543-97e3-c7bcf137f887}" SpecialFunc="None">
+    <Declaration><![CDATA[// Next stop in a direction, searching from nFirst on: first the calls served on the way,
+// then the farthest call against the direction (turning point). 0 = nothing ahead.
+FUNCTION F_NextStop : INT
+VAR_IN_OUT
+	stCalls    : ST_CallSet;
+END_VAR
+VAR_INPUT
+	eDirection : E_Direction;
+	nFirst     : INT;
+END_VAR
+VAR
+	i : INT;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[F_NextStop := 0;
+IF nFirst < 1 OR nFirst > GVL_Const.nFloors THEN
+	RETURN;
+END_IF
+
+IF eDirection = E_Direction.Up THEN
+	FOR i := nFirst TO GVL_Const.nFloors DO
+		IF stCalls.abCar[i] OR stCalls.abUp[i] THEN
+			F_NextStop := i;
+			RETURN;
+		END_IF
+	END_FOR
+	FOR i := GVL_Const.nFloors TO nFirst BY -1 DO
+		IF stCalls.abDown[i] THEN
+			F_NextStop := i;
+			RETURN;
+		END_IF
+	END_FOR
+ELSIF eDirection = E_Direction.Down THEN
+	FOR i := nFirst TO 1 BY -1 DO
+		IF stCalls.abCar[i] OR stCalls.abDown[i] THEN
+			F_NextStop := i;
+			RETURN;
+		END_IF
+	END_FOR
+	FOR i := 1 TO nFirst DO
+		IF stCalls.abUp[i] THEN
+			F_NextStop := i;
+			RETURN;
+		END_IF
+	END_FOR
+END_IF]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

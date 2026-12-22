@@ -1,0 +1,24 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_GLimitSupervisor" Id="{a7409251-b848-45a8-815c-ce66aabc09dd}" SpecialFunc="None">
+    <Declaration><![CDATA[// MOT-4: counts every cycle in which a car's acceleration exceeds its limit (expected count: 0).
+// The limit of a moving car is the one its trip was planned with (motion parameters change at the next trip).
+FUNCTION_BLOCK FB_GLimitSupervisor
+VAR_INPUT
+	aAccel : ARRAY[1..GVL_Const.NUM_CARS] OF LREAL;    // m/s²
+	aLimit : ARRAY[1..GVL_Const.NUM_CARS] OF LREAL;    // m/s²
+END_VAR
+VAR
+	i      : INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[FOR i := 1 TO GVL_Const.NUM_CARS DO
+	IF ABS(aAccel[i]) > aLimit[i] + GVL_Const.ACCEL_EPSILON THEN
+		GVL_Api.stState.stDiag.nGLimitViolations := GVL_Api.stState.stDiag.nGLimitViolations + 1;
+	END_IF
+END_FOR
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

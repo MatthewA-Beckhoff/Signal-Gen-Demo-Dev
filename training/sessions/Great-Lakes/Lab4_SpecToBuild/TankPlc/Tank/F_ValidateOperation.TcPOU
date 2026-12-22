@@ -1,0 +1,24 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="F_ValidateOperation" Id="{6d0c2c46-a0fc-4ed4-accc-7702160b73c9}" SpecialFunc="None">
+    <Declaration><![CDATA[// First rule an operation request breaks, or None. Non-finite values fail their range check.
+FUNCTION F_ValidateOperation : E_RejectCode
+VAR_IN_OUT CONSTANT
+	stReq : ST_OperationRequest;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[// Finiteness first: comparing NaN raises an FPU exception on the target.
+IF stReq.nMode < TO_INT(E_TankMode.Off) OR stReq.nMode > TO_INT(E_TankMode.Auto) THEN
+	F_ValidateOperation := E_RejectCode.ModeInvalid;
+ELSIF NOT F_IsFinite(stReq.fManualValve)
+      OR_ELSE NOT (stReq.fManualValve >= GVL_Param.fPCT_MIN AND stReq.fManualValve <= GVL_Param.fPCT_MAX) THEN
+	F_ValidateOperation := E_RejectCode.ManualValveRange;
+ELSIF NOT F_IsFinite(stReq.fDemand)
+      OR_ELSE NOT (stReq.fDemand >= GVL_Param.fPCT_MIN AND stReq.fDemand <= GVL_Param.fPCT_MAX) THEN
+	F_ValidateOperation := E_RejectCode.DemandRange;
+ELSE
+	F_ValidateOperation := E_RejectCode.None;
+END_IF]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

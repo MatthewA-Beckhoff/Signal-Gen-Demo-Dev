@@ -1,0 +1,18 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_Command" Id="{4c75ae68-a483-47cc-90b0-3f3934bf9d39}">
+    <Declaration><![CDATA[// Command mailbox written by Node in one ADS write (WEB-3). Processed once when nSeq <> GVL_Api.stAck.nSeq.
+TYPE ST_Command :
+STRUCT
+	nSeq   : UDINT;
+	eCmd   : E_CommandType;
+	nCar   : INT;            // 1..NUM_CARS; EnterPin: 0 = penthouse hall panel
+	nFloor : INT;
+	eDir   : E_Direction;
+	fValue : LREAL;          // SetLoad: kg; SetObstruction: 0/1
+	sText  : STRING(GVL_Const.PIN_LEN);
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

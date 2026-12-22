@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_DoorTheme" Id="{29c80d96-cc95-4560-bca3-bf8f5a4b8070}">
+    <Declaration><![CDATA[INTERFACE I_DoorTheme
+]]></Declaration>
+    <Method Name="M_SpeedFactor" Id="{7af63108-79cf-49b1-bd27-590acd4d3c83}">
+      <Declaration><![CDATA[// Door speed at a floor, as a share of normal speed.
+METHOD M_SpeedFactor : LREAL
+VAR_INPUT
+	nFloor : INT;
+END_VAR]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

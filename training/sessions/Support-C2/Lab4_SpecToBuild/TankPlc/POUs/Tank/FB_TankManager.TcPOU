@@ -1,0 +1,65 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_TankManager" Id="{8cb6a0af-c94f-40fd-8fe2-6b6f1f67affa}" SpecialFunc="None">
+    <Declaration><![CDATA[// Owns the tanks and their simulations, connects them and distributes the global commands
+FUNCTION_BLOCK FB_TankManager
+VAR_IN_OUT
+	astCmd		: ARRAY[1..GVL_Param.nTankCount] OF ST_TankCmd;
+	astCfg		: ARRAY[1..GVL_Param.nTankCount] OF ST_TankConfig;
+	astStatus	: ARRAY[1..GVL_Param.nTankCount] OF ST_TankStatus;
+	bStopAll	: BOOL;		// one-shot, cleared after distribution
+	bResetAll	: BOOL;		// one-shot, cleared after distribution
+END_VAR
+VAR
+	afbTank		: ARRAY[1..GVL_Param.nTankCount] OF FB_Tank;
+	afbTankSim	: ARRAY[1..GVL_Param.nTankCount] OF FB_TankSimulation;
+	bInitDone	: BOOL;
+	nIdx		: INT;
+	fStep		: LREAL;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF NOT bInitDone THEN
+	FOR nIdx := 1 TO GVL_Param.nTankCount DO
+		fStep := INT_TO_LREAL(nIdx - 1);
+		astCfg[nIdx].fSetpoint := GVL_Param.fDefaultSetpoint;
+		astCfg[nIdx].fDeadband := GVL_Param.fDefaultDeadband;
+		astCfg[nIdx].fHighHighLimit := GVL_Param.fDefaultHighHigh;
+		astCfg[nIdx].fLowLowLimit := GVL_Param.fDefaultLowLow;
+		astCfg[nIdx].tFlowTimeout := GVL_Param.tDefaultFlowTimeout;
+		astCfg[nIdx].fTimeoutMinChange := GVL_Param.fDefaultTimeoutMinChange;
+		astCfg[nIdx].fInflowRate := GVL_Param.fDefaultInflowRate + fStep * GVL_Param.fInflowRateStep;
+		astCfg[nIdx].fOutflowRate := GVL_Param.fDefaultOutflowRate + fStep * GVL_Param.fOutflowRateStep;
+		astCfg[nIdx].fConsumerDraw := GVL_Param.fDefaultConsumerDraw + fStep * GVL_Param.fConsumerDrawStep;
+		astCfg[nIdx].bFaultInletStuck := FALSE;
+		astCfg[nIdx].bFaultOutletStuck := FALSE;
+		astCfg[nIdx].bFaultSensorFrozen := FALSE;
+
+		afbTankSim[nIdx].fInitialLevel := GVL_Param.fDefaultInitialLevel;
+		afbTank[nIdx].itfIo := afbTankSim[nIdx];
+	END_FOR
+	bInitDone := TRUE;
+END_IF
+
+FOR nIdx := 1 TO GVL_Param.nTankCount DO
+	// Process model first, so each tank sees this cycle's level
+	afbTankSim[nIdx].fInflowRate := afbTank[nIdx].stCfgActive.fInflowRate;
+	afbTankSim[nIdx].fOutflowRate := afbTank[nIdx].stCfgActive.fOutflowRate;
+	afbTankSim[nIdx].fConsumerDraw := afbTank[nIdx].stCfgActive.fConsumerDraw;
+	afbTankSim[nIdx].bFaultInletStuck := afbTank[nIdx].stCfgActive.bFaultInletStuck;
+	afbTankSim[nIdx].bFaultOutletStuck := afbTank[nIdx].stCfgActive.bFaultOutletStuck;
+	afbTankSim[nIdx].bFaultSensorFrozen := afbTank[nIdx].stCfgActive.bFaultSensorFrozen;
+	afbTankSim[nIdx]();
+
+	afbTank[nIdx](
+		bStopAll := bStopAll,
+		bResetAll := bResetAll,
+		stCmd := astCmd[nIdx],
+		stCfg := astCfg[nIdx],
+		stStatus => astStatus[nIdx]);
+END_FOR
+
+bStopAll := FALSE;
+bResetAll := FALSE;]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

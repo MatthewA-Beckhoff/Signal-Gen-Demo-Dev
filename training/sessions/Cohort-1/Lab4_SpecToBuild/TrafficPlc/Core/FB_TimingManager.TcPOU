@@ -1,0 +1,106 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_TimingManager" Id="{d6a70009-090c-4ac3-8efe-4616d755e241}" SpecialFunc="None">
+    <Declaration><![CDATA[// Live timing edits (SPEC 5.1): each changed field of the edit buffer is checked against its limits. An
+// accepted value goes to the persistent stTiming at once (intervals latch it when they start) and is saved to
+// the boot data; a rejected one is put back in the edit buffer.
+FUNCTION_BLOCK FB_TimingManager
+VAR_INPUT
+	bRestoreDefaults : BOOL;	// TRUE for one cycle
+	aIntervalStarted : ARRAY[1..GVL_Param.nTIMING_PARAMS] OF BOOL;	// controller, previous cycle
+END_VAR
+VAR_IN_OUT
+	stTiming : ST_TimingParams;	// persistent, in use
+	stEdit : ST_TimingParams;	// HMI edit buffer
+END_VAR
+VAR_OUTPUT
+	stStatus : ST_TimingStatus;
+	bChangedNow : BOOL;	// one cycle: an edit was accepted or defaults restored
+	bRejectedNow : BOOL;	// one cycle: an edit was rejected
+END_VAR
+VAR
+	stLastEdit : ST_TimingParams;
+	bInitDone : BOOL;
+	fbPersist : FB_WritePersistentData;
+	bPersistRequest : BOOL;
+	bPersistStart : BOOL;
+	fEdit : LREAL;
+	fMin : LREAL;
+	fMax : LREAL;
+	i : INT;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF NOT bInitDone THEN
+	stEdit := stTiming;
+	stLastEdit := stTiming;
+	stStatus.stMin := GVL_Param.stTIMING_MIN;
+	stStatus.stMax := GVL_Param.stTIMING_MAX;
+	bInitDone := TRUE;
+END_IF
+bChangedNow := FALSE;
+bRejectedNow := FALSE;
+
+// An interval that started with the value in use ends its "pending" state (before new edits are taken)
+FOR i := 1 TO GVL_Param.nTIMING_PARAMS DO
+	IF aIntervalStarted[i] THEN
+		stStatus.aPending[i] := FALSE;
+	END_IF
+END_FOR
+
+IF bRestoreDefaults THEN
+	FOR i := 1 TO GVL_Param.nTIMING_PARAMS DO
+		IF F_GetTiming(stTiming := GVL_Param.stTIMING_DEFAULT, nIndex := i) <> F_GetTiming(stTiming := stTiming, nIndex := i) THEN
+			stStatus.aPending[i] := TRUE;
+		END_IF
+	END_FOR
+	stTiming := GVL_Param.stTIMING_DEFAULT;
+	stEdit := stTiming;
+	stStatus.bLastRejected := FALSE;
+	stStatus.sLastResult := 'Defaults restored';
+	bPersistRequest := TRUE;
+	bChangedNow := TRUE;
+ELSE
+	FOR i := 1 TO GVL_Param.nTIMING_PARAMS DO
+		fEdit := F_GetTiming(stTiming := stEdit, nIndex := i);
+		IF fEdit <> F_GetTiming(stTiming := stLastEdit, nIndex := i) THEN
+			fMin := F_GetTiming(stTiming := GVL_Param.stTIMING_MIN, nIndex := i);
+			fMax := F_GetTiming(stTiming := GVL_Param.stTIMING_MAX, nIndex := i);
+			IF fEdit >= fMin - GVL_Param.fTIME_EPS AND fEdit <= fMax + GVL_Param.fTIME_EPS THEN
+				F_SetTiming(stTiming := stTiming, nIndex := i, fValue := fEdit);
+				stStatus.aPending[i] := TRUE;
+				stStatus.nAccepted := stStatus.nAccepted + 1;
+				stStatus.bLastRejected := FALSE;
+				stStatus.sLastResult := CONCAT(CONCAT(GVL_Param.aTIMING_NAME[i], ' set to '),
+					LREAL_TO_FMTSTR(fEdit, GVL_Param.nTIMING_DECIMALS, TRUE));
+				bPersistRequest := TRUE;
+				bChangedNow := TRUE;
+			ELSE
+				F_SetTiming(stTiming := stEdit, nIndex := i, fValue := F_GetTiming(stTiming := stTiming, nIndex := i));
+				stStatus.nRejected := stStatus.nRejected + 1;
+				stStatus.bLastRejected := TRUE;
+				stStatus.sLastResult := CONCAT(CONCAT(CONCAT(CONCAT(CONCAT(GVL_Param.aTIMING_NAME[i], ' '),
+					LREAL_TO_FMTSTR(fEdit, GVL_Param.nTIMING_DECIMALS, TRUE)), ' rejected, allowed '),
+					CONCAT(LREAL_TO_FMTSTR(fMin, GVL_Param.nTIMING_DECIMALS, TRUE), '..')),
+					LREAL_TO_FMTSTR(fMax, GVL_Param.nTIMING_DECIMALS, TRUE));
+				bRejectedNow := TRUE;
+			END_IF
+		END_IF
+	END_FOR
+END_IF
+stLastEdit := stEdit;
+
+// Save the persistent data after every accepted change (one save at a time)
+bPersistStart := bPersistRequest AND NOT fbPersist.BUSY;
+fbPersist(NETID := '', PORT := GVL_Param.nPLC_PORT, START := bPersistStart, MODE := E_PersistentMode.SPDM_2PASS);
+IF bPersistStart THEN
+	bPersistRequest := FALSE;
+	stStatus.nPersistWrites := stStatus.nPersistWrites + 1;
+END_IF
+stStatus.bPersistBusy := fbPersist.BUSY;
+stStatus.bPersistError := fbPersist.ERR;
+stStatus.nPersistErrorId := fbPersist.ERRID;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

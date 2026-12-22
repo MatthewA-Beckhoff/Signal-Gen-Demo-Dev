@@ -1,0 +1,41 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <GVL Name="GVL_Const" Id="{af57af67-58cf-4b19-9522-8a971cca9ad8}">
+    <Declaration><![CDATA[{attribute 'qualified_only'}
+VAR_GLOBAL CONSTANT
+	// Building and group size (compile-time, CFG-2/CFG-4)
+	MAX_FLOORS          : INT := 64;
+	MIN_FLOORS          : INT := 2;
+	NUM_CARS            : INT := 4;
+	LOBBY_FLOOR         : INT := 1;
+	NO_CAR              : INT := 0;
+	NO_FLOOR            : INT := 0;
+	HALL_PANEL          : INT := 0;          // EnterPin panel id of the penthouse hall panel
+
+	// Floor 13 (SPEC §11a): only FB_FloorTimingMap and the evil-arrival event use these
+	EVIL_FLOOR          : INT := 13;
+	EVIL_DOOR_SLOWDOWN  : LREAL := 2.0;
+	NORMAL_DOOR_TIME_FACTOR : LREAL := 1.0;
+
+	// Door leaf position range
+	DOOR_CLOSED         : LREAL := 0.0;
+	DOOR_OPEN           : LREAL := 1.0;
+	DOOR_EPSILON        : LREAL := 1E-6;
+
+	// Physics and units
+	G_STANDARD          : LREAL := 9.80665;  // m/s² per g
+	G_LIMIT_CEILING     : LREAL := 10.0;     // g, hard ceiling (MOT-3)
+	PERCENT_FULL_SCALE  : LREAL := 100.0;
+	TICKS_PER_SECOND    : LREAL := 1E7;      // task cycle time unit is 100 ns
+	MS_PER_SECOND       : LREAL := 1000.0;   // TIME is counted in ms
+	ACCEL_EPSILON       : LREAL := 1E-6;     // m/s², numeric tolerance of the g-limit comparison
+	POSITION_EPSILON    : LREAL := 1E-6;     // m, numeric tolerance for floor and position comparisons
+	PROFILE_SOLVER_ITERATIONS : INT := 60;   // bisection steps of the braking-profile solver
+
+	// String sizes
+	PIN_LEN             : INT := 8;
+	REASON_LEN          : INT := 80;
+END_VAR
+]]></Declaration>
+  </GVL>
+</TcPlcObject>

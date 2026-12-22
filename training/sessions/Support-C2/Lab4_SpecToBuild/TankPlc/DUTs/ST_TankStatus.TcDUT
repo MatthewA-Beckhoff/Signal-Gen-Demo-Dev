@@ -1,0 +1,20 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_TankStatus" Id="{631066d9-19c7-4707-b1fb-fdfb2834c43b}">
+    <Declaration><![CDATA[// Tank status, read by the UI
+TYPE ST_TankStatus :
+STRUCT
+	eState				: E_TankState;
+	fLevel				: LREAL;	// %
+	bLevelValid			: BOOL;
+	bInletOpen			: BOOL;
+	bOutletOpen			: BOOL;
+	fSetpoint			: LREAL;	// active setpoint, %
+	fDrainTarget		: LREAL;	// active drain target, %
+	bAlarmActive		: BOOL;
+	abAlarm				: ARRAY[E_TankAlarm.None..E_TankAlarm.DrainTimeout] OF BOOL;
+	sLastRejectReason	: STRING(GVL_Param.nReasonLength);
+END_STRUCT
+END_TYPE]]></Declaration>
+  </DUT>
+</TcPlcObject>

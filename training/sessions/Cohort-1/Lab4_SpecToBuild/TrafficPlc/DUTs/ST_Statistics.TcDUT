@@ -1,0 +1,14 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_Statistics" Id="{4d12b858-c6a7-48f4-8d21-92c114826c3f}">
+    <Declaration><![CDATA[TYPE ST_Statistics :
+STRUCT
+	aVeh : ARRAY[1..GVL_Param.nPHASES] OF ST_CallStats;	// by phase; 2 and 6 stay 0
+	aPed : ARRAY[1..GVL_Param.nPEDS] OF ST_CallStats;
+	nCycles : UDINT;	// returns to NS rest after serving something
+	fSinceReset : LREAL;	// simulated s
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

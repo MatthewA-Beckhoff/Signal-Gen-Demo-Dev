@@ -1,0 +1,23 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <Itf Name="I_AccessRule" Id="{0b0d8e37-2794-4e31-b004-e949806438a9}">
+    <Declaration><![CDATA[INTERFACE I_AccessRule
+]]></Declaration>
+    <Method Name="M_Accepted" Id="{811b2e13-6e4f-4fc8-a493-3db0d289e1e9}">
+      <Declaration><![CDATA[// The call was accepted by all rules: use up one-time permissions.
+METHOD M_Accepted
+VAR_INPUT
+	nCar   : INT;
+	nFloor : INT;
+END_VAR]]></Declaration>
+    </Method>
+    <Method Name="M_IsAllowed" Id="{3025a57d-3ff2-4197-9c24-5231fd44d0b0}">
+      <Declaration><![CDATA[// May this car accept a call to this floor now? None = allowed. No side effects.
+METHOD M_IsAllowed : E_Refusal
+VAR_INPUT
+	nCar   : INT;
+	nFloor : INT;
+END_VAR]]></Declaration>
+    </Method>
+  </Itf>
+</TcPlcObject>

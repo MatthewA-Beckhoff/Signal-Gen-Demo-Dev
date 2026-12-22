@@ -1,0 +1,35 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_SimClock" Id="{fc13d798-e963-44a3-8603-6d90b4542bc3}" SpecialFunc="None">
+    <Declaration><![CDATA[// Real time from the task cycle; simulated time = real time x speed factor (SPEC 5.2).
+FUNCTION_BLOCK FB_SimClock
+VAR_INPUT
+	fSpeedRequest : LREAL;
+END_VAR
+VAR_OUTPUT
+	fSpeedFactor : LREAL;	// clamped to GVL_Param.fSPEED_MIN..fSPEED_MAX
+	nCycleTicks : UDINT;	// real cycle time, 100 ns
+	fRealDt : LREAL;
+	fSimDt : LREAL;
+	fRealTime : LREAL;	// at the start of this cycle
+	fSimTime : LREAL;	// at the start of this cycle
+END_VAR
+VAR
+	fRealNext : LREAL;
+	fSimNext : LREAL;
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[nCycleTicks := TwinCAT_SystemInfoVarList._TaskInfo[GETCURTASKINDEXEX()].CycleTime;
+fRealDt := UDINT_TO_LREAL(nCycleTicks) * GVL_Param.fTICKS_TO_S;
+fSpeedFactor := LIMIT(GVL_Param.fSPEED_MIN, fSpeedRequest, GVL_Param.fSPEED_MAX);
+fSimDt := fRealDt * fSpeedFactor;
+
+fRealTime := fRealNext;
+fSimTime := fSimNext;
+fRealNext := fRealNext + fRealDt;
+fSimNext := fSimNext + fSimDt;
+]]></ST>
+    </Implementation>
+  </POU>
+</TcPlcObject>

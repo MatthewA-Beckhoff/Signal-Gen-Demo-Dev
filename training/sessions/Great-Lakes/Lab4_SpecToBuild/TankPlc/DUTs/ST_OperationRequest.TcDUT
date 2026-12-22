@@ -1,0 +1,16 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <DUT Name="ST_OperationRequest" Id="{69391a23-698f-4d8c-8f00-ec90f782baf7}">
+    <Declaration><![CDATA[// Written in one ADS write; the PLC validates it, clears bApply and bumps nRequestCounter (PLAN D12).
+TYPE ST_OperationRequest :
+STRUCT
+	bApply       : BOOL;
+	nMode        : INT;     // E_TankMode as INT (ads-mcp can't write enums)
+	fManualValve : LREAL;   // %
+	fDemand      : LREAL;   // % of max inflow
+	bFaultInject : BOOL;
+END_STRUCT
+END_TYPE
+]]></Declaration>
+  </DUT>
+</TcPlcObject>

@@ -1,0 +1,288 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1">
+  <POU Name="FB_Tank" Id="{bf5f5dd6-75ce-484d-916f-6d236dfd9e75}" SpecialFunc="None">
+    <Declaration><![CDATA[// Control of one tank: state machine, commands, config validation, alarms and interlocks; I/O through I_TankIo
+FUNCTION_BLOCK FB_Tank
+VAR_INPUT
+	itfIo			: I_TankIo;		// injected equipment (simulation or real I/O)
+	bStopAll		: BOOL;			// global Stop-all
+	bResetAll		: BOOL;			// global Reset-all
+END_VAR
+VAR_IN_OUT
+	stCmd			: ST_TankCmd;	// one-shots are cleared after processing
+	stCfg			: ST_TankConfig;	// reverted to the active copy when invalid
+END_VAR
+VAR_OUTPUT
+	stStatus		: ST_TankStatus;
+	stCfgActive		: ST_TankConfig;	// last accepted configuration
+END_VAR
+VAR
+	eState			: E_TankState := E_TankState.Stopped;
+	fLevel			: LREAL;
+	bLevelValid		: BOOL;
+	fDrainTarget	: LREAL;
+	bInletCmd		: BOOL;
+	bOutletCmd		: BOOL;
+	bConsumerRun	: BOOL;
+	sLastRejectReason	: STRING(GVL_Param.nReasonLength);
+
+	// Alarms, evaluated generically through aitfAlarm; a new alarm type is one more element
+	fbHighHigh		: FB_LevelAlarm := (eType := E_TankAlarm.HighHigh);
+	fbLowLow		: FB_LevelAlarm := (eType := E_TankAlarm.LowLow);
+	fbTimeout		: FB_FlowTimeoutAlarm;
+	aitfAlarm		: ARRAY[1..GVL_Param.nAlarmsPerTank] OF I_Alarm;
+	bAlarmsConnected	: BOOL;
+	bAnyAlarm		: BOOL;
+END_VAR]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF NOT bAlarmsConnected THEN
+	aitfAlarm[1] := fbHighHigh;
+	aitfAlarm[2] := fbLowLow;
+	aitfAlarm[3] := fbTimeout;
+	bAlarmsConnected := TRUE;
+END_IF
+
+IF itfIo <> 0 THEN
+	fLevel := itfIo.fLevel;
+	bLevelValid := itfIo.bLevelValid;
+END_IF
+
+M_HandleConfig(stConfig := stCfg);
+M_HandleCommands(stCommand := stCmd);
+M_RunStateMachine();
+
+// Valve commands first, so the flow supervision sees what is commanded this cycle
+M_ComputeOutputs(bManualInlet := stCmd.bManualInlet, bManualOutlet := stCmd.bManualOutlet);
+M_EvaluateAlarms();
+IF bAnyAlarm AND eState <> E_TankState.Stopped THEN
+	eState := E_TankState.Alarm;
+END_IF
+M_ComputeOutputs(bManualInlet := stCmd.bManualInlet, bManualOutlet := stCmd.bManualOutlet);
+
+IF itfIo <> 0 THEN
+	itfIo.M_SetOutputs(bInlet := bInletCmd, bOutlet := bOutletCmd, bConsumerRun := bConsumerRun);
+	stStatus.bInletOpen := itfIo.bInletOpen;
+	stStatus.bOutletOpen := itfIo.bOutletOpen;
+ELSE
+	stStatus.bInletOpen := FALSE;
+	stStatus.bOutletOpen := FALSE;
+END_IF
+
+stStatus.eState := eState;
+stStatus.fLevel := fLevel;
+stStatus.bLevelValid := bLevelValid;
+stStatus.fSetpoint := stCfgActive.fSetpoint;
+stStatus.fDrainTarget := fDrainTarget;
+stStatus.sLastRejectReason := sLastRejectReason;]]></ST>
+    </Implementation>
+    <Method Name="M_CheckConfig" Id="{1c249552-b5d7-4586-819c-8e3fd4272802}">
+      <Declaration><![CDATA[// Returns '' if the config is valid (SPEC §6), otherwise the reason
+METHOD PRIVATE M_CheckConfig : STRING(GVL_Param.nReasonLength)
+VAR_INPUT
+	stNew	: ST_TankConfig;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_CheckConfig := '';
+IF stNew.fDeadband <= 0 THEN
+	M_CheckConfig := 'Config rejected: deadband must be > 0';
+ELSIF stNew.fLowLowLimit < GVL_Param.fLevelMin THEN
+	M_CheckConfig := 'Config rejected: LowLow must be >= 0';
+ELSIF stNew.fLowLowLimit >= stNew.fSetpoint - stNew.fDeadband THEN
+	M_CheckConfig := 'Config rejected: LowLow must be < setpoint - deadband';
+ELSIF stNew.fSetpoint >= stNew.fHighHighLimit THEN
+	M_CheckConfig := 'Config rejected: setpoint must be < HighHigh';
+ELSIF stNew.fHighHighLimit > GVL_Param.fLevelMax THEN
+	M_CheckConfig := 'Config rejected: HighHigh must be <= 100';
+ELSIF stNew.tFlowTimeout <= T#0S THEN
+	M_CheckConfig := 'Config rejected: flow timeout must be > 0';
+ELSIF stNew.fTimeoutMinChange < 0 THEN
+	M_CheckConfig := 'Config rejected: timeout min change must be >= 0';
+ELSIF stNew.fInflowRate < 0 OR stNew.fOutflowRate < 0 OR stNew.fConsumerDraw < 0 THEN
+	M_CheckConfig := 'Config rejected: flow rates must be >= 0';
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ComputeOutputs" Id="{f6338320-28d7-4a08-9be1-d37c71e7a6e4}">
+      <Declaration><![CDATA[// Valve and consumer commands from the state, then the HH/LL interlocks (every state, Manual included)
+METHOD PRIVATE M_ComputeOutputs
+VAR_INPUT
+	bManualInlet	: BOOL;
+	bManualOutlet	: BOOL;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// Auto states never open inlet and outlet together
+bInletCmd := eState = E_TankState.Filling OR (eState = E_TankState.Manual AND bManualInlet);
+bOutletCmd := eState = E_TankState.Draining OR (eState = E_TankState.Manual AND bManualOutlet);
+bConsumerRun := eState = E_TankState.Holding OR eState = E_TankState.Filling;
+
+IF stStatus.abAlarm[E_TankAlarm.HighHigh] THEN
+	bInletCmd := FALSE;
+END_IF
+IF stStatus.abAlarm[E_TankAlarm.LowLow] THEN
+	bOutletCmd := FALSE;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_EvaluateAlarms" Id="{69cc2e5f-7554-48ef-99eb-b5ed3c519f92}">
+      <Declaration><![CDATA[// Evaluates every alarm through I_Alarm and fills bAlarmActive and abAlarm
+METHOD PRIVATE M_EvaluateAlarms
+VAR
+	nIdx	: INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[bAnyAlarm := FALSE;
+MEMSET(ADR(stStatus.abAlarm), 0, SIZEOF(stStatus.abAlarm));
+FOR nIdx := 1 TO GVL_Param.nAlarmsPerTank DO
+	IF aitfAlarm[nIdx] <> 0 THEN
+		aitfAlarm[nIdx].M_Evaluate(fLevel := fLevel, bInletCmd := bInletCmd, bOutletCmd := bOutletCmd, stCfg := stCfgActive);
+		IF aitfAlarm[nIdx].bActive THEN
+			bAnyAlarm := TRUE;
+			stStatus.abAlarm[aitfAlarm[nIdx].eAlarm] := TRUE;
+		END_IF
+	END_IF
+END_FOR
+stStatus.bAlarmActive := bAnyAlarm;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_HandleCommands" Id="{a8297991-b343-4d45-8e8e-dbe421e7d642}">
+      <Declaration><![CDATA[// Processes the one-shot commands and clears each one
+METHOD PRIVATE M_HandleCommands
+VAR_IN_OUT
+	stCommand	: ST_TankCmd;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF stCommand.bStop OR bStopAll THEN
+	eState := E_TankState.Stopped;
+END_IF
+stCommand.bStop := FALSE;
+
+IF stCommand.bReset OR bResetAll THEN
+	IF M_ResetAlarms() THEN
+		sLastRejectReason := '';
+		IF eState = E_TankState.Alarm THEN
+			eState := E_TankState.Stopped;
+		END_IF
+	ELSE
+		M_Reject(sReason := 'Reset rejected: alarm condition still present');
+	END_IF
+END_IF
+stCommand.bReset := FALSE;
+
+IF stCommand.bAuto THEN
+	IF eState = E_TankState.Stopped OR eState = E_TankState.Manual THEN
+		eState := E_TankState.Holding;
+	ELSE
+		M_Reject(sReason := CONCAT('Auto rejected in state ', TO_STRING(eState)));
+	END_IF
+	stCommand.bAuto := FALSE;
+END_IF
+
+IF stCommand.bManual THEN
+	IF eState = E_TankState.Stopped THEN
+		eState := E_TankState.Manual;
+	ELSE
+		M_Reject(sReason := CONCAT('Manual rejected in state ', TO_STRING(eState)));
+	END_IF
+	stCommand.bManual := FALSE;
+END_IF
+
+IF stCommand.bDrain THEN
+	IF eState <> E_TankState.Holding AND eState <> E_TankState.Filling THEN
+		M_Reject(sReason := CONCAT('Drain rejected in state ', TO_STRING(eState)));
+	ELSIF stCommand.fDrainTarget <= stCfgActive.fLowLowLimit OR stCommand.fDrainTarget >= fLevel THEN
+		M_Reject(sReason := 'Drain rejected: target must be > LowLow and < level');
+	ELSE
+		fDrainTarget := stCommand.fDrainTarget;
+		eState := E_TankState.Draining;
+	END_IF
+	stCommand.bDrain := FALSE;
+END_IF
+
+IF stCommand.bResume THEN
+	IF eState = E_TankState.Drained THEN
+		eState := E_TankState.Holding;
+	ELSE
+		M_Reject(sReason := CONCAT('Resume rejected in state ', TO_STRING(eState)));
+	END_IF
+	stCommand.bResume := FALSE;
+END_IF
+
+// Manual valve requests only persist while in Manual
+IF eState <> E_TankState.Manual THEN
+	stCommand.bManualInlet := FALSE;
+	stCommand.bManualOutlet := FALSE;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_HandleConfig" Id="{02ca0f86-d2ca-467e-9aee-d083a6dbea92}">
+      <Declaration><![CDATA[// Accepts a changed HMI config if valid, otherwise writes the active copy back
+METHOD PRIVATE M_HandleConfig
+VAR_IN_OUT
+	stConfig	: ST_TankConfig;
+END_VAR
+VAR
+	sReason		: STRING(GVL_Param.nReasonLength);
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF MEMCMP(ADR(stConfig), ADR(stCfgActive), SIZEOF(ST_TankConfig)) <> 0 THEN
+	sReason := M_CheckConfig(stNew := stConfig);
+	IF sReason = '' THEN
+		stCfgActive := stConfig;
+	ELSE
+		stConfig := stCfgActive;
+		M_Reject(sReason := sReason);
+	END_IF
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_Reject" Id="{9107fb57-3e21-4eef-96ca-7b18bd6dcc09}">
+      <Declaration><![CDATA[// Records why a command or config change was ignored
+METHOD PRIVATE M_Reject
+VAR_INPUT
+	sReason	: STRING(GVL_Param.nReasonLength);
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[sLastRejectReason := sReason;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_ResetAlarms" Id="{c940a14e-2fcb-4778-95df-98bbaff52894}">
+      <Declaration><![CDATA[// Tries to reset every alarm; returns TRUE if all are cleared
+METHOD PRIVATE M_ResetAlarms : BOOL
+VAR
+	nIdx	: INT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[M_ResetAlarms := TRUE;
+FOR nIdx := 1 TO GVL_Param.nAlarmsPerTank DO
+	IF aitfAlarm[nIdx] <> 0 THEN
+		IF NOT aitfAlarm[nIdx].M_Reset() THEN
+			M_ResetAlarms := FALSE;
+		END_IF
+	END_IF
+END_FOR]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="M_RunStateMachine" Id="{1ddb25e1-412c-4365-969c-b6359be5851d}">
+      <Declaration><![CDATA[// Level-driven transitions of the auto states
+METHOD PRIVATE M_RunStateMachine]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[CASE eState OF
+	E_TankState.Holding:
+		IF fLevel < stCfgActive.fSetpoint - stCfgActive.fDeadband THEN
+			eState := E_TankState.Filling;
+		END_IF
+
+	E_TankState.Filling:
+		IF fLevel >= stCfgActive.fSetpoint THEN
+			eState := E_TankState.Holding;
+		END_IF
+
+	E_TankState.Draining:
+		IF fLevel <= fDrainTarget THEN
+			eState := E_TankState.Drained;
+		END_IF
+END_CASE]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>
